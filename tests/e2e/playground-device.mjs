@@ -49,7 +49,9 @@ await p.fill(
   ed,
   '<!doctype html>\n<html>\n' +
     head +
-    '\n<body>\n<button id="b" class="bg-blue-6 p-4 text-white hover:bg-red-6">tap</button>\n<div class="h-[3000px]"></div>\n' +
+    '\n<body>\n<button id="b" class="bg-blue-6 p-4 text-white hover:bg-red-6">tap</button>\n' +
+    '<div id="snap" class="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto"><div class="h-24 w-4/5 shrink-0 snap-center bg-sky-6"></div><div class="h-24 w-4/5 shrink-0 snap-center bg-violet-6"></div><div class="h-24 w-4/5 shrink-0 snap-center bg-pink-6"></div></div>\n' +
+    '<div class="h-[3000px]"></div>\n' +
     '<script>window.clicks = 0; window.turns = 0; document.getElementById("b").addEventListener("click", () => clicks++); addEventListener("orientationchange", () => turns++); screen.orientation.addEventListener("change", () => (window.oturns = (window.oturns || 0) + 1));</script>\n' +
     '</body>\n</html>',
 );
@@ -94,6 +96,48 @@ await inCanvas(() => scrollTo(0, 0));
 await p.waitForTimeout(200);
 await p.frameLocator(canvasEl).locator('#b').click();
 check((await inCanvas(() => window.clicks)) === 1, 'Phone: a tap (no drag) still clicks');
+
+// a snapping carousel: a quick flick moves one card, not to the end (2026-12-01: a push as big as
+// the flick skipped a card), and a flick back returns to the first
+const snapBox = await p.frameLocator(canvasEl).locator('#snap').boundingBox();
+const flick = async (dx) => {
+  const y = snapBox.y + snapBox.height / 2;
+  const x0 = snapBox.x + snapBox.width / 2;
+  await p.mouse.move(x0, y);
+  await p.mouse.down();
+  for (let i = 1; i <= 6; i++) await p.mouse.move(x0 + (dx * i) / 6, y, { steps: 2 });
+  await p.mouse.up();
+  await p.waitForTimeout(1200);
+  return inCanvas(() => {
+    const s = document.getElementById('snap');
+    return { left: Math.round(s.scrollLeft), max: s.scrollWidth - s.clientWidth, snap: s.style.scrollSnapType };
+  });
+};
+const next = await flick(-120);
+check(next.left > 0 && next.left < next.max - 10 && next.snap === '', 'Phone: a flick on a snapping carousel moves one card, not to the end (' + next.left + ' of ' + next.max + ')');
+check((await flick(140)).left === 0, 'Phone: a flick back returns to the first card');
+// a slow, held drag (2026-12-01, the user: "so buggy when am hold long not quick swap"): let go, it
+// glides back to the card instead of jumping there in one frame
+{
+  const y = snapBox.y + snapBox.height / 2;
+  let x = snapBox.x + snapBox.width * 0.7;
+  await p.mouse.move(x, y);
+  await p.mouse.down();
+  for (let i = 0; i < 30; i++) {
+    x -= 2;
+    await p.mouse.move(x, y);
+    await p.waitForTimeout(16);
+  }
+  await p.waitForTimeout(400);
+  const read = () => inCanvas(() => document.getElementById('snap').scrollLeft);
+  const held = await read();
+  await p.mouse.up();
+  await p.waitForTimeout(40);
+  const soon = await read();
+  await p.waitForTimeout(1000);
+  const end = await read();
+  check(held > 30 && soon > 2 && soon < held && end === 0, 'Phone: let go after a slow, held drag, the carousel glides back to the card, no jump (' + JSON.stringify({ held, soon, end }) + ')');
+}
 
 // --- Rotate
 const deviceBox = () => p.evaluate(() => {

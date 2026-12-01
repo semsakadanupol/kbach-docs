@@ -104,7 +104,7 @@ States combine with each other and with every other variant. All of them must be
 <button class="hover:(bg-blue-7 shadow-lg) dark:hover:bg-blue-4 disabled:opacity-50">
 ```
 
-`dark:hover:bg-blue-4` applies on hover **in dark mode**. When several classes share a state, write the state once with a [variant group](/variants#variant-groups) (1.1.1 beta): `hover:(bg-blue-7 shadow-lg)`.
+`dark:hover:bg-blue-4` applies on hover **in dark mode**. When several classes share a state, write the state once with a [variant group](/variants#variant-groups): `hover:(bg-blue-7 shadow-lg)`.
 
 ## The opposite: not- {#not}
 

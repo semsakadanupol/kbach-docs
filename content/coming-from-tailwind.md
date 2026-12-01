@@ -23,8 +23,8 @@ Shade `6` sits roughly where `500` does, but the scale isn't a one-to-one renami
 - There's no `@import "tailwindcss"`. The build plugin writes `kbach.css` for you, and you import that file once (see [Installation](/installation)).
 - Settings go in a JavaScript file, [kbach.config.js](/configuration), with `theme` and `extend` sections. There's no `@theme` block in CSS.
 - Custom animations go in `extend.keyframes` and `extend.animation` in that file, instead of `@keyframes` and `--animate-*` inside `@theme`. See [Custom animations](/animations).
-- There's no `@apply`. To reuse a set of classes, name it in [`compose`](/compose) in kbach.config.js and use the name as a class (1.1.1 beta), or put the classes in a component.
-- To repeat a variant, write it once: [`hover:(bg-blue-7 shadow-lg)`](/variants#variant-groups) is `hover:bg-blue-7 hover:shadow-lg` (1.1.1 beta). Tailwind CSS has no such syntax.
+- There's no `@apply`. To reuse a set of classes, name it in [`compose`](/compose) in kbach.config.js and use the name as a class (1.1.1), or put the classes in a component.
+- To repeat a variant, write it once: [`hover:(bg-blue-7 shadow-lg)`](/variants#variant-groups) is `hover:bg-blue-7 hover:shadow-lg` (1.1.1). Tailwind CSS has no such syntax.
 
 ## Naming {#naming}
 

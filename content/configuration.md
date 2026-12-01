@@ -108,7 +108,7 @@ export default {
     keyframes: {},  // your own animation steps (web only)
     animation: {},  // named animations for animate-<name> (web only)
   },
-  compose: {},      // names for sets of classes (1.1.1 beta)
+  compose: {},      // names for sets of classes (1.1.1)
 };
 ```
 
@@ -124,7 +124,7 @@ export default {
 | `extend.container` | Centering and side padding for the `container` class | [Container](/container) |
 | `extend.keyframes` | Your own animation steps (web only) | [Custom animations](/animations) |
 | `extend.animation` | Named animations for `animate-<name>` (web only) | [Custom animations](/animations#naming-animations) |
-| `compose` | A name for a set of classes, used as a class (1.1.1 beta); also allowed under `extend` | [Compose](/compose) |
+| `compose` | A name for a set of classes, used as a class (1.1.1); also allowed under `extend` | [Compose](/compose) |
 | `theme.colors`, `theme.spacing`, `theme.screens`, `theme.fontFamily` | The same sections, replacing the built-in ones instead of adding to them | [theme or extend](#theme-or-extend) |
 
 ## theme or extend {#theme-or-extend}
@@ -144,7 +144,7 @@ The four sections don't all replace the same way:
 | :-- | :-- | :-- |
 | `colors` | Your colors join the palette | **Only your colors exist.** `bg-blue-6`, `text-white`, `bg-black`, `bg-transparent` and `text-current` are gone too, since they're palette colors; add the ones you want back yourself |
 | `spacing` | Your named sizes join the scale | Only your named sizes. Numbers keep working: `p-4` is still 16px |
-| `screens` | Your breakpoints join `sm` … `2xl`, or move one | **Only your breakpoints.** Use only the names you listed: after replacing them with `tablet`, `md:flex` gets no style and is flagged as an unknown class (in 1.1.0, before the 1.1.1 beta, it applied at every width) |
+| `screens` | Your breakpoints join `sm` … `2xl`, or move one | **Only your breakpoints.** Use only the names you listed: after replacing them with `tablet`, `md:flex` gets no style and is flagged as an unknown class (before 1.1.1, it wrongly applied at every width) |
 | `fontFamily` | Your stacks join `sans`, `serif`, `mono` | Your stacks; `font-sans`, `font-serif` and `font-mono` still give the built-in stacks unless you name them |
 
 A value in square brackets always works, whatever `theme` says: `bg-[#123456]`, `p-[18px]`.
@@ -231,7 +231,7 @@ This site is a web app. On React Native, write light and dark colors in the grou
 
 ## compose {#compose}
 
-`compose` names a set of classes, which you then use as a class (1.1.1 beta):
+`compose` names a set of classes, which you then use as a class (new in 1.1.1):
 
 ```js title="kbach.config.js"
 compose: {

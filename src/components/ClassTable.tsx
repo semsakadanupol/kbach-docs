@@ -82,9 +82,17 @@ function StyleCell({ blocks }: { blocks: PrettyBlock[] }) {
   const foldable = tall || cut || unfolded;
   const hidden = tall && !unfolded ? toLines(blocks, false).length - FOLD_AFTER : 0;
 
+  // Easy to open and close with a finger (2026-12-01, the user: "increase touch area for that easy
+  // to open and close", then "do it to close back too"): a tap on the text opens it and closes it
+  // again, and the arrow's target is 44px around its 24px look. A tap only, not the end of a
+  // selection: text dragged over to copy leaves it as it is.
+  const toggleFromText = () => {
+    if (foldable && !window.getSelection()?.toString()) setUnfolded((u) => !u);
+  };
+
   return (
     <div className="flex items-start gap-1">
-      <div ref={box} className="min-w-0 flex-1">
+      <div ref={box} onClick={toggleFromText} className={clsx('min-w-0 flex-1', foldable && 'cursor-pointer')}>
         {shown.map((l, i) => (
           <span
             key={i}
@@ -107,7 +115,7 @@ function StyleCell({ blocks }: { blocks: PrettyBlock[] }) {
           aria-expanded={unfolded}
           aria-label={unfolded ? 'Show less' : 'Show all of it'}
           title={unfolded ? 'Show less' : 'Show all of it'}
-          className="grid size-6 shrink-0 place-items-center rounded-md text-faint transition-colors hover:bg-raised hover:text-ink active:bg-raised active:text-ink"
+          className="relative grid size-6 shrink-0 place-items-center rounded-md text-faint transition-colors after:absolute after:-inset-2.5 hover:bg-raised hover:text-ink active:bg-raised active:text-ink"
         >
           <ChevronDownIcon className={clsx('text-[13px] transition-transform duration-200', unfolded && 'rotate-180')} />
         </button>

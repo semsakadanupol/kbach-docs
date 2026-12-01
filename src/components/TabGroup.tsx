@@ -74,7 +74,11 @@ function toSteps(blocks: Block[]) {
  * contents and search follow it.
  */
 export function TabGroup({ tabs }: { tabs: Tab[] }) {
-  const active = useActiveTab(tabs.map((t) => t.id));
+  // (each tab's section ids: a link to one of them opens its tab)
+  const active = useActiveTab(
+    tabs.map((t) => t.id),
+    Object.fromEntries(tabs.map((t) => [t.id, t.blocks.flatMap((b) => (b.t === 'heading' ? [b.id] : []))])),
+  );
   const current = tabs.find((t) => t.id === active) ?? tabs[0];
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);

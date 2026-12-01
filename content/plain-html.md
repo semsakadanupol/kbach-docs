@@ -63,7 +63,7 @@ Now `bg-brand` and `bg-card` work, and `card` switches with dark mode. The setti
 
 ## Groups and compose {#groups-and-compose}
 
-Both work in a plain page with the beta script, `https://cdn.jsdelivr.net/npm/@kbach/browser@beta` (1.1.1 beta):
+Both work in a plain page with the CDN script (1.1.1 and later):
 
 ```html
 <script>
@@ -71,7 +71,7 @@ Both work in a plain page with the beta script, `https://cdn.jsdelivr.net/npm/@k
     compose: { btn: 'rounded-lg bg-blue-6 px-4 py-2 font-semibold text-white hover:(bg-blue-7 shadow-lg)' },
   };
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@kbach/browser@beta"></script>
+<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
 
 <button class="btn md:px-8">Save</button>
 <p class="text-gray-11 dark:(text-gray-2 bg-gray-11)">…</p>

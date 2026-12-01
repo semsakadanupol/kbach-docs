@@ -81,7 +81,7 @@ You don't have to remember this table. In the [Utilities](/layout) reference, ev
 
 `dark:`, the screen sizes (`md:`), `active:` (while a `Pressable` is pressed), `hover:` (only with a mouse), `focus:`, `disabled:` and the `data-` and `aria-` variants work. `group-*`, `peer-*`, `before:` and most others don't, because a phone app has no CSS selectors. See [Variants on React Native](/variants#on-react-native).
 
-[Variant groups](/variants#variant-groups) (`active:(bg-blue-7 opacity-90)`) and [compose](/compose) names work on every engine with no setup, in the 1.1.1 beta (`npm i @kbach/react-native@beta`). An element's own classes win over a compose name's, as on the web.
+[Variant groups](/variants#variant-groups) (`active:(bg-blue-7 opacity-90)`) and [compose](/compose) names work on every engine with no setup (1.1.1 and later). An element's own classes win over a compose name's, as on the web.
 
 ## Values in brackets {#values-in-brackets}
 

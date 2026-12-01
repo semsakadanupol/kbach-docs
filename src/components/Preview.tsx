@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { clsx } from '@kbach/react';
 import { CodeLines, CopyButton } from './CodeBlock';
 import { classesWithOffsets } from '@kbach/react/tools';
 import { styleTree, useEngine } from '../lib/engine';
+import { enableDragScroll } from '../lib/dragScroll';
 
 /**
  * The HTML with every `class` written as the classes it stands for: a variant group
@@ -31,6 +32,10 @@ export function Preview({ html, title }: { html: string; title?: string }) {
   useLayoutEffect(() => {
     if (ready && box.current) styleTree(box.current);
   }, [ready, html]);
+
+  // a row marked data-drag-scroll can be dragged with the mouse (lib/dragScroll.ts), as the
+  // Interactivity page's script lets it on a reader's own page
+  useEffect(() => (html.includes('data-drag-scroll') && box.current ? enableDragScroll(box.current) : undefined), [html]);
 
   return (
     <div className="my-6 overflow-hidden rounded-xl border border-line bg-card shadow-sm dark:shadow-none">

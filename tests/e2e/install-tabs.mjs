@@ -93,5 +93,19 @@ for (const [w, logos] of [[320, false], [360, true], [390, true]]) {
   await phone.close();
 }
 
+// a link to a section inside a tab that isn't the first, with no ?tab= (React API and Variants
+// link /installation#next-groups): that tab opens and the page lands on the section (2026-12-01)
+for (const [hash, tab] of [['next-groups', 'Next.js'], ['rn-babel', 'React Native'], ['html-config', 'Plain HTML']]) {
+  const page = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto(URL + '#' + hash, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1200);
+  const got = await page.evaluate((h) => {
+    const el = document.getElementById(h);
+    return { tab: document.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim(), top: el ? Math.round(el.getBoundingClientRect().top) : null };
+  }, hash);
+  check(got.tab?.startsWith(tab) && got.top !== null && got.top >= 0 && got.top < 300, '/installation#' + hash + ' opens the ' + tab + ' tab at that section (' + JSON.stringify(got) + ')');
+  await page.close();
+}
+
 await b.close();
 process.exit(failures ? 1 : 0);

@@ -263,7 +263,27 @@ npm run lint       # ESLint
   address.
 - **Utility tables:** `::classes …` lines in a page, generated live by the
   engine (`src/components/ClassTable.tsx`). Classes in ` ```preview `
-  blocks are safelisted into the CSS by `postcss.config.mjs`.
+  blocks are safelisted into the CSS by `postcss.config.mjs`. The frame
+  (`ClassTableFrame.tsx`) carries `data-class-table`, so tests find these
+  tables and not a page's hand-written ones. Below `sm` each row is stacked,
+  the class above its CSS at the full width, and the header is hidden
+  (2026-12-01: side by side, a phone cut the CSS to "touch-ac…"). A long
+  value opens and closes from a tap on its text (not the end of a text
+  selection, so it can be copied) or from its arrow, a 44px target around a
+  24px look (`after:-inset-2.5`). `tests/e2e/reference-table.mjs`.
+- **Tabs on a page** (`:::tabs`, Installation): the shown tab is the URL's
+  `?tab=`, else the tab holding the URL's `#anchor` (`useActiveTab`'s
+  `anchors`, each tab's section ids: `/installation#next-groups` opens
+  Next.js; 2026-12-01, before it stayed on Vite where that section isn't),
+  else the remembered one. `tests/e2e/install-tabs.mjs`.
+- **Mouse-draggable rows:** a preview element marked `data-drag-scroll` can
+  be dragged with a mouse (`src/lib/dragScroll.ts`, wired in `Preview.tsx`),
+  the same attribute as the script Interactivity prints for a reader's own
+  page. On release it glides to an item (the next one after a flick, else
+  the nearest) and only then turns snapping back on: turning it on at once
+  made the browser jump to the nearest item in one frame. The Playground's
+  touch pan does the same (`settle` in canvas-runtime.js).
+  `tests/e2e/drag-scroll.mjs` also runs the printed script as copied.
 - **"Web only" marks** in those tables: each class also goes through
   `resolve_style_json` (the engine's React Native output, the same Rust
   code the Android build runs), and `src/reference/native.ts` decides
@@ -847,18 +867,16 @@ A new export, option, variant or changed default belongs on the matching
 page, in the same change. The API suite catches missing
 exports; nothing catches a changed behavior, so check the page by hand.
 
-**Beta features (2026-11-29).** Variant groups and `compose` shipped on the
-`beta` npm tag first (`@kbach/react` 1.1.1-beta.4, `@kbach/core-engine`
-1.1.1-beta.1, `@kbach/react-native` 1.1.1-beta.3, `@kbach/browser`
-1.1.1-beta.2), while `latest` stayed on 1.1.0 / 1.0.0. The user had tested
-them live before asking for the docs, so `package.json` here was moved to
-the betas, and every page that names them says so: a `> [!NOTE] New in
-1.1.1, in beta` callout with the install commands on the two main sections
-(`variants#variant-groups`, the `compose` page), and "(1.1.1 beta)" on
-the shorter mentions (installation `#next-groups`, react-api `#withkbach`
-and `classesWithOffsets`, plain-html, react-native, web, dark-mode's
-`#server-rendering` is not beta-only). When `latest` moves to 1.1.1, drop
-those notes and the `@beta` in the CDN addresses. The playground doesn't
-run groups yet: in React mode the canvas reads classes off the rendered
-page and splits them on spaces (`classesInHtml`, `canvas.ts`), and HTML mode
-loads the unversioned CDN script (`CDN_SRC`), which is `latest`.
+**1.1.1 (stable 2026-12-01).** Variant groups, `compose`, the no-flash
+dark-mode script and the rest shipped on the `beta` npm tag first (from
+2026-11-29), and the pages said "(1.1.1 beta)" and showed `@beta` installs
+until then. With 1.1.1 on `latest` those notes became "New in 1.1.1" (the
+callouts on `variants#variant-groups` and `compose`, with how to update an
+older project) and "(1.1.1)" / "(1.1.1 and later)" on the shorter mentions;
+CDN addresses are unversioned again. `package.json` here is on ^1.1.1. The
+release rule from then on (the Kbach repo's CLAUDE.md): every addition or
+fix is a beta, the docs stay unpushed, and only a release the user asks for
+moves `latest` (1.1.2, 1.1.3 …) and deploys the docs. A beta feature's page
+says so again the same way meanwhile. The playground runs groups and compose
+in both modes (`src/playground/groups.ts`; an HTML page's CDN script is
+`latest`, so 1.1.1 does them itself too).

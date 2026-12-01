@@ -153,7 +153,7 @@ export default function Page() {
 
 ## For variant groups: withKbach {#next-groups}
 
-[Variant groups](/variants#variant-groups), such as `hover:(bg-blue-7 shadow-lg)`, need one more step on Next.js (1.1.1 beta). Wrap your config with `withKbach()` so the groups are turned into the classes they stand for as your app builds:
+[Variant groups](/variants#variant-groups), such as `hover:(bg-blue-7 shadow-lg)`, need one more step on Next.js (1.1.1 and later). Wrap your config with `withKbach()` so the groups are turned into the classes they stand for as your app builds:
 
 ```ts title="next.config.ts"
 import type { NextConfig } from 'next';
@@ -169,7 +169,7 @@ export default withKbach(nextConfig);
 It works with Turbopack and with webpack, and keeps your own Turbopack rules and webpack function. Without groups you don't need it.
 
 > [!TIP] Using a light/dark switch?
-> With `darkMode: 'class'` or `'attribute'`, add `<KbachThemeScript />` to the `<head>` in `app/layout.tsx` and `suppressHydrationWarning` to `<html>`, so a visitor who chose dark mode never sees a flash of light (1.1.1 beta). See [Dark mode with server rendering](/dark-mode#server-rendering).
+> With `darkMode: 'class'` or `'attribute'`, add `<KbachThemeScript />` to the `<head>` in `app/layout.tsx` and `suppressHydrationWarning` to `<html>`, so a visitor who chose dark mode never sees a flash of light. See [Dark mode with server rendering](/dark-mode#server-rendering).
 
 :::tab React Native {#react-native} icon=react note="Babel plugin"
 

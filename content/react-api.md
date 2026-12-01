@@ -171,7 +171,7 @@ import { withKbach } from '@kbach/react/next';
 export default withKbach(nextConfig);
 ```
 
-From `@kbach/react/next` (1.1.1 beta). Adds `@kbach/react/loader` to your Next.js config, for Turbopack and for webpack, so [variant groups](/variants#variant-groups) in your own files become the classes they stand for as the app builds. Your own Turbopack rules and webpack function are kept, and a typed `NextConfig` works. The CSS still comes from the PostCSS plugin. See [Installation](/installation#next-groups).
+From `@kbach/react/next` (1.1.1 and later). Adds `@kbach/react/loader` to your Next.js config, for Turbopack and for webpack, so [variant groups](/variants#variant-groups) in your own files become the classes they stand for as the app builds. Your own Turbopack rules and webpack function are kept, and a typed `NextConfig` works. The CSS still comes from the PostCSS plugin. See [Installation](/installation#next-groups).
 
 `@kbach/react/loader` is the loader itself: it rewrites the groups in a file's strings. `withKbach` is the usual way to add it.
 
@@ -188,7 +188,7 @@ KBACH_START, KBACH_END                     // the markers around the generated b
 MODIFIERS, BASE_UTILITIES: string[]        // class names for completion
 COLOR_PREFIXES: string[]                   // the utilities whose value is a color
 classesWithOffsets(text, base?): ClassAt[] // each class in a class string, variant groups applied,
-                                           // with where its own text is (1.1.1 beta)
+                                           // with where its own text is (1.1.1)
 ```
 
 `classesWithOffsets('p-4 hover:(bg-blue-7)')` gives `p-4` and `hover:bg-blue-7`, the second at the position of `bg-blue-7`, so an editor can underline or explain a class where it's written.

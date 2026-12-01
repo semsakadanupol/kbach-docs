@@ -114,7 +114,7 @@ This site's own config has exactly this `wiggle`, and a `spin-slow` (see [More y
 
 ## With variants, groups and compose {#using-them}
 
-An `animate-<name>` class works with every [variant](/variants): `hover:animate-wiggle` wiggles only on hover, `active:animate-none` stops it while pressed. With a [variant group](/variants#variant-groups) and [compose](/compose) (both 1.1.1 beta), one name can carry the whole behavior:
+An `animate-<name>` class works with every [variant](/variants): `hover:animate-wiggle` wiggles only on hover, `active:animate-none` stops it while pressed. With a [variant group](/variants#variant-groups) and [compose](/compose) (both new in 1.1.1), one name can carry the whole behavior:
 
 ```html
 <button class="motion-safe:(animate-glow hover:animate-wiggle active:animate-none)">Save</button>

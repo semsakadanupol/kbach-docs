@@ -67,7 +67,7 @@ Your app's JavaScript loads a moment after the page first paints. Without help, 
 
 With Vite you don't need to do anything. The plugin adds a tiny script to the top of `index.html`'s `<head>`. It reads the saved choice and sets `dark` (or `data-theme`) on `<html>` before anything is drawn. It's added for `'class'` and `'attribute'`. With `'media'` the CSS follows the system by itself, so there's nothing to add.
 
-> The script and `KbachThemeScript` are new in the beta: `npm i @kbach/react@beta`. On 1.1.0, the normal install, add the script to `index.html` yourself, or accept the moment of light.
+> The script and `KbachThemeScript` are new in 1.1.1. On an older version, update with `npm i @kbach/react@latest`.
 
 If your `ThemeProvider` has a `defaultMode`, give the plugin the same one, so a first-time visitor gets that mode from the first paint too:
 

@@ -10,7 +10,7 @@ On the web, Kbach is the package `@kbach/react`, with a plugin for your build to
 1. It reads your source files and collects the class names in them.
 2. It asks the engine for each class's CSS.
 3. It writes all of it to one file, `kbach.css`: only the classes you use, in a fixed order, so the same classes always give the same file.
-4. With a light/dark switch (`darkMode: 'class'` or `'attribute'`), the Vite plugin also adds a tiny script to `index.html` that applies the visitor's saved choice before the page first appears, so there's no flash of the wrong theme (1.1.1 beta). With Next.js, add `<KbachThemeScript />` yourself; see [Dark mode](/dark-mode#avoid-a-flash-on-load).
+4. With a light/dark switch (`darkMode: 'class'` or `'attribute'`), the Vite plugin also adds a tiny script to `index.html` that applies the visitor's saved choice before the page first appears, so there's no flash of the wrong theme (1.1.1 and later). With Next.js, add `<KbachThemeScript />` yourself; see [Dark mode](/dark-mode#avoid-a-flash-on-load).
 
 So by the time your app runs in the browser, all the CSS is already there in an ordinary file. `className` is just a string, and no Kbach code has to run to style the page. That's also why it works with server rendering, where Next.js builds the page's HTML on the server before sending it.
 
@@ -52,7 +52,7 @@ Classes defined in your own CSS files aren't reported, so Kbach and a regular st
   - buttons have no background, and show the pointing-hand cursor.
 
   The reset doesn't choose a font: add `font-sans` to `<body>` for a clean one.
-- The rules for every class you use, grouped the way you'd write them: one block per selector, and the rules that share an `@media` under one (1.1.1 beta; before, each class had a block of its own).
+- The rules for every class you use, grouped the way you'd write them: one block per selector, and the rules that share an `@media` under one (since 1.1.1; before, each class had a block of its own).
 - CSS variables for your mode-aware colors, and the dark-mode switch.
 
 Don't edit the file by hand: it's rewritten whenever your classes change. With PostCSS, the plugin only writes between the `/* kbach:start */` and `/* kbach:end */` comments, so the rest of that file stays yours.

@@ -52,12 +52,15 @@ export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
     <div ref={box} data-class-table className="my-6 scroll-mt-24 overflow-hidden rounded-xl border border-line bg-card">
       {allWeb && (
         <p className="flex items-center gap-2 border-b border-line bg-panel/60 px-4 py-2 text-[13px] text-muted">
-          <span className="rounded-full border border-line bg-panel px-1.5 text-[10.5px] leading-4 font-medium text-faint">Web only</span>
+          {/* (one line, never squeezed: on a phone the note beside it wrapped it into "Web / only") */}
+          <span className="shrink-0 rounded-full border border-line bg-panel px-1.5 text-[10.5px] leading-4 font-medium whitespace-nowrap text-faint">Web only</span>
           None of these classes do anything on React Native.
         </p>
       )}
+      {/* Below sm, each row is stacked, the class on its own line and its CSS under it at the full
+          width: side by side, a phone left the CSS a few characters ("touch-ac…", 2026-12-01). */}
       <table className="w-full border-collapse text-left font-mono text-[13px]">
-        <thead className="bg-panel font-sans">
+        <thead className="bg-panel font-sans max-sm:hidden">
           <tr>
             <th scope="col" className="w-px border-b border-line py-2.5 pr-6 pl-4 font-semibold whitespace-nowrap text-ink">
               Class
@@ -69,8 +72,8 @@ export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
         </thead>
         <tbody>
           {shown.map((r) => (
-            <tr key={r.cls} className="border-b border-line align-top last:border-b-0">
-              <td className="py-2 pr-6 pl-4 leading-6 whitespace-nowrap text-accent">
+            <tr key={r.cls} className="border-b border-line align-top last:border-b-0 max-sm:block max-sm:py-1.5">
+              <td className="py-2 pr-6 pl-4 leading-6 whitespace-nowrap text-accent max-sm:block max-sm:py-0 max-sm:pr-4">
                 {r.swatch && (
                   <span
                     aria-hidden="true"
@@ -82,13 +85,13 @@ export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
                 {r.webOnly && !allWeb && (
                   <span
                     title="Does nothing on React Native"
-                    className="ml-2 inline-block -translate-y-px rounded-full border border-line bg-panel px-1.5 align-middle font-sans text-[10.5px] leading-4 font-medium text-faint"
+                    className="ml-2 inline-block -translate-y-px rounded-full border border-line bg-panel px-1.5 align-middle font-sans text-[10.5px] leading-4 font-medium whitespace-nowrap text-faint"
                   >
                     Web only
                   </span>
                 )}
               </td>
-              <td className="w-full max-w-0 py-2 pr-2 pl-4 leading-6 text-muted">
+              <td className="w-full max-w-0 py-2 pr-2 pl-4 leading-6 text-muted max-sm:block max-sm:w-auto max-sm:max-w-none max-sm:py-0">
                 {r.styles ?? <span aria-label="Loading" className="my-1.5 block h-3 w-44 max-w-full animate-pulse rounded bg-line" />}
               </td>
             </tr>

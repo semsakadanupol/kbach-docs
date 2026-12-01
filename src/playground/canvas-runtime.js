@@ -427,11 +427,53 @@
       el.style.scrollSnapType = 'none';
     }
   }
-  function endPan(el) {
-    if (el.__kbSnap === undefined) return false;
+  function snapOn(el) {
+    // (not while a finger holds it again: that pan puts snapping back when it ends)
+    if (el.__kbSnap === undefined || (drag && drag.el === el)) return;
     el.style.scrollSnapType = el.__kbSnap;
     delete el.__kbSnap;
-    return true;
+  }
+  // A snapping box GLIDES to an item when let go: the next one that way after a flick, else the
+  // nearest; snapping comes back on once it's there. (Turning it straight back on made the browser
+  // jump to the nearest item in one frame, so after a slow drag the row teleported back,
+  // 2026-12-01, the user: "so buggy when am hold long not quick swap"; the docs' lib/dragScroll.ts
+  // does the same for a mouse.)
+  function settle(el, across, way) {
+    var box = el.getBoundingClientRect();
+    var size = across ? el.clientWidth : el.clientHeight;
+    var max = across ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+    var now = across ? el.scrollLeft : el.scrollTop;
+    var stops = [];
+    for (var i = 0; i < el.children.length; i++) {
+      var item = el.children[i];
+      var aligns = getComputedStyle(item).scrollSnapAlign.split(' ');
+      var align = across ? aligns[aligns.length - 1] : aligns[0];
+      if (!align || align === 'none') continue;
+      var ib = item.getBoundingClientRect();
+      var start = across ? ib.left - box.left - el.clientLeft + el.scrollLeft : ib.top - box.top - el.clientTop + el.scrollTop;
+      var length = across ? ib.width : ib.height;
+      var stop = align === 'center' ? start + length / 2 - size / 2 : align === 'end' ? start + length - size : start;
+      stops.push(Math.max(0, Math.min(max, stop)));
+    }
+    var ahead = stops.filter(function (s) {
+      return way > 0 ? s > now + 1 : way < 0 ? s < now - 1 : false;
+    });
+    var pool = ahead.length ? ahead : stops;
+    if (!pool.length) return snapOn(el);
+    var target = pool.reduce(function (a, b) {
+      return Math.abs(b - now) < Math.abs(a - now) ? b : a;
+    });
+    if (Math.abs(target - now) < 1) return snapOn(el);
+    el.scrollTo(across ? { left: target, behavior: 'smooth' } : { top: target, behavior: 'smooth' });
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      el.removeEventListener('scrollend', finish);
+      snapOn(el);
+    }
+    el.addEventListener('scrollend', finish);
+    setTimeout(finish, 900);
   }
   document.addEventListener(
     'pointerdown',
@@ -484,9 +526,11 @@
       setTimeout(function () {
         swallowClick = false;
       }, 0);
-      if (endPan(d.el)) {
-        // a snapping box settles on its nearest item, in the way the drag went
-        d.el.scrollBy({ left: d.vx * 120, top: d.vy * 120, behavior: 'smooth' });
+      if (d.el.__kbSnap !== undefined) {
+        // a snapping box: a flick goes on to the next item that way, a slow release to the nearest
+        var across = Math.abs(d.vx) >= Math.abs(d.vy);
+        var v = across ? d.vx : d.vy;
+        settle(d.el, across, Math.abs(v) > 0.2 && performance.now() - d.t < 80 ? (v > 0 ? 1 : -1) : 0);
         return;
       }
       var vx = d.vx;

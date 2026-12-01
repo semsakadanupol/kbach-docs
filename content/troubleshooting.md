@@ -30,7 +30,7 @@ That's Kbach's reset at work: it removes the browser's own styles so every brows
 
 ## Variant groups like hover:(…) do nothing
 
-Groups are new in the 1.1.1 beta: install it with `npm i @kbach/react@beta` (or `@kbach/react-native@beta`, or the `@kbach/browser@beta` script). On Next.js, also wrap your config with [`withKbach`](/installation?tab=nextjs#next-groups). On 1.1.0, write each class out: `hover:bg-blue-7 hover:shadow-lg`.
+Groups are new in 1.1.1. On an older version, update with `npm i @kbach/react@latest` (or `@kbach/react-native@latest`); the CDN script is always the newest. On Next.js, also wrap your config with [`withKbach`](/installation?tab=nextjs#next-groups).
 
 ## The build fails after editing kbach.config.js
 

@@ -3,8 +3,8 @@ title: Compose
 description: Give a long list of classes a name in kbach.config.js and use the name as a class. Kbach's way to reuse classes, with no @apply.
 ---
 
-> [!NOTE] New in 1.1.1, in beta
-> Install the beta to use `compose`: `npm i @kbach/react@beta`, or `@kbach/react-native@beta`, or the script `https://cdn.jsdelivr.net/npm/@kbach/browser@beta`. The normal install is still 1.1.0, which doesn't have it.
+> [!NOTE] New in 1.1.1
+> `compose` needs Kbach 1.1.1 or later. A new install has it. To update a project: `npm i @kbach/react@latest` (or `@kbach/react-native@latest`); the CDN script is always the newest.
 
 Utility classes are short, but a real button needs many of them:
 
@@ -123,7 +123,7 @@ Saving `kbach.config.js` while the dev server runs updates the page, no restart 
 
 ## Try it {#try-it}
 
-`compose` is in the beta, which the [Playground](/playground) doesn't run yet. In a project with `@kbach/react@beta`:
+Try it in the [Playground](/playground), in its `kbach.config.js`, or in a project of your own:
 
 1. Add `compose: { btn: 'rounded-lg bg-blue-6 px-4 py-2 font-semibold text-white' }` to `kbach.config.js`.
 2. Put `<button className="btn">Save</button>` on a page.
@@ -132,7 +132,7 @@ Saving `kbach.config.js` while the dev server runs updates the page, no restart 
 
 ## Common mistakes {#common-mistakes}
 
-- **Using the normal install.** `npm i @kbach/react` is 1.1.0, without `compose`: the name gets no style and is flagged as an unknown class. Install `@kbach/react@beta`.
+- **An older Kbach.** Before 1.1.1 there's no `compose`: the name gets no style and is flagged as an unknown class. Update with `npm i @kbach/react@latest`.
 - **A name that's already a class.** `compose: { flex: '…' }` replaces the real `flex` everywhere. Pick names that aren't classes: `btn`, `card`, `badge`.
 - **Building the name in code.** Like any class, write the name in full: `'btn-' + kind` gets no CSS on the web (see [Dynamic classes](/dynamic-classes)).
 - **A hyphen in an unquoted key.** `btn-primary: '…'` is a syntax error; write `'btn-primary': '…'`.
@@ -146,4 +146,4 @@ Kbach has no `@apply`, and doesn't read CSS for class names. `compose` does the 
 - `compose: { btn: 'rounded-lg px-4 py-2 …' }` lets you write `class="btn"`.
 - A name can use other names, variant groups and your animations; an array splits a long one into lines.
 - Variants and `!` work on a name: `md:btn`, `btn!`. Your own classes on the element win.
-- It goes at the top level or under `extend`, and works on the web, React Native and plain HTML (1.1.1 beta).
+- It goes at the top level or under `extend`, and works on the web, React Native and plain HTML (1.1.1 and later).

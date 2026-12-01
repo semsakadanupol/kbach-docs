@@ -159,7 +159,7 @@ Makes scrolling settle neatly on an item, instead of stopping wherever the swipe
 ::classes snap-x snap-y snap-both snap-none snap-mandatory snap-proximity snap-start snap-end snap-center snap-align-none snap-normal snap-always
 
 ```preview
-<div class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3">
+<div data-drag-scroll class="flex cursor-grab snap-x snap-mandatory gap-4 overflow-x-auto pb-3 select-none active:cursor-grabbing">
   <div class="grid h-32 w-4/5 shrink-0 snap-center place-items-center rounded-xl bg-sky-6 font-semibold text-white">1</div>
   <div class="grid h-32 w-4/5 shrink-0 snap-center place-items-center rounded-xl bg-violet-6 font-semibold text-white">2</div>
   <div class="grid h-32 w-4/5 shrink-0 snap-center place-items-center rounded-xl bg-pink-6 font-semibold text-white">3</div>
@@ -167,7 +167,80 @@ Makes scrolling settle neatly on an item, instead of stopping wherever the swipe
 </div>
 ```
 
-Scroll this row sideways and let go: it always settles with one card in the middle.
+Drag this row sideways with the mouse (or swipe it, on a phone) and let go: it always settles with one card in the middle.
+
+### Drag it with a mouse {#drag-with-a-mouse}
+
+On a phone, people swipe a snap row with a finger, and on a laptop they scroll it with two fingers on the trackpad. With a plain mouse, though, there's no easy way to scroll sideways, and dragging does nothing. That's the browser, not Kbach: grabbing and dragging takes a few lines of JavaScript.
+
+The classes do the look:
+
+- `cursor-grab` shows an open hand over the row, so people can tell they can grab it, and `active:cursor-grabbing` closes the hand while the mouse button is down;
+- `select-none` stops a drag from selecting the cards' text instead.
+
+The script does the dragging. Mark the row with `data-drag-scroll`, as in the example above, and add this once to your page:
+
+```html
+<script>
+  // a mouse drags a row marked data-drag-scroll, the way a finger swipes it
+  document.querySelectorAll('[data-drag-scroll]').forEach((row) => {
+    let startX = null; // where the press started (null: no press)
+    let startLeft = 0;
+    let lastX = 0; // the latest move: how far, and when
+    let lastMove = 0;
+    let lastTime = 0;
+
+    row.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') return; // touch screens swipe already
+      startX = lastX = e.clientX;
+      startLeft = row.scrollLeft;
+    });
+
+    row.addEventListener('pointermove', (e) => {
+      if (startX === null || !(e.buttons & 1)) return;
+      const dx = e.clientX - startX;
+      // a real drag, not a click: hold on to the mouse, and stop snapping while it moves
+      if (Math.abs(dx) > 5 && !row.hasPointerCapture(e.pointerId)) {
+        row.setPointerCapture(e.pointerId);
+        row.style.scrollSnapType = 'none';
+      }
+      if (!row.hasPointerCapture(e.pointerId)) return;
+      row.scrollLeft = startLeft - dx;
+      lastMove = e.clientX - lastX;
+      lastX = e.clientX;
+      lastTime = performance.now();
+    });
+
+    const release = () => {
+      if (startX === null) return;
+      startX = null;
+      if (row.style.scrollSnapType !== 'none') return; // a click, not a drag
+      // where each card stops (for snap-center cards, as here): its middle in the row's middle
+      const rowBox = row.getBoundingClientRect();
+      const stops = [...row.children].map((card) => {
+        const box = card.getBoundingClientRect();
+        return row.scrollLeft + box.left - rowBox.left + box.width / 2 - row.clientWidth / 2;
+      });
+      // still moving when let go (a flick): the next card that way; otherwise the nearest
+      const now = row.scrollLeft;
+      const way = performance.now() - lastTime < 100 && Math.abs(lastMove) > 2 ? -Math.sign(lastMove) : 0;
+      const ahead = stops.filter((s) => (way > 0 ? s > now + 1 : way < 0 ? s < now - 1 : false));
+      const stop = (ahead.length ? ahead : stops).reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a));
+      // glide there, and turn snapping back on once it's there
+      const snapAgain = () => {
+        if (startX === null) row.style.scrollSnapType = '';
+      };
+      row.scrollTo({ left: stop, behavior: 'smooth' });
+      row.addEventListener('scrollend', snapAgain, { once: true });
+      setTimeout(snapAgain, 900); // (for a browser without scrollend)
+    };
+    row.addEventListener('pointerup', release);
+    row.addEventListener('pointercancel', release);
+  });
+</script>
+```
+
+Read it as: when the mouse is pressed on the row and moves more than 5px, the row follows the mouse, with snapping turned off, since it would pull the row back on every step. When the button comes up, the row glides to a card: the next one if the mouse was still moving (a flick), otherwise the nearest. Then snapping comes back on. A short click doesn't count as a drag, so buttons and links inside the cards still work. With React, put the same code in a `useEffect`.
 
 ## Touch action
 

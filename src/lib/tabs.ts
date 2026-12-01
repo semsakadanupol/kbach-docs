@@ -14,8 +14,12 @@ function remembered(): string | null {
   }
 }
 
-/** The tab to show, out of `ids`: the URL's, then the remembered one, then the first. */
-export function useActiveTab(ids: string[]): string {
+/**
+ * The tab to show, out of `ids`: the URL's ?tab=, then the tab holding the URL's #anchor (`anchors`:
+ * each tab's section ids), then the remembered one, then the first. (The anchor, 2026-12-01: a link
+ * like /installation#next-groups, with no ?tab=, opened on the Vite tab, where that section isn't.)
+ */
+export function useActiveTab(ids: string[], anchors: Record<string, string[]> = {}): string {
   // The built page shows the first tab (there's no URL or storage then); the
   // browser switches to the URL's or the remembered one as the page starts.
   const wanted = useSyncExternalStore(
@@ -23,6 +27,9 @@ export function useActiveTab(ids: string[]): string {
     () => {
       const fromUrl = new URLSearchParams(window.location.search).get('tab');
       if (fromUrl && ids.includes(fromUrl)) return fromUrl;
+      const hash = decodeURIComponent(window.location.hash.slice(1));
+      const holder = hash ? ids.find((id) => anchors[id]?.includes(hash)) : undefined;
+      if (holder) return holder;
       const saved = remembered();
       return saved && ids.includes(saved) ? saved : null;
     },
