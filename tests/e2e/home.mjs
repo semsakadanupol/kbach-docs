@@ -50,40 +50,20 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
   check((await p.evaluate(() => navigator.clipboard.readText())) === init, 'Copy copies it');
 }
 
-// What the page shows is real: the hero's class and its three outputs, the class read word by
-// word, the warning in the terminal, all checked against the installed engine (@kbach/core-engine)
-// and build plugin (@kbach/react/vite). A page that tells readers what Kbach does must not make it up.
+// What the page shows is real: the class read word by word and the warning in the terminal, checked
+// against the installed engine (@kbach/core-engine) and build plugin (@kbach/react/vite). A page that
+// tells readers what Kbach does must not make it up. (The hero's "one class, three outputs" diagram,
+// checked here too, was removed on 2026-12-01.)
 {
   const require = createRequire(import.meta.url);
   const engine = require('@kbach/core-engine/node');
   const { defaultTheme } = require('@kbach/react');
   const theme = JSON.stringify(defaultTheme);
   const shown = await p.evaluate(() => ({
-    cls: document.querySelector('[data-hero-class]').textContent,
-    // (line by line: the code view draws each line as its own element, with no line breaks in its text)
-    outputs: Object.fromEntries([...document.querySelectorAll('[data-output]')].map((o) => [o.dataset.output, [...o.querySelectorAll('pre code > span')].map((l) => l.textContent).join('\n')])),
     words: [...document.querySelectorAll('[data-word] code')].map((c) => c.textContent),
     terminal: document.querySelector('[data-terminal]').textContent.replace(/\s+/g, ' '),
     swatches: [...document.querySelectorAll('[data-swatch]')].filter((s) => getComputedStyle(s).backgroundColor !== 'rgba(0, 0, 0, 0)').length,
   }));
-  const cls = shown.cls.match(/class="([^"]+)"/)[1];
-  // web: every declaration shown is one the engine writes for these classes ("…" ends a shortened value)
-  const css = cls.split(' ').flatMap((c) => JSON.parse(engine.generate_css(c, theme)).rules.map((r) => r.rule)).join('\n');
-  // (the declarations inside the rules, not the @media line; "…" ends a value shortened on the page)
-  const decls = shown.outputs.web
-    .split('\n')
-    .filter((line) => !line.trim().startsWith('@'))
-    .flatMap((line) => [...line.matchAll(/([a-z-]+): ([^;}]+)/g)].map((m) => [m[1], m[2].trim()]));
-  const wrong = decls.filter(([prop, value]) => !css.includes(prop + ': ' + value.split('…')[0]));
-  const selectors = cls.split(' ').every((c) => shown.outputs.web.includes('.' + c.replace(':', '\\:')));
-  check(decls.length >= 4 && wrong.length === 0 && selectors && shown.outputs.web.includes('@media (min-width: 768px)'), 'the web output is the engine’s CSS for ' + cls + (wrong.length ? ': not the engine’s ' + JSON.stringify(wrong) : ''));
-  // React Native: the style object, key for key, at a phone's width
-  const style = JSON.parse(engine.resolve_style_json(cls, theme, 'light', false, 390));
-  const pairs = Object.fromEntries([...shown.outputs.native.matchAll(/(\w+): ('[^']*'|[\d.]+)/g)].map((m) => [m[1], m[2].startsWith("'") ? m[2].slice(1, -1) : Number(m[2])]));
-  check(JSON.stringify(Object.keys(pairs).sort()) === JSON.stringify(Object.keys(style).sort()) && Object.entries(pairs).every(([k, v]) => style[k] === v), 'the React Native output is the engine’s style object ' + JSON.stringify({ shown: pairs, engine: style }));
-  const wide = JSON.parse(engine.resolve_style_json(cls, theme, 'light', false, 768));
-  check(wide.padding === 40, 'and at 768 wide, padding is 40, as its note says (' + wide.padding + ')');
-  check(shown.outputs.html.includes('class="' + cls + '"') && shown.outputs.html.includes('https://cdn.jsdelivr.net/npm/@kbach/browser'), 'the HTML output is the same class with the CDN script');
   // the class read word by word: each word is a class the engine knows
   const unknown = shown.words.filter((w) => !JSON.parse(engine.generate_css(w, theme)).rules.length);
   check(shown.words.length === 6 && unknown.length === 0, 'the class read word by word: six words the engine knows ' + JSON.stringify(shown.words) + (unknown.length ? ' unknown: ' + unknown : ''));
@@ -226,33 +206,8 @@ for (const scheme of ['light', 'dark']) {
   await t.close();
 }
 
-// motion and layout: the three outputs side by side on a desktop, one under another on a phone;
-// content that rises in; a bar on page change
+// motion and layout: content that rises in; a bar on page change
 {
-  const place = async (t) =>
-    t.evaluate(() => {
-      const outs = [...document.querySelectorAll('[data-output]')].map((o) => o.getBoundingClientRect());
-      return {
-        row: outs.length === 3 && outs.every((r) => Math.abs(r.top - outs[0].top) < 2),
-        stacked: outs.length === 3 && outs.every((r, i) => i === 0 || r.top >= outs[i - 1].bottom - 1),
-        inView: outs.every((r) => r.left >= 0 && r.right <= innerWidth),
-        sideways: [...document.querySelectorAll('[data-output] pre')].map((pre) => pre.scrollWidth - pre.clientWidth),
-      };
-    });
-  const phone = await b.newPage({ viewport: { width: 390, height: 800 } });
-  await phone.goto(BASE + '/', { waitUntil: 'networkidle' });
-  const onPhone = await place(phone);
-  check(onPhone.stacked && onPhone.inView, '390px: the three outputs one under another, inside the window ' + JSON.stringify(onPhone));
-  // each output has its own arrow down into it (the user asked where the bottom two's were)
-  const arrows = await phone.evaluate(() =>
-    [...document.querySelectorAll('[data-output]')].map((o) => {
-      const a = o.querySelector('[data-phone-arrow]').getBoundingClientRect();
-      const label = o.querySelector('p').getBoundingClientRect();
-      return a.height > 0 && a.bottom <= label.top + 1 && label.top - a.bottom < 20;
-    }),
-  );
-  check(arrows.length === 3 && arrows.every(Boolean), '390px: an arrow down into each of the three outputs ' + JSON.stringify(arrows));
-  await phone.close();
   // a class never breaks across lines (dark:bg-|gray-10 did on a phone), down to 320px wide
   for (const w of [320, 390]) {
     const small = await b.newPage({ viewport: { width: w, height: 800 } });
@@ -269,9 +224,6 @@ for (const scheme of ['light', 'dark']) {
   const t = await b.newPage({ viewport: { width: 1440, height: 900 } });
   await t.goto(BASE + '/', { waitUntil: 'networkidle' });
   await t.waitForTimeout(900);
-  const onDesktop = await place(t);
-  check(onDesktop.row && onDesktop.inView, '1440px: the three outputs side by side ' + JSON.stringify(onDesktop));
-  check(onDesktop.sideways.slice(0, 2).every((x) => x <= 0), '1440px: the CSS and the style object fit their columns ' + JSON.stringify(onDesktop.sideways));
   // Like a ruler (the user's word, 2026-11-19): the header, every section and the footer share
   // their left and right edges; every section after the hero has the same line above it and
   // the same 96px above and below; side-by-side things line up (the three output panels are one
@@ -294,27 +246,16 @@ for (const scheme of ['light', 'dark']) {
       footer: edges(document.querySelector('footer')),
       rhythm: [...new Set(rest)],
       heroBottom: getComputedStyle(sections[0]).paddingBottom,
-      panels: [...new Set([...document.querySelectorAll('[data-output] > div:not([data-phone-arrow])')].map((d) => Math.round(d.getBoundingClientRect().height)))],
       commandTops: [...new Set(commands.map((c) => Math.round(c.getBoundingClientRect().top)))],
       commandsInside: commands.every((c) => c.getBoundingClientRect().right <= c.closest('[data-platform]').getBoundingClientRect().right + 1),
     };
   });
   check(ruler.sections.length === 1 && ruler.sections[0] === ruler.header && ruler.footer === ruler.header, '1440px: the header, every section and the footer share their edges ' + JSON.stringify(ruler));
   check(ruler.rhythm.length === 1 && ruler.rhythm[0] === '96px/96px/1px' && ruler.heroBottom === '96px', '1440px: every section has the same line and 96px above and below ' + JSON.stringify(ruler.rhythm));
-  check(ruler.panels.length === 1 && ruler.commandTops.length === 1 && ruler.commandsInside, '1440px: the output panels are one height, the install commands on one line and inside their columns ' + JSON.stringify(ruler));
-  // the class-to-outputs diagram: centered, and each arrow lands on the middle of its output (they shared
-  // a grid with a different gap, and the <figure>'s default 40px margins pushed everything right)
-  const tree = await t.evaluate(() => {
-    const mid = (el) => Math.round(el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2);
-    const main = document.querySelector('main#content').getBoundingClientRect();
-    return {
-      pill: mid(document.querySelector('[data-hero-class]')) - Math.round(main.left + main.width / 2),
-      arrows: [...document.querySelectorAll('[data-arrows] > div.flex')].map(mid),
-      outputs: [...document.querySelectorAll('[data-output]')].map(mid),
-      figureMargins: [...document.querySelectorAll('main figure')].map((f) => getComputedStyle(f).marginLeft + ' ' + getComputedStyle(f).marginRight),
-    };
-  });
-  check(Math.abs(tree.pill) <= 1 && JSON.stringify(tree.arrows) === JSON.stringify(tree.outputs) && tree.figureMargins.every((m) => m === '0px 0px'), '1440px: the class is centered, each arrow lands on its output, no figure margins ' + JSON.stringify(tree));
+  check(ruler.commandTops.length === 1 && ruler.commandsInside, '1440px: the install commands on one line and inside their columns ' + JSON.stringify(ruler));
+  // no <figure> keeps the browser's default 40px side margins (they pushed the hero's diagrams off center)
+  const figureMargins = await t.evaluate(() => [...document.querySelectorAll('main figure')].map((f) => getComputedStyle(f).marginLeft + ' ' + getComputedStyle(f).marginRight));
+  check(figureMargins.length > 0 && figureMargins.every((m) => m === '0px 0px'), '1440px: no figure margins ' + JSON.stringify(figureMargins));
   // the docs pages and the 404 page start their columns under the header's edges too
   for (const path of ['/installation', '/nope']) {
     const d = await b.newPage({ viewport: { width: 1440, height: 900 } });
@@ -325,19 +266,23 @@ for (const scheme of ['light', 'dark']) {
         const s = getComputedStyle(el);
         return [Math.round(r.left + parseFloat(s.paddingLeft)), Math.round(r.right - parseFloat(s.paddingRight))].join('-');
       };
-      return { header: edges(document.querySelector('header > div')), columns: edges(document.querySelector('main#content').parentElement), footer: edges(document.querySelector('footer')) };
+      // (a docs page's columns are main's parent; the 404 page, a page of its own since 2026-12-01, is main itself)
+      const main = document.querySelector('main#content');
+      const frame = main.parentElement.matches('div.mx-auto') ? main.parentElement : main;
+      return { header: edges(document.querySelector('header > div')), columns: edges(frame), footer: edges(document.querySelector('footer')) };
     });
-    check(r.columns === r.header, '1440px ' + path + ': the docs columns line up with the header ' + JSON.stringify(r));
+    check(r.columns === r.header, '1440px ' + path + ': the page lines up with the header ' + JSON.stringify(r));
     await d.close();
   }
   {
     const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
-    const footers = [];
-    for (const path of ['/installation', '/nope']) {
-      await page.goto(BASE + path, { waitUntil: 'networkidle' });
-      footers.push(await page.evaluate(() => { const r = document.querySelector('footer').getBoundingClientRect(); return Math.round(r.left) + '-' + Math.round(r.right); }));
-    }
-    check(footers[0] === footers[1], '1440px: the 404 page’s text and footer sit where a docs page’s do ' + JSON.stringify(footers));
+    // the 404 page has no sidebar (2026-12-01): its text and footer are centered under the header
+    await page.goto(BASE + '/nope', { waitUntil: 'networkidle' });
+    const centered = await page.evaluate(() => {
+      const mid = (el) => { const r = el.getBoundingClientRect(); return Math.round(r.left + r.width / 2); };
+      return { header: mid(document.querySelector('header > div')), text: mid(document.querySelector('main#content article')), footer: mid(document.querySelector('footer')), sidebar: !!document.querySelector('main#content ~ aside, aside:has(nav[aria-label="Documentation"])') };
+    });
+    check(Math.abs(centered.text - centered.header) <= 1 && Math.abs(centered.footer - centered.header) <= 1, '1440px: the 404 page’s text and footer are centered under the header, no sidebar ' + JSON.stringify(centered));
     await page.close();
   }
   // below the fold: hidden until scrolled to, then shown
@@ -413,13 +358,14 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
     // the brand's logo, then the small one in the "Built with" row (2026-11-27): both follow the pick
     footer: pick === 'Dark' ? ['/kbach-logo-64.png', '/kbach-logo-32.png'] : ['/kbach-logo-light-64.png', '/kbach-logo-light-32.png'],
     icons: 1,
-    icon: system === 'dark' ? '/kbach-icon-64.png' : '/kbach-icon-light-64.png',
+    icon: system === 'dark' ? '/kbach-icon-192.png' : '/kbach-icon-light-192.png',
     bar: pick === 'Dark' ? '#1a2125' : '#faf7f0',
   };
   await t.click('header [role="radio"][aria-label="' + pick + '"]');
   await t.waitForTimeout(200);
   const after = await read();
-  await t.reload({ waitUntil: 'domcontentloaded' });
+  // (loaded and started: a dark browser's tab icon switches once React runs, IconFollowsBrowser)
+  await t.reload({ waitUntil: 'networkidle' });
   const reloaded = await read();
   check(
     JSON.stringify(after) === JSON.stringify(want) && JSON.stringify(reloaded) === JSON.stringify(want),
@@ -455,7 +401,7 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   await t.waitForTimeout(200);
   const inLight = await both();
   check(
-    inDark.navbar === '/kbach-logo-light-64.png' && inLight.navbar === '/kbach-logo-light-64.png' && inDark.tab === '/kbach-icon-64.png' && inLight.tab === '/kbach-icon-light-64.png',
+    inDark.navbar === '/kbach-logo-light-64.png' && inLight.navbar === '/kbach-logo-light-64.png' && inDark.tab === '/kbach-icon-192.png' && inLight.tab === '/kbach-icon-light-192.png',
     'a browser switch changes the tab icon live; the navbar logo stays with the site (Light) ' + JSON.stringify({ inDark, inLight }),
   );
   await t.close();
@@ -605,6 +551,38 @@ for (const [lang, w, root] of [['en', 320, '16px'], ['en', 320, '20px'], ['en', 
     };
   });
   check(m.outside.length === 0 && m.overlap.length === 0 && m.loose === 0, lang + ' ' + w + 'px, text ' + root + ': every label inside the map, none on another, every line on a label ' + JSON.stringify(m));
+  // no line runs through, or within 6px of, a label it doesn't join (2026-12-01, the user's
+  // screenshot: the lines to Next.js and PostCSS ran through React and Vite)
+  const crossings = await t.evaluate(() => {
+    const box = document.querySelector('[data-network]');
+    const nodes = [...box.querySelectorAll('[data-key]')].map((n) => ({ key: n.dataset.key, r: n.getBoundingClientRect() }));
+    const svg = box.querySelector('svg');
+    const ctm = svg.getScreenCTM();
+    const pt = (x, y) => {
+      const q = new DOMPoint(x, y).matrixTransform(ctm);
+      return [q.x, q.y];
+    };
+    const nodeAt = ([x, y]) => nodes.find((n) => x >= n.r.left - 1 && x <= n.r.right + 1 && y >= n.r.top - 1 && y <= n.r.bottom + 1)?.key;
+    const hits = [];
+    for (const l of svg.querySelectorAll('line')) {
+      const a = pt(+l.getAttribute('x1'), +l.getAttribute('y1'));
+      const c = pt(+l.getAttribute('x2'), +l.getAttribute('y2'));
+      const ends = [nodeAt(a), nodeAt(c)];
+      for (const n of nodes) {
+        if (ends.includes(n.key)) continue;
+        for (let s = 0; s <= 1; s += 0.01) {
+          const x = a[0] + (c[0] - a[0]) * s;
+          const y = a[1] + (c[1] - a[1]) * s;
+          if (x > n.r.left - 6 && x < n.r.right + 6 && y > n.r.top - 6 && y < n.r.bottom + 6) {
+            hits.push(ends.join('→') + ' by ' + n.key);
+            break;
+          }
+        }
+      }
+    }
+    return hits;
+  });
+  check(crossings.length === 0, lang + ' ' + w + 'px, text ' + root + ': no line runs through or past a label it doesn’t join (6px clear) ' + JSON.stringify(crossings));
   await t.close();
 }
 

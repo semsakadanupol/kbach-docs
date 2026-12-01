@@ -12,7 +12,9 @@ const RING = 2 * Math.PI * 20;
  * reader is a screen down the page, with a ring that fills as they scroll.
  * It scrolls up smoothly (at once with reduced motion) and puts the keyboard
  * focus back at the top, on the header's first link. Hidden, it's out of the
- * tab order and away from screen readers.
+ * tab order and away from screen readers. Docs pages have it too, on every
+ * screen (below xl since 2026-12-01; from xl too since 2026-12-02, replacing
+ * the "On this page" column's plain "Back to top ↑" link).
  */
 export function BackToTop() {
   const [shown, setShown] = useState(false);

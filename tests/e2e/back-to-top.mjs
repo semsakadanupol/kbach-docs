@@ -1,7 +1,9 @@
 // The home page's Back to top button (2026-11-27): hidden (and out of the tab order) at the top,
 // shown once the reader is a screen down, its ring filling as they scroll; a click goes back up
 // and puts the focus on the header. Fixed in the corner on a phone too, without covering the page's
-// width. Docs pages don't get it (their "On this page" column has its own Back to top).
+// width. Docs pages have it too, on every screen (below xl 2026-12-01; from xl 2026-12-02, the user:
+// "you forget back to top button in docs page like leading page"), and the "On this page" column
+// no longer has a second, plain Back to top.
 import { chromium } from 'playwright';
 
 let failures = 0;
@@ -86,9 +88,32 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
   await p.waitForTimeout(400);
   await p.click('button[aria-label="Back to top"]');
   check((await p.evaluate(() => window.scrollY)) === 0, 'with reduced motion it jumps to the top at once');
-  // a docs page has none
-  await p.goto(U + '/colors', { waitUntil: 'networkidle' });
-  check(!(await p.$('button[aria-label="Back to top"].fixed')), 'a docs page has no floating button (its "On this page" column has Back to top)');
+  await p.close();
+}
+
+// a docs page: the button on a phone and on a desktop, and only the one
+for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1440, height: 900 }]]) {
+  const p = await b.newPage({ viewport, hasTouch: name === 'phone' });
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(U + '/typography', { waitUntil: 'networkidle' });
+  await p.evaluate(() => window.scrollTo(0, innerHeight * 2.5));
+  await p.waitForTimeout(800);
+  const docBtn = await p.$eval('button[aria-label="Back to top"]', (el) => getComputedStyle(el).display !== 'none' && getComputedStyle(el).opacity === '1').catch(() => false);
+  check(docBtn, name + ': a docs page shows the button once scrolled down');
+  const count = await p.$$eval('button', (bs) => bs.filter((x) => /back to top/i.test(x.textContent + ' ' + (x.getAttribute('aria-label') ?? ''))).length);
+  check(count === 1, name + ': one Back to top on a docs page, not two (' + count + ')');
+  // nothing lies on top of it: from xl the "On this page" column's full-height sticky box did, since the
+  // button sat inside <main class="isolate"> and its z-30 counted only there (2026-12-02)
+  const onTop = await p.evaluate(() => {
+    const btn = document.querySelector('button[aria-label="Back to top"]');
+    const r = btn.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return btn.contains(hit) ? 'button' : hit?.outerHTML.slice(0, 80);
+  });
+  check(onTop === 'button', name + ': nothing covers the button (' + onTop + ')');
+  await p.click('button[aria-label="Back to top"]');
+  await p.waitForFunction(() => window.scrollY === 0, null, { timeout: 3000 }).catch(() => {});
+  check((await p.evaluate(() => window.scrollY)) === 0, name + ': and it takes the docs page back to the top');
   await p.close();
 }
 

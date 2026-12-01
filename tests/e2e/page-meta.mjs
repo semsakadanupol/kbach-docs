@@ -74,7 +74,8 @@ r = await p.evaluate(() => ({
   h1: document.querySelector('article h1')?.textContent,
   popular: [...document.querySelectorAll('article > div ul a')].map((a) => a.getAttribute('href')),
 }));
-check(r.h1 === 'Page not found' && r.popular.length === 6 && r.popular.includes('/installation'), '404: popular pages to go to ' + JSON.stringify(r.popular));
+// six popular pages and the Playground (its chip came with the 404 redesign, 2026-12-01)
+check(r.h1 === 'Page not found' && r.popular.length === 7 && r.popular.includes('/installation') && r.popular.at(-1) === '/playground','404: popular pages to go to ' + JSON.stringify(r.popular));
 await p.click('article button:has-text("Search the docs")');
 await p.waitForTimeout(300);
 check(await p.locator('[role="dialog"] input').isVisible(), '404: "Search the docs" opens search');
@@ -98,6 +99,13 @@ check(existsSync(OUT + 'og.png') && existsSync(OUT + 'robots.txt'), 'og.png and 
 const ico = existsSync(OUT + 'favicon.ico') ? readFileSync(OUT + 'favicon.ico') : null;
 const icoSizes = ico ? Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + i * 16] || 256) : [];
 check(ico?.readUInt32LE(0) === 0x00010000 && [16, 32, 48].every((s) => icoSizes.includes(s)), 'favicon.ico is in the build, an ICO with 16, 32 and 48px (' + icoSizes.join(', ') + ')');
+// the icon declared in the HTML itself, not only by a script or inside <noscript> (2026-12-01:
+// it was only those, so Google, which reads the HTML without running scripts, found no icon)
+const headHtml = /<head>([\s\S]*?)<\/head>/.exec(readFileSync(OUT + 'index.html', 'utf-8'))?.[1] ?? '';
+const iconTag = /<link[^>]*rel="icon"[^>]*>/.exec(headHtml.replace(/<noscript>[\s\S]*?<\/noscript>/g, ''))?.[0] ?? '';
+const iconHref = /href="\/([^"]+)"/.exec(iconTag)?.[1];
+const iconSize = /sizes="(\d+)x\1"/.exec(iconTag)?.[1];
+check(!!iconHref && existsSync(OUT + iconHref) && Number(iconSize) % 48 === 0, 'the home page declares its icon in the HTML, outside <noscript>, a size Google takes (' + iconTag + ')');
 
 // structured data (src/lib/structuredData.tsx): full addresses only, so none
 // without KBACH_DOCS_URL; with it (a production build, the same checks run on

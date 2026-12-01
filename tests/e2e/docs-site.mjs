@@ -508,6 +508,19 @@ for (const id of ['the-kbach-object', 'add-a-toggle', 'a-default-mode', 'react-n
 // 404
 await page.goto(base + '/nope', { waitUntil: 'networkidle' });
 check((await page.textContent('main h1')) === 'Page not found', '404 page');
+// its robot (2026-12-01): it keeps jumping to put the 0 back; a click puts it in for a moment
+const robot = page.locator('button[aria-label="Help the robot put the 0 back"]');
+const jumping = await page.evaluate(() => document.getAnimations().some((a) => a.animationName === 'nf-jump' && a.playState === 'running'));
+await robot.click();
+await page.waitForTimeout(600);
+const zeroIn = await page.evaluate(() => {
+  const zeros = [...document.querySelectorAll('main svg text')].filter((t) => t.textContent === '0');
+  const [slot, gold] = zeros.map((z) => z.getBoundingClientRect());
+  return Math.abs(slot.top - gold.top) < 2 && Math.abs(slot.left - gold.left) < 2;
+});
+const saysFixed = (await robot.innerText()).includes('Fixed');
+await page.waitForTimeout(2400);
+check(jumping && zeroIn && saysFixed && (await robot.innerText()).includes('Click to help'), '404: the robot jumps with the 0; a click puts the 0 in its place, then it falls out again ' + JSON.stringify({ jumping, zeroIn, saysFixed }));
 
 // mobile
 const m = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark', isMobile: true, hasTouch: true });

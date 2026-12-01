@@ -9,15 +9,18 @@ import type { NextConfig } from "next";
  *   npm run build   out/ (then `npm run start` to look at it)
  */
 const nextConfig: NextConfig = {
-  output: "export",
+  // The static export for `next build` only. With it, `next dev` answered an unknown one-part
+  // address (/nope) with a 500 and a blank page ("Page /[slug]/page is missing param … in
+  // generateStaticParams(), which is required with output: export") instead of the 404 page
+  // (2026-12-01). Without it, dev does what [slug]'s `dynamicParams = false` says: a 404.
+  output: process.env.NODE_ENV === "development" ? undefined : "export",
   // Cache Components and Partial Prefetching (create-next-app's defaults) are
   // for pages rendered on a server; every page here is built ahead of time,
   // so they're off.
   experimental: {
     agentFeedback: true,
-    // The 404 page (src/app/global-not-found.tsx) brings its own <html> and
-    // site frame, outside the root layout, for any address with no page
-    globalNotFound: true,
+    // (globalNotFound is off since 2026-12-01: the 404 page is app/not-found.tsx, inside the
+    // root layout. The experimental global one reloaded itself without end in `next dev`.)
   },
   turbopack: {
     // This folder is its own project (the kbach-docs repository) even when it's checked out

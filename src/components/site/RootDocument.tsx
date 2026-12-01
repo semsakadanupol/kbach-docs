@@ -2,28 +2,17 @@ import type { ReactNode } from 'react';
 import '../../app/globals.css';
 import '../../styles/motion.css';
 import '../../styles/editor.css';
+import { IconFollowsBrowser } from './IconFollowsBrowser';
 
 // Runs before the first paint, so a dark-mode reader never sees a flash of
-// the light page, and the tab icon matches the browser's theme. It makes the
-// tab icon and the phone browser's bar color itself: tags React drew and this
-// script then changed, React no longer knows as its own, and it added copies.
+// the light page. It makes the phone browser's bar color itself: a tag React
+// drew and this script then changed, React no longer knows as its own, and it
+// added copies. (The same is why the tab icon's dark tile waits for React:
+// IconFollowsBrowser. The icon <link> itself is in the HTML, for search engines.)
 const BEFORE_PAINT = `
 (function () {
   var head = document.head;
-  try {
-    var icon = document.createElement('link');
-    icon.id = 'kb-icon';
-    icon.rel = 'icon';
-    icon.type = 'image/png';
-    icon.setAttribute('sizes', '64x64');
-    var browserDark = matchMedia('(prefers-color-scheme: dark)');
-    var setIcon = function () {
-      icon.href = browserDark.matches ? '/kbach-icon-64.png' : '/kbach-icon-light-64.png';
-    };
-    setIcon();
-    head.appendChild(icon);
-    browserDark.addEventListener('change', setIcon);
-  } catch (e) {}
+  // (the tab icon's dark tile: IconFollowsBrowser, once React has started)
   // the saved theme: the same key @kbach/react uses
   var dark = false;
   try {
@@ -64,10 +53,12 @@ export function RootDocument({ children }: { children: ReactNode }) {
     // the theme script sets a class on <html> before React starts
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* the tab icon and the bar color come from the script; without JavaScript, the light icon */}
-        <noscript>
-          <link rel="icon" type="image/png" sizes="64x64" href="/kbach-icon-light-64.png" />
-        </noscript>
+        {/* The icon, in the HTML itself (2026-12-01): search engines read it without running scripts.
+            Until then it was only in <noscript> and added by the script, so Google found none and
+            showed vercel.app's. 192px, a multiple of 48 as Google asks; /favicon.ico too. The
+            dark tile for a dark browser comes after React starts (IconFollowsBrowser), so React
+            still recognises this <link> when it does. */}
+        <link id="kb-icon" rel="icon" type="image/png" sizes="192x192" href="/kbach-icon-light-192.png" />
         <link rel="apple-touch-icon" href="/kbach-logo-256.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -78,7 +69,10 @@ export function RootDocument({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: BEFORE_PAINT }} />
         <script dangerouslySetInnerHTML={{ __html: REVEAL_BEFORE_PAINT }} />
       </head>
-      <body className="bg-page">{children}</body>
+      <body className="bg-page">
+        <IconFollowsBrowser />
+        {children}
+      </body>
     </html>
   );
 }

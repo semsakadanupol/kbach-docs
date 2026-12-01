@@ -118,13 +118,29 @@ npm run lint       # ESLint
   - History: 2026-11-19 to 2026-11-27 every page was under its language,
     `/en/…` and `/km/…` (`[lang]/`, with a `(start)/` page at `/` that
     picked one). Khmer went first, then the `/en`.
-  - `global-not-found.tsx` — `404.html`, for any other address. Before
+  - `not-found.tsx` — `404.html`, for any other address. Before
     anything shows, it drops a leading `/en` or `/km` from the address
     (`/en/installation`, `/km/installation`, `/en`) and opens that page,
     keeping `?tab` and `#section`. `vercel.json` also redirects
     `/:lang(en|km)` and `/:lang(en|km)/:path*` permanently (a 308), so
     search engines move to the new addresses; the 404 script covers any
-    other host and local `serve.mjs`.
+    other host and local `serve.mjs`. It's inside the root layout like
+    every page (`NotFoundPage` in `components/site/NotFound.tsx`). Until
+    2026-12-01 it was `global-not-found.tsx` (its own `<html>`, under the
+    experimental `globalNotFound`), and in `next dev` that page reloaded
+    itself without end ("HMR hash mismatch" from Next 16.4's dev server,
+    about six times a second), which also looked like the site freezing.
+    And `next.config.ts` sets `output: 'export'` for builds only: with it,
+    `next dev` answered an unknown one-part address (`/nope`) with a 500
+    ("missing param … in generateStaticParams()") instead of the 404 page.
+    The page opens with a cartoon (`RobotScene` in NotFound.tsx, 2026-12-01):
+    "4", a dashed place for the 0, "4", and a small robot jumping to push
+    the gold 0 back in. A click puts it in for a moment (the robot hops,
+    stars pop), then it falls out again. The motion is Kbach classes
+    (`motion-safe:animate-nf-jump` …) with the keyframes in this site's
+    `kbach.config.js` (`nf-jump`, `nf-shadow`, `nf-sweat`, `nf-slot`,
+    `nf-blink`, `nf-hop`, `nf-pop`); with less motion asked for, it's a
+    still picture. `docs-site.mjs` checks it jumps and the click.
   - `llms.txt/`, `llms-full.txt/`, `robots.txt/`, `sitemap.xml/` — files
     made at build time (route handlers)
 
@@ -299,21 +315,25 @@ npm run lint       # ESLint
 - **"Last updated"** under each page is its file's last commit date
   (`src/lib/content.ts`, one `git log` at build time); a file not
   committed yet shows its modified time.
-- **Back to top (home page only, 2026-11-27):** `components/site/BackToTop.tsx`,
-  in `HomePage.tsx`. A round button fixed bottom right, shown once the
+- **Back to top (home page 2026-11-27, docs pages too):** `components/site/BackToTop.tsx`,
+  in `HomePage.tsx` and `DocPageView.tsx`. A round button fixed bottom right, shown once the
   reader is a screen down (hidden, it's `aria-hidden` and out of the tab
   order), with a gold ring that fills with the scroll (set on the SVG
   circle in a rAF, not through state). It scrolls up smoothly (at once with
-  reduced motion) and focuses the header's first link. Docs pages don't
-  get it: their "On this page" column has a Back to top link.
+  reduced motion) and focuses the header's first link. Docs pages have
+  it on every screen (2026-12-02, the user: "you forget back to top button
+  in docs page like leading page"); the "On this page" column's plain
+  "Back to top ↑" link was removed then, so there's one, not two. On docs
+  pages it's rendered after `DocsLayout`, not inside its `<main>`: main is
+  `isolate`, so a button inside it stacked under the "On this page" column
+  from xl and couldn't be clicked.
   `tests/e2e/back-to-top.mjs` checks it.
 - **Home page:** `src/components/Landing.tsx`, reworked 2026-11-19 after
   the user found the page before it "uses the same thing over and over"
   (a card grid in every section). It shows the engine instead of
   describing it, and each section has its own form: the hero (headline,
-  Get started, the playground as a text link, `npx @kbach/cli init`), then
-  one class with lines down to its three outputs (web CSS, the React
-  Native style object, the HTML script); a class read word by word; all 26
+  Get started, the playground as a text link, `npx @kbach/cli init`, the
+  "Works with" map beside it), then a class read word by word; all 26
   color families × 12 shades as one strip; a terminal with the build
   plugin's unknown-class warning beside where mistakes get caught; three
   platform columns split by rules; the docs as a numbered table of
@@ -324,25 +344,35 @@ npm run lint       # ESLint
   through `Section` in Landing.tsx (a line above, 96px above and below, the
   same heading block, 48px to the content), the header, sections and footer
   share their edges, and things side by side line up through CSS subgrid
-  (`lg:row-span-4 lg:grid lg:grid-rows-subgrid`: the output panels are one
-  height, the install commands on one line). The docs layout has the
-  header's side padding (`lg:px-8`), and the 404 page uses the docs'
-  three columns, so its text sits where a docs page's does. `home.mjs`
-  measures all of this at 1440px.
+  (`lg:row-span-4 lg:grid lg:grid-rows-subgrid`: the install commands on
+  one line). The docs layout has the
+  header's side padding (`lg:px-8`). The 404 page is a page of its own,
+  no sidebar, its text and footer centered under the header (2026-12-01).
+  `home.mjs` measures all of this at 1440px.
+  The hero's "One class, three outputs" diagram (one class with lines to
+  its web CSS, React Native style object and HTML script) was removed on
+  2026-12-01 at the user's word ("remove this will look better"); the
+  platform columns further down already show the three outputs. A wrapped
+  code sample breaks an address after a "/" (`Runs` in CodeBlock.tsx: the
+  CDN address ran out of a panel at 1024px).
   "Works with" is a map beside the headline (`src/components/WorksWith.tsx`,
   2026-11-19): the engine in the middle, its three packages, the seven
   setups, each a link. Pointing at or tabbing to one lights its path back
   to the engine (a moving gold dash, `kbd-flow` in motion.css) and says
   under the map how Kbach plugs in there. Node positions are hand-placed
-  % of the box (square; 4:5 on a phone, for room between the labels
+  % of the box (square; 3:4 on a phone, for room between the labels
   stacked on each side) so it balances: web on the left, React Native and
-  the plain page on the right. A label's width depends on the font and
+  the plain page on the right. The web side's four lines fan out four ways
+  (React and Vite to the left, Next.js and PostCSS toward the middle):
+  until 2026-12-01 the four stood almost in one column and the lines to
+  Next.js and PostCSS ran through React and Vite. A label's width depends on the font and
   the reader's text size, so the map also measures: after it
   draws and on any resize, a label that would cross the box's edge, or a
   package label that would touch the engine, is nudged back, and the
   lines run to the labels' measured middles (`Fit` in WorksWith.tsx).
-  `home.mjs` checks fit, overlap and line ends at 320px and
-  with 20px text, plus the lit lines and the links. Trap: Kbach's base
+  `home.mjs` checks fit, overlap, line ends, and that no line runs within
+  6px of a label it doesn't join, at 320px and with 20px text, plus the
+  lit lines and the links. Trap: Kbach's base
   reset keeps the browser's `<figure>` margins (40px each side), which
   pushed both hero diagrams off center; give a `<figure>` `m-0` (or `mx-0`). No live class demo in the hero
   (trying classes is the playground's job).
@@ -784,15 +814,23 @@ Bing Webmaster Tools verification is a file in `public/` (Google's
 `google<id>.html`, Bing's `BingSiteAuth.xml`), served at the site's root;
 then submit `https://kbach.vercel.app/sitemap.xml` in each.
 
-The icon: pages link `/kbach-icon-light-64.png` (and a script in
-`RootDocument.tsx` swaps in the dark tile when the browser is dark).
-`public/favicon.ico` (16, 32, 48 and 64px, made from the light 64px
-icon with Pillow, 2026-11-30) is there for whatever asks `/favicon.ico`
-directly. Until then that address was a 404, while Google showed results with
-vercel.app's name and Vercel's triangle. Google takes a site's icon and name
-from its home page, on its own schedule: after a deploy, "Request indexing"
-for `/` in Search Console. `page-meta.mjs` checks the file is a real ICO
-with the 16, 32 and 48px sizes.
+The icon: every page's HTML declares `<link id="kb-icon" rel="icon"
+sizes="192x192" href="/kbach-icon-light-192.png">` (RootDocument.tsx), a size
+Google takes (a multiple of 48), and `IconFollowsBrowser.tsx` switches it to
+the dark tile (`/kbach-icon-192.png`) for a dark browser once React has
+started. Until 2026-12-01 the only `<link rel="icon">` was inside `<noscript>`,
+plus one the before-paint script added. Google reads the HTML without running
+scripts, so it had no icon for the site, and with `/favicon.ico` a 404 too its
+results showed vercel.app's name and Vercel's triangle. Two traps on the way:
+switching the link's href before React starts made React add a second, light
+`<link>` (it no longer recognised the changed one), and opting the link out
+with `itemProp` made React rebuild the page and drop dark mode. Hence the swap
+after React starts. `public/favicon.ico` (16, 32, 48 and 64px) is there for
+whatever asks `/favicon.ico` directly. Google takes a site's icon and name from
+its home page, on its own schedule: after a deploy, "Request indexing" for `/`
+in Search Console. `page-meta.mjs` checks the HTML declares the icon (outside
+`<noscript>`, a multiple of 48px, the file built) and the ICO's sizes;
+`home.mjs` checks one icon link that follows the browser.
 
 `llms.txt` and `llms-full.txt` are for AI assistants (llmstxt.org). The
 rules in `llms.txt` are the first ` ```text ` block of

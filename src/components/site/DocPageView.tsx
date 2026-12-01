@@ -13,6 +13,7 @@ import { Toc } from '../Toc';
 import { SECTION_INFO } from '../sections';
 import { BugIcon, ChevronRightIcon, PencilIcon } from '../icons';
 import { Footer } from './Footer';
+import { BackToTop } from './BackToTop';
 
 /**
  * The docs' three columns: the sidebar, the page, and "On this page". A page
@@ -73,24 +74,30 @@ export function DocPageView({ page, movedFrom }: { page: DocPage; movedFrom?: st
   }, [movedFrom, page.slug, router]);
 
   return (
-    <DocsLayout current={page.slug} wide={wide} toc={<Toc page={page} />}>
-      <article key={page.slug} className={clsx('mx-auto animate-[kbd-fade_350ms_ease-out_both]', wide ? 'max-w-none' : 'max-w-3xl')}>
-        {/* the header rises in, one line after another (motion.css kbd-fade-up); the body only fades, so a
-            #section link still lands where it measured. Nothing moves for readers who ask for less motion. */}
-        <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_0ms_both]">
-          <PageHeader section={page.section} nav={page.meta.nav ?? page.title} />
-        </div>
-        <h1 className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_60ms_both] font-display text-[2.1rem] font-semibold leading-tight tracking-tight text-balance text-ink sm:text-[2.75rem]">{page.title}</h1>
-        {page.description && <p className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_120ms_both] mt-4 max-w-2xl text-lg leading-8 text-pretty text-muted">{wholeWords(page.description)}</p>}
-        <div className="mt-8 h-px origin-left bg-linear-to-r from-gold/50 via-line to-transparent motion-safe:animate-[kbd-grow_700ms_cubic-bezier(0.22,1,0.36,1)_180ms_both]" />
-        <div className="mt-10" data-prose="">
-          <RenderBlocks blocks={page.blocks} />
-        </div>
-        <PageMeta page={page} />
-        <Pager slug={page.slug} />
-        <Footer />
-      </article>
-    </DocsLayout>
+    <>
+      <DocsLayout current={page.slug} wide={wide} toc={<Toc page={page} />}>
+        <article key={page.slug} className={clsx('mx-auto animate-[kbd-fade_350ms_ease-out_both]', wide ? 'max-w-none' : 'max-w-3xl')}>
+          {/* the header rises in, one line after another (motion.css kbd-fade-up); the body only fades, so a
+              #section link still lands where it measured. Nothing moves for readers who ask for less motion. */}
+          <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_0ms_both]">
+            <PageHeader section={page.section} nav={page.meta.nav ?? page.title} />
+          </div>
+          <h1 className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_60ms_both] font-display text-[2.1rem] font-semibold leading-tight tracking-tight text-balance text-ink sm:text-[2.75rem]">{page.title}</h1>
+          {page.description && <p className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_120ms_both] mt-4 max-w-2xl text-lg leading-8 text-pretty text-muted">{wholeWords(page.description)}</p>}
+          <div className="mt-8 h-px origin-left bg-linear-to-r from-gold/50 via-line to-transparent motion-safe:animate-[kbd-grow_700ms_cubic-bezier(0.22,1,0.36,1)_180ms_both]" />
+          <div className="mt-10" data-prose="">
+            <RenderBlocks blocks={page.blocks} />
+          </div>
+          <PageMeta page={page} />
+          <Pager slug={page.slug} />
+          <Footer />
+        </article>
+      </DocsLayout>
+      {/* the home page's button, on every screen (2026-12-02, the user: "you forget back to top button in docs
+          page like leading page"). Outside DocsLayout, not in its <main>: main is "isolate", which kept the
+          button's z-30 inside main, and from xl the "On this page" column (painted after main) covered it. */}
+      <BackToTop />
+    </>
   );
 }
 

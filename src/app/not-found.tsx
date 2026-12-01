@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
-import { pageInfos } from '../lib/content';
-import { RootDocument } from '../components/site/RootDocument';
-import { NotFoundSite } from '../components/site/NotFound';
+import { NotFoundPage } from '../components/site/NotFound';
 
-// The 404 page, for any address the site has no page for (404.html in the
-// build). It's outside the root layout, so it brings its own <html>.
+// The 404 page, for any address the site has no page for (404.html in the build), inside the
+// root layout like every page (2026-12-01; it was global-not-found.tsx, see NotFound.tsx).
 export const metadata: Metadata = {
   title: 'Not found · Kbach Docs',
   description: 'This page does not exist.',
@@ -20,11 +18,11 @@ var page = location.pathname.replace(/^\\/(en|km)(?=\\/|$)/, '') || '/';
 if (page !== location.pathname) location.replace(page + location.search + location.hash);
 `;
 
-export default function GlobalNotFound() {
+export default function NotFound() {
   return (
-    <RootDocument>
+    <>
       <script dangerouslySetInnerHTML={{ __html: DROP_LANGUAGE }} />
-      <NotFoundSite pages={pageInfos()} />
-    </RootDocument>
+      <NotFoundPage />
+    </>
   );
 }

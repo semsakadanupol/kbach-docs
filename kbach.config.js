@@ -54,10 +54,61 @@ module.exports = {
         '0%, 100%': { transform: 'rotate(-3deg)' },
         '50%': { transform: 'rotate(3deg)' },
       },
+      // The 404 page's robot (components/site/NotFound.tsx, 2026-12-01): it jumps to push the
+      // fallen 0 back into "404", almost makes it, wobbles at the top and drops back down.
+      // nf-jump moves the robot and the 0 together (the same keyframes, started together).
+      'nf-jump': {
+        '0%, 100%': { transform: 'translateY(0)' },
+        '30%': { transform: 'translateY(-62px)' },
+        '38%': { transform: 'translateY(-60px) rotate(-3deg)' },
+        '46%': { transform: 'translateY(-62px) rotate(3deg)' },
+        '54%': { transform: 'translateY(-60px)' },
+        '76%': { transform: 'translateY(0)' },
+        '84%': { transform: 'translateY(-5px)' },
+      },
+      // its shadow on the ground shrinks and fades while it's in the air
+      'nf-shadow': {
+        '0%, 76%, 100%': { transform: 'scaleX(1)', opacity: '0.35' },
+        '30%, 54%': { transform: 'scaleX(0.55)', opacity: '0.15' },
+      },
+      // a sweat drop flies off at the top of the jump
+      'nf-sweat': {
+        '0%, 28%': { opacity: '0', transform: 'translate(0, 0)' },
+        '40%': { opacity: '1', transform: 'translate(4px, -4px)' },
+        '62%, 100%': { opacity: '0', transform: 'translate(14px, 8px)' },
+      },
+      // the dashed outline where the 0 belongs
+      'nf-slot': {
+        '0%, 100%': { opacity: '0.3' },
+        '50%': { opacity: '0.75' },
+      },
+      // the robot blinks
+      'nf-blink': {
+        '0%, 90%, 100%': { transform: 'scaleY(1)' },
+        '94%': { transform: 'scaleY(0.1)' },
+      },
+      // clicked: the 0 is in, the robot hops for joy and stars pop
+      'nf-hop': {
+        '0%, 50%, 100%': { transform: 'translateY(0)' },
+        '25%': { transform: 'translateY(-18px)' },
+        '75%': { transform: 'translateY(-9px)' },
+      },
+      'nf-pop': {
+        '0%': { opacity: '0', transform: 'scale(0.2) rotate(0deg)' },
+        '35%': { opacity: '1', transform: 'scale(1.2) rotate(25deg)' },
+        '100%': { opacity: '0', transform: 'scale(0.8) rotate(60deg)' },
+      },
     },
     animation: {
       wiggle: 'wiggle 1s ease-in-out infinite',
       'spin-slow': 'spin 3s linear infinite',
+      'nf-jump': 'nf-jump 2.6s ease-in-out infinite',
+      'nf-shadow': 'nf-shadow 2.6s ease-in-out infinite',
+      'nf-sweat': 'nf-sweat 2.6s ease-out infinite',
+      'nf-slot': 'nf-slot 1.6s ease-in-out infinite',
+      'nf-blink': 'nf-blink 3.4s ease-in-out infinite',
+      'nf-hop': 'nf-hop 0.9s ease-out 2',
+      'nf-pop': 'nf-pop 1.1s ease-out both',
     },
   },
 };

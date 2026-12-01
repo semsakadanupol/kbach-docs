@@ -16,8 +16,15 @@ import { BrandIcon, type Brand } from "./BrandIcon";
 // the map balances around the engine: the web on the left (@kbach/react and
 // its four setups), React Native above the plain page on the right (three).
 // Each label's middle sits far enough from the edges for the label to fit
-// at a phone's width (a 358px box), and none touches another;
-// tests/e2e/home.mjs checks both.
+// at a phone's width (a 358px box), none touches another, and no line runs
+// through (or within 6px of) a label it doesn't join; tests/e2e/home.mjs
+// checks all three, down to a 320px phone with the text at 20px.
+// (2026-12-01, the user's screenshot: the web side's four setups stood
+// almost in one column, so the lines to Next.js and PostCSS ran through
+// React and Vite. Now the four lines from @kbach/react fan out four ways:
+// React and Vite up and down to the left, Next.js and PostCSS up and down
+// toward the middle, clear of React Native and Plain HTML in the corners.
+// On a phone the map is 3:4, not 4:5, for room between them.)
 //
 // Every label is `w-max`: a box placed with `left: 80%` may otherwise be
 // sized to the 20% of the map left on its right, and Firefox then squeezes a
@@ -28,19 +35,19 @@ type PackageId = "react" | "native" | "browser";
 const ENGINE = { x: 50, y: 50 };
 
 export const PACKAGES: { id: PackageId; name: string; x: number; y: number; href: string; says: string }[] = [
-  { id: "react", name: "@kbach/react", x: 21, y: 50, href: "/web", says: "For React on the web: Vite, Next.js or PostCSS." },
+  { id: "react", name: "@kbach/react", x: 27, y: 50, href: "/web", says: "For React on the web: Vite, Next.js or PostCSS." },
   { id: "native", name: "@kbach/react-native", x: 68, y: 26, href: "/react-native", says: "For React Native and Expo, on Android and iOS." },
   { id: "browser", name: "@kbach/browser", x: 68, y: 74, href: "/plain-html", says: "For a plain HTML page: one script tag, no build." },
 ];
 
 export const TOOLS: { name: string; brand: Brand; pkg: PackageId; x: number; y: number; href: string; says: string }[] = [
-  { name: "Next.js", brand: "nextjs", pkg: "react", x: 22, y: 10, href: "/installation?tab=nextjs", says: "The PostCSS plugin fills globals.css. npx @kbach/cli init sets it up." },
-  { name: "React", brand: "react", pkg: "react", x: 13, y: 31, href: "/installation?tab=vite", says: "Any React app on the web, through the Vite or PostCSS plugin." },
-  { name: "Vite", brand: "vite", pkg: "react", x: 11, y: 69, href: "/installation?tab=vite", says: "The Vite plugin writes kbach.css when you build." },
-  { name: "PostCSS", brand: "postcss", pkg: "react", x: 18, y: 90, href: "/plugin-options", says: "Any PostCSS setup: the plugin fills the CSS file that has the Kbach markers." },
-  { name: "React Native", brand: "react", pkg: "native", x: 80, y: 7, href: "/installation?tab=react-native", says: "A Babel plugin gives each element its style object as it renders." },
+  { name: "Next.js", brand: "nextjs", pkg: "react", x: 45, y: 16, href: "/installation?tab=nextjs", says: "The PostCSS plugin fills globals.css. npx @kbach/cli init sets it up." },
+  { name: "React", brand: "react", pkg: "react", x: 11, y: 26, href: "/installation?tab=vite", says: "Any React app on the web, through the Vite or PostCSS plugin." },
+  { name: "Vite", brand: "vite", pkg: "react", x: 11, y: 74, href: "/installation?tab=vite", says: "The Vite plugin writes kbach.css when you build." },
+  { name: "PostCSS", brand: "postcss", pkg: "react", x: 45, y: 84, href: "/plugin-options", says: "Any PostCSS setup: the plugin fills the CSS file that has the Kbach markers." },
+  { name: "React Native", brand: "react", pkg: "native", x: 80, y: 5, href: "/installation?tab=react-native", says: "A Babel plugin gives each element its style object as it renders." },
   { name: "Expo", brand: "expo", pkg: "native", x: 86, y: 44, href: "/installation?tab=react-native", says: "The same as React Native, Expo Go included." },
-  { name: "Plain HTML", brand: "html5", pkg: "browser", x: 80, y: 93, href: "/installation?tab=html", says: "One script tag from a CDN writes the CSS in the browser." },
+  { name: "Plain HTML", brand: "html5", pkg: "browser", x: 80, y: 95, href: "/installation?tab=html", says: "One script tag from a CDN writes the CSS in the browser." },
 ];
 
 type Point = { x: number; y: number };
@@ -172,7 +179,7 @@ export function WorksWith({ className }: { className?: string }) {
     <figure className={clsx("m-0 w-full", className)} aria-label="Works with">
       <figcaption className="mb-2 text-center text-xs font-semibold tracking-[0.12em] text-faint uppercase">Works with</figcaption>
       {/* taller than wide on a phone: more room between the labels stacked on each side */}
-      <div ref={box} data-network="" className="relative mx-auto aspect-[4/5] w-full max-w-[30rem] sm:aspect-square">
+      <div ref={box} data-network="" className="relative mx-auto aspect-[3/4] w-full max-w-[30rem] sm:aspect-square">
         {/* the lines: in the box's px once measured (in % before, as the page is built) */}
         <svg viewBox={fit ? "0 0 " + fit.w + " " + fit.h : "0 0 100 100"} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden="true">
           {PACKAGES.map((pk) => line("e-" + pk.id, mid("engine", ENGINE), mid("pkg:" + pk.id, pk), packageLit(pk.id)))}

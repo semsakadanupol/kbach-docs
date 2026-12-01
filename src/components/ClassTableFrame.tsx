@@ -59,7 +59,7 @@ export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
       )}
       {/* Below sm, each row is stacked, the class on its own line and its CSS under it at the full
           width: side by side, a phone left the CSS a few characters ("touch-ac…", 2026-12-01). */}
-      <table className="w-full border-collapse text-left font-mono text-[13px]">
+      <table className="w-full border-collapse text-left font-mono text-[13px] max-sm:block">
         <thead className="bg-panel font-sans max-sm:hidden">
           <tr>
             <th scope="col" className="w-px border-b border-line py-2.5 pr-6 pl-4 font-semibold whitespace-nowrap text-ink">
@@ -70,7 +70,7 @@ export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-sm:block">
           {shown.map((r) => (
             <tr key={r.cls} className="border-b border-line align-top last:border-b-0 max-sm:block max-sm:py-1.5">
               <td className="py-2 pr-6 pl-4 leading-6 whitespace-nowrap text-accent max-sm:block max-sm:py-0 max-sm:pr-4">

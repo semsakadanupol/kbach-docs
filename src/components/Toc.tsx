@@ -61,13 +61,7 @@ export function Toc({ page }: { page: DocPage }) {
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        className="mt-6 text-faint transition-colors hover:text-accent active:text-accent"
-      >
-        Back to top ↑
-      </button>
+      {/* no "Back to top" link here any more: docs pages have the home page's floating button on every screen (2026-12-02) */}
     </nav>
   );
 }

@@ -37,6 +37,28 @@ check(!layout.headerShown && layout.stacked, 'phone: each row is stacked, the cl
 check(layout.cssWidth > layout.tableWidth * 0.8, 'phone: the CSS has the full width of the table (' + layout.cssWidth + ' of ' + layout.tableWidth + ')');
 check(layout.cut.length === 0, 'phone: no touch-action value is cut off ' + JSON.stringify(layout.cut));
 check(layout.badgeLines === 1, 'phone: the "Web only" badge is one line (' + layout.badgeLines + ')');
+// a long value on a phone (2026-12-01: its lines ran off the table's edge with no "…" and no arrow,
+// the table still laid out as a table, wider than the screen): cut with "…", with its arrow, opens
+await phone.goto('http://localhost:5176/transitions-animation', { waitUntil: 'networkidle' });
+await phone.waitForTimeout(1800);
+const longRow = phone.locator('[data-class-table] tbody tr').filter({ has: phone.locator('td:first-child', { hasText: /^transition$/ }) }).first();
+await longRow.scrollIntoViewIfNeeded();
+await phone.waitForTimeout(400);
+const fit = await longRow.evaluate((tr) => {
+  const table = tr.closest('[data-class-table]').getBoundingClientRect();
+  const spans = [...tr.querySelectorAll('td:last-child span.block')];
+  return {
+    pastEdge: spans.some((s) => s.getBoundingClientRect().right > table.right + 1),
+    cut: spans.some((s) => s.scrollWidth > s.clientWidth + 1),
+    arrow: !!tr.querySelector('button[aria-expanded]'),
+    pageWidth: document.documentElement.scrollWidth,
+    screen: innerWidth,
+  };
+});
+check(!fit.pastEdge && fit.cut && fit.arrow && fit.pageWidth <= fit.screen, 'phone: a long value stays inside the table, cut with "…" and its arrow, the page no wider than the screen ' + JSON.stringify(fit));
+await longRow.locator('td:last-child span.block').first().tap();
+await phone.waitForTimeout(300);
+check((await longRow.locator('button[aria-expanded]').getAttribute('aria-expanded')) === 'true', 'phone: a tap on it opens the whole value');
 await phone.close();
 
 // --- a long value under a finger: transition's list of properties is cut off on a laptop too

@@ -5,71 +5,27 @@ import { clsx, defaultTheme } from "@kbach/react";
 import { KBACH_VERSION, NAV } from "../lib/docs";
 import { SiteLink } from "./SiteLink";
 import { usePageInfo } from "./site/SiteData";
-import { CodeLines, CopyButton } from "./CodeBlock";
+import { CopyButton } from "./CodeBlock";
 import { BrandIcon, type Brand } from "./BrandIcon";
 import { Reveal } from "./Motion";
 import { WorksWith } from "./WorksWith";
 import { ArrowRightIcon, ChevronRightIcon } from "./icons";
 
 // The home page (/). It shows what Kbach does instead of describing
-// it: one class and the three things the engine makes from it, a class read
-// word by word, the whole palette, a mistake being caught, the three ways in,
-// and the docs' contents. Each section has its own form (2026-11-19: the user
-// found the page before it "uses the same thing over and over", a card grid
-// in every section).
+// it: the map of what it works with, a class read word by word, the whole
+// palette, a mistake being caught, the three ways in, and the docs' contents.
+// Each section has its own form (2026-11-19: the user found the page before it
+// "uses the same thing over and over", a card grid in every section). The
+// hero's "one class, three outputs" diagram under the map was removed on
+// 2026-12-01 (the user: "remove this will look better").
 //
-// Everything shown is real: the outputs and the warning are the engine's and
-// the build plugin's own, and tests/e2e/home.mjs checks them against the
-// engine (HERO_CLASS, OUTPUTS, WORDS, the warning).
+// Everything shown is real: the warning is the build plugin's own, and
+// tests/e2e/home.mjs checks the words and the warning against the engine
+// (WORDS, the warning).
 //
 // Code to show is kept in plain strings, never template literals: the build
 // plugin reads template literals and className=, and these are text, not
 // classes for this page.
-
-export const HERO_CLASS = "p-6 rounded-2xl bg-blue-6 md:p-10";
-
-/** What the engine makes of HERO_CLASS in each place Kbach runs. */
-export const OUTPUTS: { id: string; label: string; where: string; lang: string; code: string; note: string }[] = [
-  {
-    id: "web",
-    label: "Web",
-    where: "A CSS file",
-    lang: "css",
-    code: [
-      ".p-6 { padding: 24px }",
-      ".rounded-2xl { border-radius: 1rem }",
-      ".bg-blue-6 {",
-      "  background-color: rgba(59,130,246,…)",
-      "}",
-      "@media (min-width: 768px) {",
-      "  .md\\:p-10 { padding: 40px }",
-      "}",
-    ].join("\n"),
-    note: "Written when you build, by the Vite or PostCSS plugin.",
-  },
-  {
-    id: "native",
-    label: "React Native",
-    where: "A style object",
-    lang: "js",
-    code: ["{", "  padding: 24,", "  borderRadius: 16,", "  backgroundColor: '#3b82f6',", "}"].join("\n"),
-    note: "Made as the element renders. On a screen 768 wide or more, padding is 40.",
-  },
-  {
-    id: "html",
-    label: "Plain HTML",
-    where: "A script tag",
-    lang: "html",
-    code: [
-      '<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>',
-      "",
-      '<div class="' + HERO_CLASS + '">',
-      "  …",
-      "</div>",
-    ].join("\n"),
-    note: "The script writes the same CSS into the page as it loads. No build step.",
-  },
-];
 
 /** A class read word by word: what before the colon means, and what the word sets. */
 export const WORDS: { variant?: string; utility: string; means: string }[] = [
@@ -216,77 +172,7 @@ function Hero() {
           <WorksWith />
         </div>
       </div>
-      <div className={clsx("[animation-delay:420ms]", rise)}>
-        <EngineDiagram />
-      </div>
     </section>
-  );
-}
-
-/** One class, and lines down to what the engine makes of it in each place Kbach runs. */
-function EngineDiagram() {
-  return (
-    <figure className="mx-0 mt-20 mb-0" aria-label="One class, three outputs">
-      <div className="flex justify-center">
-        <code data-hero-class="" className="max-w-full rounded-full border border-gold/50 bg-card px-4 py-3 text-center font-mono text-xs text-ink shadow-md shadow-gold/10 sm:px-5 sm:text-base">
-          <span className="text-faint">class=&quot;</span>
-          {/* each class whole: on a phone the line may wrap between classes, never inside one (md:p- / 10) */}
-          <span className="text-accent">
-            {HERO_CLASS.split(" ").map((c, i) => (
-              <span key={c} className="whitespace-nowrap">
-                {i > 0 && " "}
-                {c}
-              </span>
-            ))}
-          </span>
-          <span className="text-faint">&quot;</span>
-        </code>
-      </div>
-      {/* wide screens: a line down from the class, across, and down to each output. The arrows sit in
-          the same grid as the outputs (three columns, the same gap), so each lands on its column's
-          middle, and the line across runs from the first middle to the last. */}
-      <div className="hidden lg:block" aria-hidden="true">
-        <div className="mx-auto h-10 w-px bg-gold/50" />
-        <div data-arrows="" className="relative grid grid-cols-3 gap-x-8">
-          <div className="absolute top-0 h-px bg-gold/50" style={{ left: "calc((100% - 4rem) / 6)", right: "calc((100% - 4rem) / 6)" }} />
-          {OUTPUTS.map((o) => (
-            <div key={o.id} className="flex flex-col items-center">
-              <div className="h-7 w-px bg-gold/50" />
-              <ArrowHead />
-            </div>
-          ))}
-        </div>
-      </div>
-      {/* four rows shared by the three columns (subgrid): label, title, panel, note line up, and the
-          panels are one height */}
-      <div className="mt-2 grid gap-6 lg:mt-3 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-0">
-        {OUTPUTS.map((o) => (
-          <div key={o.id} data-output={o.id} className="min-w-0 lg:row-span-4 lg:grid lg:grid-rows-subgrid">
-            {/* a phone, the outputs one under another: an arrow down into each, as the lines do on a wide screen */}
-            <div data-phone-arrow="" className="mb-3 flex flex-col items-center lg:hidden" aria-hidden="true">
-              <div className="h-8 w-px bg-gold/50" />
-              <ArrowHead />
-            </div>
-            <p className="text-center text-xs font-semibold tracking-[0.12em] text-accent uppercase">{o.label}</p>
-            <p className="mt-1 text-center font-display text-lg font-semibold text-ink">{o.where}</p>
-            <div className="mt-4 overflow-hidden rounded-xl border border-line bg-snippet [&_pre]:py-3 [&_pre]:text-[12px] [&_pre]:leading-5">
-              {/* the HTML sample's script line is long: it wraps (the CSS and the style object fit) */}
-              <CodeLines code={o.code} lang={o.lang} wrap={o.id === "html"} />
-            </div>
-            <p className="mt-3 text-sm leading-6 text-muted">{o.note}</p>
-          </div>
-        ))}
-      </div>
-    </figure>
-  );
-}
-
-/** The point of a line, facing down. */
-function ArrowHead() {
-  return (
-    <svg viewBox="0 0 10 6" className="-mt-px h-1.5 w-2.5 text-gold/70" fill="currentColor" aria-hidden="true">
-      <path d="M0 0h10L5 6z" />
-    </svg>
   );
 }
 

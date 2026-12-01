@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { clsx } from '@kbach/react';
 import { highlight, type TokenType } from '../markdown/highlight';
 import type { CodeBlock as CodeBlockData } from '../markdown/parse';
@@ -75,13 +75,25 @@ export function CopyButton({ text, className, tone = 'code' }: { text: string; c
  * Wrap mode's text: every run of non-space characters is kept whole (the
  * browser would otherwise break a line after any "-", splitting a class like
  * dark:divide-gray-|9), so a line only wraps at a space. A run longer than
- * 60 characters (a URL) may still break. The playground editor does the same.
+ * 60 characters, or an address (`://`), may still break: the home page's
+ * CDN script address ran out of its panel on a laptop (2026-12-01). The
+ * playground editor does the same.
  */
 function Runs({ text }: { text: string }) {
   return (
     <>
       {text.split(/(\s+)/).map((part, i) =>
-        part === '' || /^\s/.test(part) || part.length > 60 ? (
+        part.includes('://') ? (
+          // an address breaks after a "/" where it has to, not in the middle of a name
+          <Fragment key={i}>
+            {part.split(/(?<=\/)/).map((piece, j) => (
+              <Fragment key={j}>
+                {j > 0 && <wbr />}
+                {piece}
+              </Fragment>
+            ))}
+          </Fragment>
+        ) : part === '' || /^\s/.test(part) || part.length > 60 ? (
           part
         ) : (
           <span key={i} className="whitespace-nowrap">
