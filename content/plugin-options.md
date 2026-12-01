@@ -3,6 +3,8 @@ title: Plugin options
 description: Options for the Vite plugin and the PostCSS plugin in @kbach/react.
 ---
 
+The build plugin works with **no options at all**: `kbach()` finds your files, reads `kbach.config.js` and writes `kbach.css` by itself. Most projects never pass an option. Come here when something needs adjusting: your components live in an unusual folder, a class is built at runtime and gets no CSS, or you want to turn off the dark-mode script.
+
 ## Passing options
 
 Both plugins take the same options object:
@@ -33,6 +35,7 @@ module.exports = {
 | `config` | `KbachConfig` | `kbach.config.js` | A config object to use instead of the file |
 | `theme` | `ThemeConfig` | | A fully resolved theme. Wins over `config` |
 | `cssFile` | `string` | found automatically | Where to write the CSS, relative to the root |
+| `themeScript` | `{ defaultMode }` or `false` | on | Vite only: the no-flash dark-mode script in `index.html` |
 | `root` | `string` | `process.cwd()` | PostCSS only: the project root, where `kbach.config.js` lives |
 
 ## include
@@ -52,6 +55,13 @@ Leave both out and the plugin loads `kbach.config.js` (or `.mjs`, `.cjs`) from t
 The Vite plugin looks for a file that already contains the `/* kbach:start */` and `/* kbach:end */` markers in your source folders and the project root. If there isn't one, it creates `kbach.css` in the first `include` folder that exists, usually `src/kbach.css`. Set `cssFile` only when that guess is wrong, for example when the file lives outside every `include` folder.
 
 Anything outside the two markers is yours and is never touched, so you can keep a few hand-written rules in the same file.
+
+## themeScript
+
+With `darkMode: 'class'` or `'attribute'`, the Vite plugin adds a small script to the top of `index.html`'s `<head>`. It applies the visitor's saved light/dark choice before the first paint. Without it, a dark-mode visitor sees the light page for a moment. See [Avoid a flash on load](/dark-mode#avoid-a-flash-on-load).
+
+- `themeScript: { defaultMode: 'dark' }`: the mode for a visitor with no saved choice. Match your `ThemeProvider`'s `defaultMode`. The default is `'system'`.
+- `themeScript: false`: leave `index.html` alone.
 
 ## What it warns about
 

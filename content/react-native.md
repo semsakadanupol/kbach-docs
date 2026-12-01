@@ -5,6 +5,23 @@ description: How Kbach works in a React Native or Expo app, which engine runs on
 
 On React Native, Kbach is the package `@kbach/react-native`. To set it up, follow [Installation](/installation?tab=react-native).
 
+## Three things to know first {#three-things}
+
+If you've styled web pages before, a phone app works a little differently. Three differences explain most surprises:
+
+1. **Text goes in `<Text>`.** A `View` can't hold text directly, and text styles (`text-lg`, `font-bold`, `text-gray-12`) only work on the `Text`, not on the `View` around it.
+2. **A `View` is a column.** Children stack top to bottom by default, so write `flex-row` to put them side by side. (`flex-1` makes a view fill the space that's left, as on the web.)
+3. **There's no mouse.** `hover:` does nothing on a touch screen. Use `active:` on a `Pressable`, which applies while a finger is on it.
+
+```tsx
+<View className="flex-row items-center gap-3 p-4">
+  <View className="size-10 rounded-full bg-amber-5" />
+  <Text className="text-lg font-semibold">Sokha</Text>
+</View>
+```
+
+Read it as: a row (not the default column), with the children lined up through the middle, 12px apart, inside 16px of padding. A round 40px avatar, then the name, styled on its `Text`.
+
 ## How it works {#how-it-works}
 
 React Native has no CSS. Each element gets a style object instead, like `{ padding: 16, borderRadius: 12 }`. Kbach's Babel plugin makes `className` work on React Native elements, and when an element renders, its classes are turned into that style object.
@@ -64,6 +81,8 @@ You don't have to remember this table. In the [Utilities](/layout) reference, ev
 
 `dark:`, the screen sizes (`md:`), `active:` (while a `Pressable` is pressed), `hover:` (only with a mouse), `focus:`, `disabled:` and the `data-` and `aria-` variants work. `group-*`, `peer-*`, `before:` and most others don't, because a phone app has no CSS selectors. See [Variants on React Native](/variants#on-react-native).
 
+[Variant groups](/variants#variant-groups) (`active:(bg-blue-7 opacity-90)`) and [compose](/compose) names work on every engine with no setup, in the 1.1.1 beta (`npm i @kbach/react-native@beta`). An element's own classes win over a compose name's, as on the web.
+
 ## Values in brackets {#values-in-brackets}
 
 React Native measures everything in plain numbers, so a value in brackets must be in `px` or `rem` (1rem is 16px):
@@ -89,7 +108,7 @@ export default {
 };
 ```
 
-On a phone only the first name, `Inter`, is used, so the same config works on the web and in the app. See [Spacing, screens and fonts](/spacing-screens-fonts#fonts).
+On a phone only the first name, `Inter`, is used, so the same config works on the web and in the app. See [Fonts](/fonts).
 
 ## On iOS and Expo Go {#ios-and-expo-go}
 

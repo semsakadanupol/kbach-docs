@@ -18,7 +18,7 @@ p.on('pageerror', (e) => errors.push(e.message));
 /** Each table on the page: its rows (class, marked?) and whether it has the all-web note. */
 const tables = () =>
   p.evaluate(() =>
-    [...document.querySelectorAll('article table')].map((t) => {
+    [...document.querySelectorAll('article [data-class-table] table')].map((t) => {
       const box = t.parentElement;
       return {
         note: box.firstElementChild?.tagName === 'P' && /React Native/.test(box.firstElementChild.textContent),

@@ -14,6 +14,24 @@ Work through these in order:
 5. **Is the file outside the scanned folders?** Add the folder with the [`include` option](/plugin-options).
 6. **Is `kbach.css` imported?** It needs one `import './kbach.css'` in your entry file. `npx @kbach/cli doctor` checks this.
 
+## A class works, but another one wins {#another-class-wins}
+
+When two classes on one element set the same thing, only one can win, and it isn't decided by the order you write them in:
+
+- **Two plain classes**, like `p-4 p-6` or `text-sm text-lg`: keep only the one you want. The [VS Code extension](/editor-setup) flags these.
+- **A class with a variant beats one without**: `bg-blue-6 hover:bg-blue-7` works as you'd expect.
+- **Between two variants, the stronger one wins**, even while the other is true too. The one people meet most: `motion-safe:hover:scale-110` beats `active:scale-90`, because `motion-safe:` is stronger than `active:`. While you press a button, you're also hovering it, so the hover scale wins and the press seems to do nothing. Give both the same start: `motion-safe:(hover:scale-110 active:scale-90)`.
+
+[When two classes set the same thing](/variants#which-class-wins) has the full order.
+
+## Headings, links and lists look plain
+
+That's Kbach's reset at work: it removes the browser's own styles so every browser starts the same. A `<h1>` is the size of body text, links have no color or underline, and lists have no bullets, until you add classes: `text-3xl font-bold`, `text-blue-7 underline`, `list-disc pl-5`. The reset doesn't pick a font either, so put `font-sans` on `<body>`. See [What's in kbach.css](/web#whats-in-kbach-css).
+
+## Variant groups like hover:(…) do nothing
+
+Groups are new in the 1.1.1 beta: install it with `npm i @kbach/react@beta` (or `@kbach/react-native@beta`, or the `@kbach/browser@beta` script). On Next.js, also wrap your config with [`withKbach`](/installation?tab=nextjs#next-groups). On 1.1.0, write each class out: `hover:bg-blue-7 hover:shadow-lg`.
+
 ## The build fails after editing kbach.config.js
 
 Most often a key with a hyphen that isn't quoted. `surface-dim: '#121318'` is a syntax error; write `'surface-dim': '#121318'`. The error message points at the line.
@@ -28,7 +46,7 @@ The default strategy, `'media'`, only follows the system setting. Set `darkMode:
 
 ## The page flashes light before turning dark
 
-Your saved theme is applied when JavaScript runs. Add the small inline script from [Avoid a flash on load](/dark-mode#avoid-a-flash-on-load) to `index.html`.
+With Vite this is handled for you: the plugin adds a small script to `index.html` that applies the saved theme before the first paint. Check that you haven't passed `themeScript: false`. With server rendering (Next.js, React Router), add `<KbachThemeScript />` to the `<head>` of your root layout. See [Avoid a flash on load](/dark-mode#avoid-a-flash-on-load).
 
 ## kb() returns nothing, or throws
 

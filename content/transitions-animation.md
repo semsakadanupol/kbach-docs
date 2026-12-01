@@ -3,41 +3,82 @@ title: Transitions & Animation
 description: Which properties transition, how long, with what easing and delay, and the built-in spin, ping, pulse and bounce animations.
 ---
 
+Without help, a change on the page happens instantly: a button turns from blue to violet in a single frame. A **transition** makes the change take a moment, so the color fades across instead. An **animation** is movement that runs by itself, like a spinning loader, with no hover or click needed.
+
+```html
+<button class="bg-sky-6 transition-colors duration-300 hover:bg-violet-6">Save</button>
+```
+
+Read it as: the button is sky blue, and when you point at it, it fades to violet over 300 milliseconds (0.3 seconds).
+
+A transition goes on the element **before** anything changes, not on the hover. It tells the browser "when these properties change, take your time". The `hover:` class makes the change.
+
+Transitions and animations are web only. On React Native, use React Native's `Animated` or Reanimated.
+
 ## Transition property
 
-Which properties animate when they change. A `transition-*` class comes with a 150ms duration and a smooth easing; `duration-*` and `ease-*` change them, before or after it.
+Which properties take their time when they change:
+
+| Class | What fades |
+| :-- | :-- |
+| `transition` | The common ones: colors, opacity, shadows and transforms. The usual choice. |
+| `transition-colors` | Background, text and border colors only |
+| `transition-opacity` | Opacity only |
+| `transition-shadow` | Shadows only |
+| `transition-transform` | Moving, turning and scaling only |
+| `transition-all` | Everything that can fade, sizes included |
+| `transition-none` | Nothing: changes happen instantly |
+
+Each one comes with a sensible speed (150ms) and easing, so a bare `transition` already looks right. `duration-*` and `ease-*` change them, written before or after it.
 
 ::classes transition transition-all transition-colors transition-opacity transition-shadow transition-transform transition-none transition-[height]
 
 ```preview
 <div class="flex flex-wrap gap-4">
   <button class="rounded-lg bg-sky-6 px-4 py-2 font-semibold text-white transition-colors hover:bg-violet-6">transition-colors</button>
-  <button class="rounded-lg bg-sky-6 px-4 py-2 font-semibold text-white transition hover:-translate-y-1 hover:shadow-lg hover:shadow-sky-6/40">transition</button>
+  <button class="rounded-lg bg-sky-6 px-4 py-2 font-semibold text-white transition hover:(-translate-y-1 shadow-lg shadow-sky-6/40)">transition</button>
   <button class="rounded-lg bg-sky-6 px-4 py-2 font-semibold text-white transition-none hover:bg-violet-6">transition-none</button>
 </div>
 ```
 
+Point at each one. The last has `transition-none`, so it jumps straight to violet.
+
 ## Transition behavior
 
-`transition-discrete` lets properties that can't be in between, like `display`, still take part: the element stays visible until the fade ends.
+Some properties, like `display` (shown or `hidden`), can't be half way: they're either on or off. Normally they skip the transition and change at once, so an element that becomes `hidden` vanishes before it can fade out. `transition-discrete` makes them wait until the fade has finished.
 
 ::classes transition-normal transition-discrete
 
 ## Transition duration
 
+How long the change takes, in milliseconds (1000 is one second):
+
+- 100 to 200 for small things like a button's color, so it feels quick;
+- 300 to 500 for bigger movement, like a panel sliding open;
+- more than that feels slow in an interface, so keep it for decoration.
+
 ::classes duration-0 duration-75 duration-100 duration-150 duration-200 duration-300 duration-500 duration-700 duration-1000 duration-[2s] duration-initial
 
 ```preview
 <div class="flex flex-wrap gap-4 font-mono text-xs">
-  <div class="rounded-lg bg-gray-1 px-4 py-3 text-gray-12 transition duration-150 hover:bg-sky-6 hover:text-white dark:bg-gray-9 dark:text-white">duration-150</div>
-  <div class="rounded-lg bg-gray-1 px-4 py-3 text-gray-12 transition duration-500 hover:bg-sky-6 hover:text-white dark:bg-gray-9 dark:text-white">duration-500</div>
-  <div class="rounded-lg bg-gray-1 px-4 py-3 text-gray-12 transition duration-1000 hover:bg-sky-6 hover:text-white dark:bg-gray-9 dark:text-white">duration-1000</div>
+  <div class="rounded-lg bg-gray-1 px-4 py-3 text-gray-12 transition duration-150 hover:(bg-sky-6 text-white) dark:(bg-gray-9 text-white)">duration-150</div>
+  <div class="rounded-lg bg-gray-1 px-4 py-3 text-gray-12 transition duration-500 hover:(bg-sky-6 text-white) dark:(bg-gray-9 text-white)">duration-500</div>
+  <div class="rounded-lg bg-gray-1 px-4 py-3 text-gray-12 transition duration-1000 hover:(bg-sky-6 text-white) dark:(bg-gray-9 text-white)">duration-1000</div>
 </div>
 ```
 
 ## Transition timing function
 
-The easing curve. Brackets take any `cubic-bezier()`.
+The **easing**: whether the change goes at one steady speed or speeds up and slows down.
+
+| Class | Feels like |
+| :-- | :-- |
+| `ease-linear` | The same speed all the way, like a machine |
+| `ease-in` | Starts slow, ends fast, like something falling. Good for things leaving. |
+| `ease-out` | Starts fast, ends slow, like something settling. Good for things arriving. |
+| `ease-in-out` | Slow, fast, slow. Good for things moving from one place to another. |
+
+For any other curve, write a `cubic-bezier()` in brackets.
 
 ::classes ease-linear ease-in ease-out ease-in-out ease-initial ease-[cubic-bezier(0.22,1,0.36,1)]
 
@@ -51,13 +92,24 @@ The easing curve. Brackets take any `cubic-bezier()`.
 </div>
 ```
 
+All four bars take 700ms. Watch how differently they get there.
+
 ## Transition delay
+
+Waits before the change starts. Give the items of a list growing delays (`delay-75`, `delay-150`, `delay-300`), and they arrive one after another instead of all at once.
 
 ::classes delay-0 delay-75 delay-150 delay-300 delay-700 delay-1000
 
 ## Animation
 
-Four built-in animations: `animate-spin` for loaders, `animate-ping` for a radar-style notification dot, `animate-pulse` for skeleton screens, `animate-bounce` to point at something.
+An animation plays by itself, and keeps repeating. Four come built in, each with a usual job:
+
+| Class | Use it for |
+| :-- | :-- |
+| `animate-spin` | A loading spinner: turns round and round |
+| `animate-ping` | A "something new" dot: a ring grows and fades out, like a radar |
+| `animate-pulse` | A placeholder while content loads: gently fades in and out |
+| `animate-bounce` | Pointing at something, like a "scroll down" arrow |
 
 ::classes animate-spin animate-ping animate-pulse animate-bounce animate-none
 
@@ -70,81 +122,59 @@ Four built-in animations: `animate-spin` for loaders, `animate-ping` for a radar
 </div>
 ```
 
-## Custom animations
+The ping dot is two circles on top of each other: the one behind has `animate-ping` and grows outward, and the one in front stays still.
 
-Name your own animations in `kbach.config.js`, under `extend`: `keyframes` holds the steps, and `animation` the value for CSS `animation`. Each name in `animation` becomes an `animate-<name>` class, and the class brings its `@keyframes` with it, so there's no CSS to write.
+## Custom animations {#custom-animations}
 
-```js title="kbach.config.js"
-export default {
-  extend: {
-    keyframes: {
-      wiggle: {
-        '0%, 100%': { transform: 'rotate(-3deg)' },
-        '50%': { transform: 'rotate(3deg)' },
-      },
-    },
-    animation: {
-      wiggle: 'wiggle 1s ease-in-out infinite',
-      'spin-slow': 'spin 3s linear infinite',
-    },
-  },
-};
-```
-
-```html
-<button class="animate-wiggle">Wiggle</button>
-<div class="animate-spin-slow"></div>
-```
-
-```preview
-<div class="flex flex-wrap items-center gap-10">
-  <button class="rounded-lg bg-sky-6 px-4 py-2 font-semibold text-white motion-safe:animate-wiggle">animate-wiggle</button>
-  <svg viewBox="0 0 24 24" fill="none" class="size-8 text-sky-6 motion-safe:animate-spin-slow"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/><path d="M4 12a8 8 0 0 1 8-8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
-</div>
-```
-
-Write a step's properties in camelCase (`animationTimingFunction`) or as quoted kebab-case (`'animation-timing-function'`). An animation can use a built-in's keyframes, like `spin-slow` above. A name in `animation` replaces the built-in one of the same name. On a plain HTML page, the same `keyframes` and `animation` go in `window.kbachConfig`.
-
-To run several keyframes at once, separate them with commas, as in CSS. Yours and the built-ins mix:
+You can make your own animations. You describe the steps (the **keyframes**) and give the animation a name in `kbach.config.js`, under `extend.keyframes` and `extend.animation`. Each one becomes an `animate-<name>` class:
 
 ```js title="kbach.config.js"
-animation: {
-  'wiggle-pulse': 'wiggle 1s ease-in-out infinite, pulse 2s infinite',
+extend: {
+  keyframes: { wiggle: { '0%, 100%': { transform: 'rotate(-3deg)' }, '50%': { transform: 'rotate(3deg)' } } },
+  animation: { wiggle: 'wiggle 1s ease-in-out infinite' },
 },
 ```
 
-When two of them animate the same property, such as `transform` in both `wiggle` and `bounce`, the last one in the list wins.
+Read it as: `wiggle` starts and ends turned 3 degrees one way, and is turned 3 degrees the other way half way through. Then `animate-wiggle` plays it over 1 second, forever.
 
-### Without the config
-
-`animate-[<value>]` sets `animation: <value>`, with underscores for spaces. It brings the keyframes it names too, yours from the config or a built-in's, as in `animate-[spin_3s_linear_infinite]`. For keyframes in your own CSS file, the class names them and your file defines them. `animate-(<custom-property>)` sets `animation: var(<custom-property>)`, for an animation kept in a CSS variable.
-
-::classes animate-[wiggle_1s_ease-in-out_infinite] animate-(--my-animation)
-
-```css
-@keyframes wiggle {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(3deg); }
-}
-
-:root {
-  --my-animation: wiggle 1s ease-in-out infinite;
-}
-```
-
-```html
-<button class="animate-[wiggle_1s_ease-in-out_infinite]">Wiggle</button>
-<button class="animate-(--my-animation)">Wiggle</button>
-```
-
-All of these work with variants, like `hover:animate-wiggle` or `hover:animate-[wiggle_1s_ease-in-out_infinite]`. Keyframes are CSS, so these are for the web: React Native doesn't run CSS keyframe animations.
+[Custom animations](/animations) explains it all step by step: writing keyframes, naming animations, running several at once, using them with variants and compose, and `animate-[…]` without the config.
 
 ## Reduced motion
 
-Put `motion-safe:` in front of an animation to run it only for people who haven't asked their system for less motion, or `motion-reduce:` to change something when they have.
+Some people get dizzy or sick from movement on screen, and tell their phone or computer to "reduce motion". Respect it with two variants:
+
+- `motion-safe:` applies a class only for people who **haven't** asked for less motion. `motion-safe:animate-spin` spins for most people and stays still for the rest.
+- `motion-reduce:` applies a class only for people who **have**, for example `motion-reduce:transition-none`.
 
 ```preview
 <svg viewBox="0 0 24 24" fill="none" class="size-8 text-sky-6 motion-safe:animate-spin"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/><path d="M4 12a8 8 0 0 1 8-8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
 ```
 
-To stop an animation that has `motion-safe:`, give the class that stops it `motion-safe:` too: `motion-safe:hover:animate-spin motion-safe:active:animate-none`. A plain `active:animate-none` loses to it. See [When two classes set the same thing](/variants#which-class-wins).
+Use `motion-safe:` for anything that moves for decoration. A color fade is gentle enough to keep for everyone.
+
+To stop an animation that has `motion-safe:`, give the class that stops it `motion-safe:` too: `motion-safe:(hover:animate-spin active:animate-none)`. A plain `active:animate-none` loses, because a `motion-safe:` class wins over one without it. See [When two classes set the same thing](/variants#which-class-wins).
+
+## Putting it together {#putting-it-together}
+
+A "Save" button that changes smoothly on hover and press, and shows a spinner while it's saving:
+
+```preview
+<div class="flex flex-wrap items-center gap-4">
+  <button class="rounded-lg bg-indigo-6 px-4 py-2 font-semibold text-white transition duration-150 ease-out hover:(bg-indigo-7 shadow-lg) active:scale-95">Save</button>
+  <button class="inline-flex items-center gap-2 rounded-lg bg-indigo-6 px-4 py-2 font-semibold text-white opacity-75" disabled>
+    <svg viewBox="0 0 24 24" fill="none" class="size-4 motion-safe:animate-spin"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/><path d="M4 12a8 8 0 0 1 8-8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+    Saving…
+  </button>
+</div>
+```
+
+```html
+<button class="transition duration-150 ease-out hover:(bg-indigo-7 shadow-lg) active:scale-95">Save</button>
+<button disabled>
+  <svg class="size-4 motion-safe:animate-spin">…</svg> Saving…
+</button>
+```
+
+- `transition duration-150 ease-out` makes the hover color, the shadow and the press all quick and smooth.
+- `active:scale-95` shrinks the button a little while it's pressed.
+- The spinner has `motion-safe:animate-spin`, so it turns, except for people who asked for less motion. For them it's a still circle next to "Saving…", which still says what's happening.

@@ -3,7 +3,30 @@ title: Interactivity
 description: Cursor, pointer events, user select, resize, scroll behavior, scroll snap, touch action, form control colors and color scheme.
 ---
 
+This page is about how the page **behaves** when people use it: the mouse cursor they see, what they can click or select, how form controls look, and how scrolling feels. These small details are often what makes an interface feel finished.
+
+```html
+<div class="cursor-pointer select-none">Drag me</div>
+```
+
+Read it as: show the pointing-hand cursor over this box, and don't let a drag select its text.
+
+Most of these classes are web only, since a phone has no mouse cursor and React Native handles touch its own way.
+
 ## Cursor
+
+The shape of the mouse pointer over an element, which hints at what a click will do:
+
+| Class | Says |
+| :-- | :-- |
+| `cursor-pointer` | "you can click this" (a hand) |
+| `cursor-not-allowed` | "this is switched off" |
+| `cursor-grab` / `cursor-grabbing` | "you can drag this" / "you're dragging it" |
+| `cursor-text` | "you can type or select text here" |
+| `cursor-wait` | "please wait" |
+| `cursor-help` | "there's an explanation here" |
+
+Kbach's reset already gives every `<button>` the pointing hand. Add `cursor-pointer` to anything else you make clickable, like a card with a click handler.
 
 ::classes cursor-auto cursor-default cursor-pointer cursor-wait cursor-progress cursor-text cursor-move cursor-help cursor-not-allowed cursor-none cursor-grab cursor-grabbing cursor-zoom-in
 
@@ -17,55 +40,64 @@ description: Cursor, pointer events, user select, resize, scroll behavior, scrol
 </div>
 ```
 
+Point at each box to see its cursor.
+
 ## Pointer events
 
-`pointer-events-none` lets clicks pass straight through a box, to whatever is under it: useful for an icon laid over an input.
+`pointer-events-none` makes an element ignore the mouse and touches: clicks pass straight through it, to whatever is underneath. A common use is a search icon placed on top of a field. Without `pointer-events-none`, clicking the icon wouldn't put the cursor in the field:
 
 ::classes pointer-events-auto pointer-events-none
 
 ```preview
 <label class="relative block max-w-xs">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-  <input placeholder="Search classes" class="h-10 w-full rounded-lg border border-gray-3 bg-white pr-3 pl-9 text-sm text-gray-12 outline-none focus:border-sky-6 focus:ring-2 focus:ring-sky-6/20 dark:border-gray-8 dark:bg-gray-9 dark:text-white" />
+  <input placeholder="Search classes" class="h-10 w-full rounded-lg border border-gray-3 bg-white pr-3 pl-9 text-sm text-gray-12 outline-none focus:(border-sky-6 ring-2 ring-sky-6/20) dark:(border-gray-8 bg-gray-9 text-white)" />
 </label>
 ```
 
+Click the magnifying glass: the field still gets focus.
+
 ## User select
 
-Whether text can be selected: `select-all` selects all of it in one click, `select-none` none of it.
+Whether people can select the text with the mouse:
+
+- `select-none` stops it. Use it on buttons and things people drag, where selecting the label by accident is annoying.
+- `select-all` selects all of it in one click. Use it for something people copy, like a code or an install command.
 
 ::classes select-none select-text select-all select-auto
 
 ```preview
 <div class="flex flex-wrap gap-3 text-sm">
-  <code class="rounded-lg bg-gray-1 px-3 py-2 font-mono text-gray-12 select-all dark:bg-gray-9 dark:text-white">npm install @kbach/react</code>
+  <code class="rounded-lg bg-gray-1 px-3 py-2 font-mono text-gray-12 select-all dark:(bg-gray-9 text-white)">npm install @kbach/react</code>
   <button class="rounded-lg bg-sky-6 px-3 py-2 font-semibold text-white select-none">Not selectable</button>
 </div>
 ```
 
+Click the command once: all of it is selected, ready to copy.
+
 ## Resize
 
-Whether people can drag to resize a box (`resize` both ways). Needs an `overflow` other than visible.
+Whether people can drag the corner of a box to change its size. A `<textarea>` can by default; `resize-y` allows only taller and shorter, which suits most layouts, and `resize-none` turns it off. On other boxes, `resize` also needs an `overflow-*` class other than visible.
 
 ::classes resize resize-none resize-x resize-y
 
 ```preview
-<textarea class="h-24 w-full max-w-sm resize-y rounded-lg border border-gray-3 bg-white p-3 text-sm text-gray-12 dark:border-gray-8 dark:bg-gray-9 dark:text-white">Drag the corner to make me taller.</textarea>
+<textarea class="h-24 w-full max-w-sm resize-y rounded-lg border border-gray-3 bg-white p-3 text-sm text-gray-12 dark:(border-gray-8 bg-gray-9 text-white)">Drag the corner to make me taller.</textarea>
 ```
 
 ## Field sizing
 
-`field-sizing-content` lets a text field grow with what's typed into it.
+A text field is normally a fixed size, and scrolls when you type more than fits. `field-sizing-content` makes it **grow** with what's typed instead, like a chat message box. Give it a `max-h-*` so it stops growing at some point.
 
 ::classes field-sizing-fixed field-sizing-content
 
 ```preview
-<textarea rows="2" class="min-h-10 w-full max-w-sm rounded-lg border border-gray-3 bg-white p-3 text-sm text-gray-12 field-sizing-content dark:border-gray-8 dark:bg-gray-9 dark:text-white">Type more lines here: the box grows to fit.</textarea>
+<textarea rows="2" class="min-h-10 w-full max-w-sm rounded-lg border border-gray-3 bg-white p-3 text-sm text-gray-12 field-sizing-content dark:(border-gray-8 bg-gray-9 text-white)">Type more lines here: the box grows to fit.</textarea>
 ```
 
 ## Accent color and caret color
 
-`accent-*` colors native checkboxes, radios, range sliders and progress bars. `caret-*` colors the text cursor.
+Checkboxes, radio buttons, sliders and progress bars are drawn by the browser, so you can't fully restyle them with classes. But you can give them your color: `accent-pink-6` turns a checkbox's tick box pink. `caret-*` colors the blinking text cursor in a field.
 
 ::classes accent-sky-6 accent-pink-6 accent-auto caret-sky-6 caret-pink-6
 
@@ -74,19 +106,19 @@ Whether people can drag to resize a box (`resize` both ways). Needs an `overflow
   <label class="flex items-center gap-2"><input type="checkbox" checked class="size-4 accent-pink-6" /> accent-pink-6</label>
   <label class="flex items-center gap-2"><input type="radio" checked class="size-4 accent-sky-6" /> accent-sky-6</label>
   <input type="range" class="accent-violet-6" />
-  <input value="caret-pink-6" class="h-9 rounded-lg border border-gray-3 px-3 caret-pink-6 dark:border-gray-8 dark:bg-gray-9" />
+  <input value="caret-pink-6" class="h-9 rounded-lg border border-gray-3 px-3 caret-pink-6 dark:(border-gray-8 bg-gray-9)" />
 </div>
 ```
 
 ## Appearance
 
-`appearance-none` removes a form control's built-in look so you can style it yourself.
+Every browser draws form controls in its own style. `appearance-none` removes that built-in look, so the control is a blank box you style yourself. A `<select>` is the common case: remove the browser's arrow and draw your own.
 
 ::classes appearance-none appearance-auto
 
 ```preview
 <div class="relative max-w-xs">
-  <select class="h-10 w-full appearance-none rounded-lg border border-gray-3 bg-white pr-9 pl-3 text-sm text-gray-12 dark:border-gray-8 dark:bg-gray-9 dark:text-white">
+  <select class="h-10 w-full appearance-none rounded-lg border border-gray-3 bg-white pr-9 pl-3 text-sm text-gray-12 dark:(border-gray-8 bg-gray-9 text-white)">
     <option>React (Vite)</option>
     <option>React Native</option>
     <option>Plain HTML</option>
@@ -95,27 +127,34 @@ Whether people can drag to resize a box (`resize` both ways). Needs an `overflow
 </div>
 ```
 
+The arrow is an icon laid on top with `absolute` and `pointer-events-none`, so a click on it still opens the list.
+
 ## Color scheme
 
-Tells the browser which mode a part of the page is in, so scrollbars and form controls match it.
+Tells the browser whether a part of the page is light or dark, so the parts **it** draws (scrollbars, date pickers, the default look of fields) match. `dark:scheme-dark` on `<html>` gives dark mode dark scrollbars.
 
 ::classes scheme-normal scheme-light scheme-dark scheme-light-dark scheme-only-dark
 
 ## Scroll behavior
 
-`scroll-smooth` on the page makes jumps to `#links` glide instead of snapping.
+A link to `#somewhere` on the same page jumps there instantly. `scroll-smooth` on `<html>` makes it glide there instead.
 
 ::classes scroll-auto scroll-smooth
 
 ## Scroll margin and padding
 
-`scroll-mt-*` leaves room above an element when a link scrolls to it, for example under a sticky header. `scroll-p*-*` does the same for a scrolling box's snap points.
+When a link takes you to a heading, the browser scrolls the heading to the very top of the window, where a sticky header then covers it. `scroll-mt-16` on the headings stops 64px short, so they land just below the header.
+
+`scroll-p*-*` is the same idea for a scrolling box: it moves where its [snap points](#scroll-snap) settle.
 
 ::classes scroll-m-4 scroll-mt-16 scroll-mx-2 scroll-p-4 scroll-pt-16 scroll-px-6
 
 ## Scroll snap
 
-`snap-x` or `snap-y` on the scrolling box, `snap-start` or `snap-center` on its children: scrolling settles on a child instead of stopping anywhere.
+Makes scrolling settle neatly on an item, instead of stopping wherever the swipe ends, like flicking through photos on a phone. It takes two classes:
+
+1. `snap-x` (sideways) or `snap-y` (up and down) on the **scrolling box**, with `snap-mandatory` to always settle on an item;
+2. `snap-start` or `snap-center` on **each item**, to say which part of it lines up.
 
 ::classes snap-x snap-y snap-both snap-none snap-mandatory snap-proximity snap-start snap-end snap-center snap-align-none snap-normal snap-always
 
@@ -128,14 +167,46 @@ Tells the browser which mode a part of the page is in, so scrollbars and form co
 </div>
 ```
 
+Scroll this row sideways and let go: it always settles with one card in the middle.
+
 ## Touch action
 
-Which touch gestures the browser handles itself. `touch-none` hands every gesture to your script (for a drawing canvas); `touch-manipulation` drops double-tap zoom so taps react at once.
+Which finger gestures the browser handles itself on a touch screen:
+
+- `touch-none` hands every gesture to your own code, for a drawing canvas or a map you pan yourself;
+- `touch-pan-x` and `touch-pan-y` let the browser scroll in one direction only;
+- `touch-manipulation` turns off double-tap to zoom, so buttons respond to a tap at once.
 
 ::classes touch-auto touch-none touch-pan-x touch-pan-y touch-pan-left touch-pan-up touch-pinch-zoom touch-manipulation
 
 ## Will change
 
-A hint that a property is about to animate, so the browser can prepare. Use it on the element that animates, only while it does.
+Tells the browser in advance that a property is about to animate, so it can get ready. Only reach for it when an animation stutters, and only on the element that animates. Used everywhere, it makes the page slower, not faster.
 
 ::classes will-change-auto will-change-scroll will-change-contents will-change-transform
+
+## Putting it together {#putting-it-together}
+
+A row of color choices you can click, with a native checkbox in your brand color:
+
+```preview
+<div class="space-y-3">
+  <div class="flex gap-3">
+    <button class="size-9 rounded-full bg-sky-6 ring-2 ring-sky-6 ring-offset-2 ring-offset-white dark:ring-offset-gray-10"><span class="sr-only">Sky</span></button>
+    <button class="size-9 rounded-full bg-violet-6 hover:(ring-2 ring-violet-6/40 ring-offset-2 ring-offset-white) dark:hover:ring-offset-gray-10"><span class="sr-only">Violet</span></button>
+    <button class="size-9 cursor-not-allowed rounded-full bg-gray-4 opacity-50" disabled><span class="sr-only">Gray (sold out)</span></button>
+  </div>
+  <label class="flex items-center gap-2 text-sm text-gray-12 select-none dark:text-white"><input type="checkbox" checked class="size-4 accent-indigo-6" /> Remember my choice</label>
+</div>
+```
+
+```html
+<button class="size-9 rounded-full bg-gray-4 opacity-50 cursor-not-allowed" disabled>…</button>
+<label class="flex items-center gap-2 select-none">
+  <input type="checkbox" class="accent-indigo-6" /> Remember my choice
+</label>
+```
+
+- The buttons get the pointing hand from the reset. The sold-out one says it can't be chosen, with `cursor-not-allowed` and `opacity-50`.
+- `select-none` on the label stops a quick double click on "Remember my choice" from selecting the words.
+- `accent-indigo-6` colors the browser's own checkbox to match the design.

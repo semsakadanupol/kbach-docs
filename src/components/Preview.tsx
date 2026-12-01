@@ -1,7 +1,19 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { clsx } from '@kbach/react';
 import { CodeLines, CopyButton } from './CodeBlock';
+import { classesWithOffsets } from '@kbach/react/tools';
 import { styleTree, useEngine } from '../lib/engine';
+
+/**
+ * The HTML with every `class` written as the classes it stands for: a variant group
+ * (`hover:(a b)`, which the examples use since 2026-11-29) is its flat classes, the way a build
+ * hands them to the browser. So the first paint matches the safelisted kbach.css
+ * (postcss.config.mjs) before the engine loads; the Code tab keeps the grouped form to copy.
+ */
+function withFlatClasses(html: string): string {
+  if (!html.includes(':(')) return html;
+  return html.replace(/(\sclass=")([^"]*)"/g, (_, attr: string, cls: string) => attr + classesWithOffsets(cls).map((c) => c.cls).join(' ') + '"');
+}
 
 /**
  * A live example: the HTML from a "preview" fence, rendered and styled in the
@@ -53,7 +65,7 @@ export function Preview({ html, title }: { html: string; title?: string }) {
         )}
       >
         {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-faint">Loading the engine…</div>}
-        <div ref={box} className={clsx('transition-opacity duration-300', ready ? 'opacity-100' : 'opacity-0')} dangerouslySetInnerHTML={{ __html: html }} />
+        <div ref={box} className={clsx('transition-opacity duration-300', ready ? 'opacity-100' : 'opacity-0')} dangerouslySetInnerHTML={{ __html: withFlatClasses(html) }} />
       </div>
 
       <div className={clsx('max-h-[32rem] overflow-y-auto bg-snippet', tab !== 'code' && 'hidden')}>

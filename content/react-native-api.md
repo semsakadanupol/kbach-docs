@@ -3,6 +3,8 @@ title: React Native API
 description: Everything @kbach/react-native exports: the theme provider, resolveStyle, dynamic tokens, and components for Expo Web.
 ---
 
+This page lists everything you can import from `@kbach/react-native`. To style your app you don't need any of it: once the Babel plugin is set up, `className` works on `View`, `Text` and the rest. Come here for the extras: switching dark mode, reading colors in JavaScript, turning a class string into a style object yourself, or changing values like the font size while the app runs.
+
 ## Shared with the web
 
 Setup is on [Installation](/installation?tab=react-native). These exports work the same as in [@kbach/react](/react-api):

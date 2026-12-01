@@ -49,7 +49,7 @@ export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
   };
 
   return (
-    <div ref={box} className="my-6 scroll-mt-24 overflow-hidden rounded-xl border border-line bg-card">
+    <div ref={box} data-class-table className="my-6 scroll-mt-24 overflow-hidden rounded-xl border border-line bg-card">
       {allWeb && (
         <p className="flex items-center gap-2 border-b border-line bg-panel/60 px-4 py-2 text-[13px] text-muted">
           <span className="rounded-full border border-line bg-panel px-1.5 text-[10.5px] leading-4 font-medium text-faint">Web only</span>

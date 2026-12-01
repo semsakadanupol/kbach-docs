@@ -147,7 +147,19 @@
     }
     if (fresh.length) post({ type: 'classes', list: fresh });
   }
+  // --- variant groups: a class React or a script writes as hover:(a b) becomes hover:a hover:b,
+  // here in the observer's callback, before the browser paints (canvas-groups.js, 2026-12-01)
+  function flattenGroups() {
+    if (typeof __kbFlatClasses !== 'function') return;
+    var els = document.querySelectorAll('[class*=":("]');
+    for (var i = 0; i < els.length; i++) {
+      var was = els[i].getAttribute('class');
+      var flat = __kbFlatClasses(was);
+      if (flat !== was) els[i].setAttribute('class', flat);
+    }
+  }
   function schedule() {
+    flattenGroups();
     if (pending) return;
     pending = true;
     Promise.resolve().then(collect);
@@ -204,7 +216,6 @@
   // <style>'s text: both are caught, so they follow the button too.
   // the moon button's state this page was made with (canvas.ts puts the dark class on <html>)
   var previewDark = document.documentElement.classList.contains('dark');
-  var schemeQuery = /prefers-color-scheme\s*:\s*(dark|light)/;
   var schemeQueued = false;
   function queueScheme() {
     if (schemeQueued) return;
@@ -233,26 +244,285 @@
       schemeRules(rules, dark);
     }
   }
+  // Each media feature the canvas answers itself becomes a condition that's always true or always
+  // false, so the rest of the query still counts: (hover: hover) and (min-width: 768px) is false
+  // on a touch screen at any width, (prefers-color-scheme: dark) and (min-width: …) follows both.
+  var TRUE_Q = '(min-width: 0px)';
+  var FALSE_Q = '(max-width: 0px)';
+  var touchFeature = /\(\s*(any-)?(hover|pointer)\s*:\s*(hover|none|coarse|fine)\s*\)/gi;
+  var schemeFeature = /\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/gi;
+  /** A media query as this canvas answers it: the moon button's scheme (rules only), and a touch screen's hover and pointer on a phone or tablet. */
+  function emulateQuery(query, withScheme, dark) {
+    var q = query;
+    if (withScheme) q = q.replace(schemeFeature, function (_, s) { return (s.toLowerCase() === 'dark') === dark ? TRUE_Q : FALSE_Q; });
+    if (device && device.touch) {
+      q = q.replace(touchFeature, function (_, any, kind, value) {
+        // a touch screen: no hover, a coarse pointer
+        var yes = kind.toLowerCase() === 'hover' ? value.toLowerCase() === 'none' : value.toLowerCase() === 'coarse';
+        return yes ? TRUE_Q : FALSE_Q;
+      });
+    }
+    return q;
+  }
+  var emulated = /prefers-color-scheme|hover|pointer/i;
   function schemeRules(rules, dark) {
     for (var j = 0; j < rules.length; j++) {
       var rule = rules[j];
       if (rule.media && rule.cssRules) {
-        var original = rule.__kbScheme || rule.media.mediaText;
-        var m = schemeQuery.exec(original);
-        if (m) {
-          rule.__kbScheme = original;
-          var on = (m[1] === 'dark') === dark;
-          // keep the rest of the query (not print and (prefers-color-scheme: dark), …)
-          var rest = original.replace(/^\s*not\s+/i, '');
-          var negated = rest !== original;
-          rule.media.mediaText = (on !== negated) ? 'all' : 'not all';
+        var original = rule.__kbMedia || rule.media.mediaText;
+        if (emulated.test(original)) {
+          rule.__kbMedia = original;
+          var next = emulateQuery(original, true, dark);
+          if (rule.media.mediaText !== next) rule.media.mediaText = next;
         }
-        schemeRules(rule.cssRules, dark);
-      } else if (rule.cssRules) {
-        schemeRules(rule.cssRules, dark);
+      }
+      if (rule.cssRules) schemeRules(rule.cssRules, dark);
+    }
+  }
+
+  // --- a phone or tablet in the device view (2026-12-01, the user: "change all mobile view with
+  // touch and the screen rotate correctly"). A srcdoc page sees the computer it runs on: a mouse
+  // that hovers, its own screen. On a phone or tablet the canvas answers as the device would:
+  //   - CSS and matchMedia: no hover, a coarse pointer (emulateQuery), so hover: does nothing
+  //   - a round touch cursor; no scrollbars (a phone's are overlays that fade)
+  //   - a drag scrolls the page or the box under it, with a flick, and doesn't click or select
+  //   - screen.width/height and screen.orientation are the device's, navigator.maxTouchPoints and
+  //     ontouchstart say touch, and a rotation fires orientationchange and screen.orientation's change
+  // The page sets the device when it builds the canvas (data-device: touch,landscape,width,height,
+  // before the reader's script runs) and sends a change as a message, so switching doesn't reload.
+  var device = null;
+  (function () {
+    var d = (me.getAttribute('data-device') || '').split(',');
+    if (d.length === 4) device = { touch: d[0] === '1', landscape: d[1] === '1', w: Number(d[2]), h: Number(d[3]) };
+  })();
+
+  var nativeMatchMedia = window.matchMedia;
+  window.matchMedia = function (query) {
+    // (the scheme stays the OS's here: a page's own "system" mode reads it)
+    return nativeMatchMedia.call(window, emulateQuery(String(query), false, false));
+  };
+
+  function override(target, name, get) {
+    try {
+      Object.defineProperty(target, name, { configurable: true, get: get });
+    } catch (e) {
+      // not overridable here: the real value stays
+    }
+  }
+  function nativeGetter(proto, name, self) {
+    var desc = Object.getOwnPropertyDescriptor(proto, name);
+    return function () {
+      return desc && desc.get ? desc.get.call(self) : undefined;
+    };
+  }
+  ['width', 'availWidth', 'height', 'availHeight'].forEach(function (name) {
+    var real = nativeGetter(Screen.prototype, name, screen);
+    override(screen, name, function () {
+      return device ? (name.indexOf('idth') >= 0 ? device.w : device.h) : real();
+    });
+  });
+  var orientation = new EventTarget();
+  orientation.onchange = null;
+  orientation.addEventListener('change', function (e) {
+    if (typeof orientation.onchange === 'function') orientation.onchange.call(orientation, e);
+  });
+  var realOrientation = nativeGetter(Screen.prototype, 'orientation', screen);
+  // (one object all along, as a device has: a script that listens while the view is Fill still
+  // hears the turn once a phone is picked; with no device it reports the real screen's)
+  override(orientation, 'type', function () {
+    return device ? (device.landscape ? 'landscape-primary' : 'portrait-primary') : (realOrientation() || {}).type;
+  });
+  override(orientation, 'angle', function () {
+    return device ? (device.landscape ? 90 : 0) : (realOrientation() || {}).angle;
+  });
+  orientation.lock = function () {
+    return Promise.reject(new DOMException('The canvas can’t lock the orientation', 'NotSupportedError'));
+  };
+  orientation.unlock = function () {};
+  override(screen, 'orientation', function () {
+    return orientation;
+  });
+  var realTouchPoints = nativeGetter(Navigator.prototype, 'maxTouchPoints', navigator);
+  override(navigator, 'maxTouchPoints', function () {
+    return device && device.touch ? 5 : realTouchPoints();
+  });
+  function touchGlobals() {
+    if (device && device.touch) {
+      if (!('ontouchstart' in window)) window.ontouchstart = null;
+      override(window, 'orientation', function () {
+        return device && device.landscape ? 90 : 0;
+      });
+    } else {
+      try {
+        delete window.ontouchstart;
+        delete window.orientation;
+      } catch (e) {
+        // left as is
       }
     }
   }
+
+  // The fingertip: a see-through gray disc with a white ring outside a dark one, so one of the two
+  // always stands out, on a white page, a black one, or a photo (2026-12-01, the user: "make sure
+  // it clearly see both light and dark"; a lone dark edge vanished on a dark page)
+  var CURSOR =
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E" +
+    "%3Ccircle cx='16' cy='16' r='13' fill='rgba(128,128,128,0.32)' stroke='rgba(255,255,255,0.95)' stroke-width='2.5'/%3E" +
+    "%3Ccircle cx='16' cy='16' r='11.25' fill='none' stroke='rgba(0,0,0,0.7)' stroke-width='1.5'/%3E" +
+    "%3C/svg%3E\") 16 16, auto";
+  var touchStyle = document.createElement('style');
+  touchStyle.id = 'kb-touch';
+  function touchLook() {
+    touchStyle.textContent =
+      device && device.touch
+        ? 'html, html *, html *::before, html *::after { cursor: ' + CURSOR + ' !important; }' +
+          ' html, html * { scrollbar-width: none !important; } ::-webkit-scrollbar { display: none !important; }' +
+          ' html { -webkit-tap-highlight-color: transparent; }'
+        : '';
+    if (!touchStyle.parentNode) (document.head || document.documentElement).appendChild(touchStyle);
+  }
+
+  function setDevice(next) {
+    var turned = device && next && device.landscape !== next.landscape;
+    device = next;
+    touchGlobals();
+    touchLook();
+    applyScheme();
+    if (turned) {
+      // after the canvas has its new size (the page resizes the iframe in the same moment)
+      requestAnimationFrame(function () {
+        orientation.dispatchEvent(new Event('change'));
+        window.dispatchEvent(new Event('orientationchange'));
+      });
+    }
+  }
+  touchGlobals();
+  touchLook();
+
+  // dragging pans, as a finger does: the box under the pointer that can scroll that way, else
+  // the page; a flick carries on and slows down. Fields keep the mouse (text, sliders).
+  var drag = null;
+  var fling = 0;
+  var swallowClick = false;
+  function canScroll(el, dx, dy) {
+    var s = getComputedStyle(el);
+    var y = /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1;
+    var x = /(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1;
+    return Math.abs(dy) >= Math.abs(dx) ? y : x;
+  }
+  function scrollerFor(el, dx, dy) {
+    for (var n = el; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      if (canScroll(n, dx, dy)) return n;
+    }
+    return document.scrollingElement || document.documentElement;
+  }
+  function panBy(el, dx, dy) {
+    el.scrollBy({ left: dx, top: dy, behavior: 'instant' });
+  }
+  function startPan(el) {
+    // scroll snapping would snap every step of the drag back: off while the finger is down
+    var snap = getComputedStyle(el).scrollSnapType;
+    if (snap && snap !== 'none') {
+      el.__kbSnap = el.style.scrollSnapType;
+      el.style.scrollSnapType = 'none';
+    }
+  }
+  function endPan(el) {
+    if (el.__kbSnap === undefined) return false;
+    el.style.scrollSnapType = el.__kbSnap;
+    delete el.__kbSnap;
+    return true;
+  }
+  document.addEventListener(
+    'pointerdown',
+    function (e) {
+      cancelAnimationFrame(fling);
+      if (!device || !device.touch || inspecting || e.button !== 0 || e.pointerType !== 'mouse') return;
+      if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+      drag = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0, el: null, target: e.target };
+    },
+    true,
+  );
+  document.addEventListener(
+    'pointermove',
+    function (e) {
+      if (!drag) return;
+      if (!(e.buttons & 1)) {
+        drag = null;
+        return;
+      }
+      if (!drag.el) {
+        if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 6) return;
+        drag.el = scrollerFor(drag.target, drag.x0 - e.clientX, drag.y0 - e.clientY);
+        startPan(drag.el);
+        var sel = window.getSelection && window.getSelection();
+        if (sel) sel.removeAllRanges();
+      }
+      var dx = drag.x - e.clientX;
+      var dy = drag.y - e.clientY;
+      panBy(drag.el, dx, dy);
+      var now = performance.now();
+      var dt = Math.max(8, now - drag.t);
+      drag.vx = dx / dt;
+      drag.vy = dy / dt;
+      drag.t = now;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+      e.preventDefault();
+    },
+    true,
+  );
+  document.addEventListener(
+    'pointerup',
+    function () {
+      if (!drag) return;
+      var d = drag;
+      drag = null;
+      if (!d.el) return;
+      // a pan isn't a tap: the click that follows the release doesn't happen
+      swallowClick = true;
+      setTimeout(function () {
+        swallowClick = false;
+      }, 0);
+      if (endPan(d.el)) {
+        // a snapping box settles on its nearest item, in the way the drag went
+        d.el.scrollBy({ left: d.vx * 120, top: d.vy * 120, behavior: 'smooth' });
+        return;
+      }
+      var vx = d.vx;
+      var vy = d.vy;
+      if (performance.now() - d.t > 80) return; // held still before letting go: no flick
+      var last = performance.now();
+      (function step(now) {
+        var dt = Math.min(32, now - last || 16);
+        last = now;
+        vx *= Math.pow(0.95, dt / 16);
+        vy *= Math.pow(0.95, dt / 16);
+        if (Math.abs(vx) < 0.02 && Math.abs(vy) < 0.02) return;
+        panBy(d.el, vx * dt, vy * dt);
+        fling = requestAnimationFrame(step);
+      })(last);
+    },
+    true,
+  );
+  document.addEventListener(
+    'click',
+    function (e) {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true,
+  );
+  document.addEventListener(
+    'dragstart',
+    function (e) {
+      // a link or a picture under the finger pans the page, as on a phone, instead of being dragged out
+      if (device && device.touch) e.preventDefault();
+    },
+    true,
+  );
 
   // --- inspector: hover shows the box model, click selects ----------------------
   // An element is addressed by its trail from <body>: at each level its tag
@@ -528,6 +798,9 @@
       morph(d.html);
       reapplyToggles();
       applyScheme(); // the reader's inline <style>s may be new
+    } else if (d.type === 'device') {
+      // the device view changed: Fill or Desktop (null or no touch), a phone or tablet, rotated
+      setDevice(d.device || null);
     } else if (d.type === 'dark') {
       // Only a change of the moon button: the page also gets the button's state when it's ready
       // (in case it changed while loading), and that mustn't undo a mode the page's own script
@@ -627,6 +900,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     new MutationObserver(schedule).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    flattenGroups();
     collect();
     restoreScroll();
     applyScheme();

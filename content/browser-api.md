@@ -4,6 +4,8 @@ nav: CDN script API
 description: The window.kbachConfig object and the window.Kbach API of @kbach/browser.
 ---
 
+On a plain HTML page, the Kbach script styles the page by itself as soon as it loads. This page is for when you want more: your own colors and settings (`window.kbachConfig`), or a light/dark switch and other actions from your own JavaScript (`window.Kbach`).
+
 ## window.kbachConfig
 
 Read once, when the script starts. Set it in a `<script>` placed **before** the Kbach script:

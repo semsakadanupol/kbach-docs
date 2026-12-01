@@ -32,9 +32,11 @@ export const NAV: { title: string; pages: string[] }[] = [
     pages: [
       'layout', 'flexbox-grid', 'spacing', 'sizing', 'typography', 'backgrounds', 'borders', 'effects',
       'filters', 'tables', 'transitions-animation', 'transforms', 'interactivity', 'svg', 'accessibility',
+      // the variants, one page per kind (2026-11-29; Variants in Core concepts is the overview)
+      'states', 'position', 'pseudo-elements', 'group-peer-has', 'media-queries', 'attribute-variants',
     ],
   },
-  { title: 'Customization', pages: ['configuration', 'theme-colors', 'spacing-screens-fonts'] },
+  { title: 'Customization', pages: ['configuration', 'theme-colors', 'spacing-scale', 'screens', 'fonts', 'container', 'animations', 'compose'] },
   { title: 'API reference', pages: ['react-api', 'plugin-options', 'react-native-api', 'browser-api', 'cli'] },
   { title: 'Help', pages: ['common-mistakes', 'ai-assistants', 'coming-from-tailwind', 'troubleshooting', 'faq'] },
 ];
@@ -44,6 +46,13 @@ export const NAV: { title: string; pages: string[] }[] = [
 export const REDIRECTS: Record<string, string> = {
   cdn: 'plain-html',
   'tailwind-differences': 'coming-from-tailwind',
+  // split into a page per setting, 2026-11-29: the first one shows, and a #section goes to its page
+  'spacing-screens-fonts': 'spacing-scale',
+};
+
+/** A moved page's old #section that now has a page of its own (DocPageView sends the reader there). */
+export const SECTION_REDIRECTS: Record<string, Record<string, string>> = {
+  'spacing-screens-fonts': { spacing: 'spacing-scale', screens: 'screens', fonts: 'fonts', container: 'container' },
 };
 
 /** The first page of the docs (the header's Docs link). */

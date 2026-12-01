@@ -638,16 +638,17 @@ for (const engine of [chromium, firefox]) {
   await t.goto(BASE + '/', { waitUntil: 'networkidle' });
   const visible = () => t.$$eval('[data-part]', (ps) => ps.map((p) => [...p.querySelectorAll('ul a')].filter((a) => a.offsetParent).length));
   const before = await visible();
-  // (a part folds only when that hides 2 pages or more: Core concepts' 6 all show)
-  check(JSON.stringify(before) === JSON.stringify([4, 6, 3, 5, 3, 5, 5]), 'the contents show 5 pages a part, all of a part with 6 or fewer ' + JSON.stringify(before));
+  // (a part folds only when that hides 2 pages or more: Core concepts' 6 all show; Customization's 8, since
+  // 2026-11-29, show 5 and "Show 3 more")
+  check(JSON.stringify(before) === JSON.stringify([4, 6, 3, 5, 5, 5, 5]), 'the contents show 5 pages a part, all of a part with 6 or fewer ' + JSON.stringify(before));
   const utilities = t.locator('[data-part]').nth(3);
   const button = utilities.locator('button');
-  check((await button.textContent()).trim() === 'Show 10 more' && (await button.getAttribute('aria-expanded')) === 'false', 'Utilities (15 pages) offers "Show 10 more" (' + (await button.textContent()).trim() + ')');
+  check((await button.textContent()).trim() === 'Show 16 more' && (await button.getAttribute('aria-expanded')) === 'false', 'Utilities (21 pages, with the variant pages since 2026-11-29) offers "Show 16 more" (' + (await button.textContent()).trim() + ')');
   check((await t.locator('[data-part]').nth(2).locator('button').count()) === 0 && (await t.locator('[data-part]').nth(1).locator('button').count()) === 0, 'Platforms (3 pages) and Core concepts (6) have no button');
   await button.scrollIntoViewIfNeeded();
   await button.click();
   const opened = await visible();
-  check(opened[3] === 15 && (await button.getAttribute('aria-expanded')) === 'true' && (await button.textContent()).trim() === 'Show fewer', 'clicking it shows all 15, and it becomes "Show fewer" ' + JSON.stringify(opened));
+  check(opened[3] === 21 && (await button.getAttribute('aria-expanded')) === 'true' && (await button.textContent()).trim() === 'Show fewer', 'clicking it shows all 21, and it becomes "Show fewer" ' + JSON.stringify(opened));
   await button.click();
   check((await visible())[3] === 5, 'and "Show fewer" folds it back to 5');
   await t.close();

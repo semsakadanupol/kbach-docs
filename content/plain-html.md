@@ -24,7 +24,7 @@ Use the `class` attribute, as in any HTML. Every class and variant works, the sa
 
 ## What the script does {#what-the-script-does}
 
-1. It loads the engine: about 8 KB of JavaScript and 195 KB of WebAssembly, gzipped. The browser caches both after the first visit.
+1. It loads the engine: about 8 KB of JavaScript and 195 KB of WebAssembly (the Rust engine, in a form browsers can run), gzipped. The browser caches both after the first visit.
 2. It reads the `class` attribute of every element and adds the CSS those classes need to the page.
 3. It keeps watching. Elements you add later, and classes you change from JavaScript, are styled when they appear.
 
@@ -35,7 +35,7 @@ It never changes your `class` attributes, and it skips class names it doesn't kn
 - **A short moment without styles.** The page is styled once the engine has loaded, so on the first visit it can show briefly without styles. For a site where that matters, use React with the [build plugin](/web), which makes the CSS file ahead of time.
 - **No transitions while the page is styled.** Transitions are off until the first styles are in, so buttons don't fade in from the browser's own look on every load. Animations (`animate-*`) start right away. `starting:` plays only for elements added after the page has loaded.
 - **No typo warnings.** A class name the engine doesn't know is skipped quietly, because it may belong to other CSS. See [Check your page](#check-your-page).
-- **Open the page through a web server.** A page opened straight from disk (`file://`) can't load the `.wasm` file. Any local server works, such as `npx serve`.
+- **Open the page through a web server.** A page opened by double-clicking the file (its address starts with `file://`) can't load the engine from your own folder. With the script from the CDN, as above, that's fine. If you [host the files yourself](#host-the-files-yourself), serve the folder instead: VS Code's Live Server extension does it in one click, or run `npx serve` in the folder (it needs [Node.js](https://nodejs.org)).
 
 ## Your colors and settings {#your-colors-and-settings}
 
@@ -60,6 +60,24 @@ Put your settings in `window.kbachConfig`, in a script **before** the Kbach scri
 > The script reads `window.kbachConfig` once, the moment it loads. Settings written after it are never read: your colors don't exist and the theme button does nothing, with no error.
 
 Now `bg-brand` and `bg-card` work, and `card` switches with dark mode. The settings are read once, when the script starts. To change them later, call `Kbach.config({ ... })`.
+
+## Groups and compose {#groups-and-compose}
+
+Both work in a plain page with the beta script, `https://cdn.jsdelivr.net/npm/@kbach/browser@beta` (1.1.1 beta):
+
+```html
+<script>
+  window.kbachConfig = {
+    compose: { btn: 'rounded-lg bg-blue-6 px-4 py-2 font-semibold text-white hover:(bg-blue-7 shadow-lg)' },
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@kbach/browser@beta"></script>
+
+<button class="btn md:px-8">Save</button>
+<p class="text-gray-11 dark:(text-gray-2 bg-gray-11)">…</p>
+```
+
+A `class` with a [variant group](/variants#variant-groups) is rewritten to the classes it stands for, so `dark:(text-gray-2 bg-gray-11)` becomes `dark:text-gray-2 dark:bg-gray-11` on the page. A [compose](/compose) name stays as written and gets the CSS of its classes.
 
 ## A dark mode switch {#a-dark-mode-switch}
 

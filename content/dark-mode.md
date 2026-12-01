@@ -8,7 +8,7 @@ description: Give your app a dark look with dark: classes. It follows the device
 Put `dark:` in front of a class to use it only in dark mode: `bg-white dark:bg-gray-11` is white normally and dark gray in dark mode. By default, dark mode follows the device's own light or dark setting, so there's nothing to set up.
 
 ```preview
-<div class="max-w-sm rounded-2xl border border-gray-3 bg-white p-6 dark:border-gray-9 dark:bg-gray-11">
+<div class="max-w-sm rounded-2xl border border-gray-3 bg-white p-6 dark:(border-gray-9 bg-gray-11)">
   <p class="text-sm font-medium text-amber-7 dark:text-amber-4">Try the theme switch at the top of this page</p>
   <p class="mt-2 text-gray-11 dark:text-gray-3">This card uses dark: classes, and this site uses the 'class' strategy, so it follows the switch.</p>
 </div>
@@ -63,21 +63,50 @@ The choice is saved in `localStorage` under `kbach-theme` and restored on the ne
 
 ## Avoid a flash on load {#avoid-a-flash-on-load}
 
-The theme is applied when your JavaScript runs, which is a moment after the page first paints. If someone chose dark mode, they can see a flash of the light page first. Add this to the `<head>` of `index.html` to apply the saved choice before the first paint (shown for the `'class'` strategy):
+Your app's JavaScript loads a moment after the page first paints. Without help, someone who chose dark mode would see the light page for that moment, then a flash to dark.
 
-```html title="index.html"
-<script>
-  (function () {
-    try {
-      var saved = localStorage.getItem('kbach-theme');
-      var dark = saved === 'dark' || ((!saved || saved === 'system') && matchMedia('(prefers-color-scheme: dark)').matches);
-      document.documentElement.classList.add(dark ? 'dark' : 'light');
-    } catch (e) {}
-  })();
-</script>
+With Vite you don't need to do anything. The plugin adds a tiny script to the top of `index.html`'s `<head>`. It reads the saved choice and sets `dark` (or `data-theme`) on `<html>` before anything is drawn. It's added for `'class'` and `'attribute'`. With `'media'` the CSS follows the system by itself, so there's nothing to add.
+
+> The script and `KbachThemeScript` are new in the beta: `npm i @kbach/react@beta`. On 1.1.0, the normal install, add the script to `index.html` yourself, or accept the moment of light.
+
+If your `ThemeProvider` has a `defaultMode`, give the plugin the same one, so a first-time visitor gets that mode from the first paint too:
+
+```ts title="vite.config.ts"
+kbach({ themeScript: { defaultMode: 'dark' } })
 ```
 
-For `'attribute'`, set `document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')` instead.
+To leave `index.html` alone, pass `themeScript: false`.
+
+With server rendering there's no `index.html`, so add `KbachThemeScript` to the `<head>` of your root layout (see [the next section](#server-rendering)).
+
+## With server rendering: Next.js, React Router {#server-rendering}
+
+With `'class'` or `'attribute'`, Kbach adds `dark` (or `data-theme`) to `<html>` in the browser before React takes over the page. The server's HTML didn't have it, so React reports *"A tree hydrated but some attributes of the server rendered HTML didn't match the client properties"*. The difference is expected. Tell React so on `<html>`:
+
+```tsx title="app/layout.tsx"
+<html lang="en" suppressHydrationWarning>
+```
+
+It only covers `<html>`'s own attributes; React still checks everything inside it.
+
+To avoid the flash on load, render `KbachThemeScript` first in `<head>`. It writes the same small script into the server's HTML, so the browser runs it before the first paint:
+
+```tsx title="app/layout.tsx"
+import { KbachThemeScript } from '@kbach/react';
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <KbachThemeScript />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+On React Router it goes in the `<head>` of `app/root.tsx`, before `<Meta />` and `<Links />`. If your `ThemeProvider` has a `defaultMode`, pass the same one: `<KbachThemeScript defaultMode="dark" />`.
 
 ## A default mode {#a-default-mode}
 

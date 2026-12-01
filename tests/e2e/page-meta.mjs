@@ -92,6 +92,12 @@ check(!/hreflang|km_KH|\/km\/|\/en\//.test(html) && !existsSync(OUT + 'km') && !
 const ogImage = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
 check(!/localhost/.test(html) && (ogImage === undefined || /^https:\/\/[^/]+\/og\.png$/.test(ogImage)), 'og:image only with the site address, and then a full one (' + (ogImage ?? 'none') + '); never a localhost address');
 check(existsSync(OUT + 'og.png') && existsSync(OUT + 'robots.txt'), 'og.png and robots.txt are in the build');
+// /favicon.ico (2026-11-30): search engines and older browsers ask for it by that address, whatever the
+// <link rel="icon"> says, and a 404 there let Google show vercel.app's icon. A real ICO (it starts
+// 00 00 01 00, then the image count), with the 16, 32 and 48px sizes a results page draws
+const ico = existsSync(OUT + 'favicon.ico') ? readFileSync(OUT + 'favicon.ico') : null;
+const icoSizes = ico ? Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + i * 16] || 256) : [];
+check(ico?.readUInt32LE(0) === 0x00010000 && [16, 32, 48].every((s) => icoSizes.includes(s)), 'favicon.ico is in the build, an ICO with 16, 32 and 48px (' + icoSizes.join(', ') + ')');
 
 // structured data (src/lib/structuredData.tsx): full addresses only, so none
 // without KBACH_DOCS_URL; with it (a production build, the same checks run on

@@ -6,8 +6,8 @@ description: Build a profile card one step at a time, and learn the basic ideas 
 You'll build this card, one step at a time:
 
 ```preview
-<div class="mx-auto max-w-md rounded-2xl bg-white p-6 shadow-lg ring-1 ring-gray-3 dark:bg-gray-10 dark:ring-gray-8">
-  <div class="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+<div class="mx-auto max-w-md rounded-2xl bg-white p-6 shadow-lg ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
+  <div class="flex flex-col items-center gap-4 text-center sm:(flex-row text-left)">
     <div class="grid size-16 shrink-0 place-items-center rounded-full bg-amber-5 text-2xl font-bold text-white">S</div>
     <div class="min-w-0 flex-1">
       <p class="text-lg font-semibold text-gray-12 dark:text-white">Sokha Chan</p>
@@ -158,14 +158,14 @@ A class with `hover:` in front of it only applies while the pointer is over the 
 On a phone, a row is too narrow. Stack the card instead, and only use a row from 640px up:
 
 ```tsx
-<div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+<div className="flex flex-col items-center gap-4 text-center sm:(flex-row text-left)">
 ```
 
 `flex-col` stacks the children. `sm:flex-row` says "from the `sm` screen size (640px) and wider, use a row". Classes without a screen prefix apply on every screen, and a prefix makes a class win from that width up. That's why you style the small screen first, then add what changes on bigger ones.
 
 ```preview
 <div class="max-w-md rounded-2xl bg-white p-6 shadow-lg">
-  <div class="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+  <div class="flex flex-col items-center gap-4 text-center sm:(flex-row text-left)">
     <div class="grid size-16 shrink-0 place-items-center rounded-full bg-amber-5 text-2xl font-bold text-white">S</div>
     <div class="min-w-0 flex-1">
       <p class="text-lg font-semibold text-gray-12">Sokha Chan</p>

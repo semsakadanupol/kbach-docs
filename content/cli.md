@@ -3,6 +3,14 @@ title: CLI
 description: npx @kbach/cli init sets Kbach up in an existing project, doctor checks a project that's already set up, and ai teaches your AI assistant Kbach's rules.
 ---
 
+The CLI is a helper you run in a terminal, in your project's folder. You don't install it: `npx` downloads and runs it for you. It has three commands:
+
+| Command | What it does |
+| :-- | :-- |
+| [`init`](#init) | Sets Kbach up in a project you already have, instead of following [Installation](/installation) by hand |
+| [`doctor`](#doctor) | Checks a project that's already set up, and tells you what's wrong |
+| [`ai`](#ai) | Writes Kbach's rules into a file your AI assistant reads |
+
 ## init
 
 ```sh

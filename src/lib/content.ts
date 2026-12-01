@@ -43,14 +43,20 @@ function pageDates(): Record<string, string> {
   return dates;
 }
 
-const cache = new Map<string, DocPage | null>();
+// Each page parsed once per version of its file: keyed by the file's modified time, so `next dev`
+// shows an edited page on the next reload. Until 2026-11-29 a page was kept for the life of the
+// server, and an edit to content/ only showed after restarting it.
+const cache = new Map<string, { mtime: number; page: DocPage | null }>();
 
 /** A page from content/, or undefined when there's no such file. */
 export function getPage(slug: string): DocPage | undefined {
-  if (cache.has(slug)) return cache.get(slug) ?? undefined;
   const file = join(CONTENT, slug + '.md');
+  const valid = /^[\w-]+$/.test(slug) && existsSync(file);
+  const mtime = valid ? statSync(file).mtimeMs : -1;
+  const hit = cache.get(slug);
+  if (hit && hit.mtime === mtime) return hit.page ?? undefined;
   let page: DocPage | null = null;
-  if (/^[\w-]+$/.test(slug) && existsSync(file)) {
+  if (valid) {
     const parsed = parsePage(read(file));
     page = {
       ...parsed,
@@ -61,7 +67,7 @@ export function getPage(slug: string): DocPage | undefined {
       updated: pageDates()[slug],
     };
   }
-  cache.set(slug, page);
+  cache.set(slug, { mtime, page });
   return page ?? undefined;
 }
 

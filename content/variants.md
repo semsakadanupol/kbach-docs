@@ -3,6 +3,19 @@ title: Variants
 description: Make a class apply only at certain times, such as on hover, on wide screens or in dark mode, by putting a word in front of it.
 ---
 
+A class like `bg-blue-6` applies all the time. Real interfaces change: a button darkens under the mouse, a menu shows on a wide screen and hides on a phone, a page turns dark at night. **Variants** say *when* a class applies. This page is the overview; each kind has its own page under Utilities, taught step by step.
+
+## Learn each kind {#learn-each-kind}
+
+| Kind | Examples | Page |
+| :-- | :-- | :-- |
+| The element's own state | `hover:` `focus-visible:` `active:` `disabled:` `checked:` `invalid:` | [Hover, focus and states](/states) |
+| Its place among its siblings | `first:` `last:` `odd:` `even:` `nth-[3n]:` `empty:` | [First, last, odd and even](/position) |
+| Parts the browser draws | `before:` `after:` `placeholder:` `selection:` `marker:` | [Before, after and pseudo-elements](/pseudo-elements) |
+| Another element's state | `group-hover:` `peer-checked:` `has-checked:` `*:` | [Group, peer and has](/group-peer-has) |
+| The device and the person's settings | `md:` `dark:` `motion-safe:` `print:` `@md:` | [Media and device variants](/media-queries) |
+| Attributes and any selector | `data-[state=open]:` `aria-expanded:` `[&_a]:` | [Data, ARIA and custom selectors](/attribute-variants) |
+
 ## How variants work {#how-variants-work}
 
 A class normally applies all the time. A **variant** is a word with a colon, put in front of a class, that says *when* it applies:
@@ -16,6 +29,35 @@ Read it like this: the background is `blue-6`; **on hover** it's `blue-7`; **fro
 You can chain variants. Each one is another condition, and all of them must be true: `dark:hover:bg-blue-4` applies on hover in dark mode. Their order doesn't matter: `dark:md:hover:bg-blue-4` and `hover:md:dark:bg-blue-4` mean the same thing. The one exception is `*:` and `**:`; see [Children](#children-has-and-in).
 
 `hover:` applies only on a device that can hover. On a touch screen a tap would otherwise leave the hover style stuck until the next tap. The same goes for `group-hover:` and `peer-hover:`.
+
+## Write a variant once: groups {#variant-groups}
+
+> [!NOTE] New in 1.1.1, in beta
+> Install the beta to use groups: `npm i @kbach/react@beta`, or `@kbach/react-native@beta`, or the script `https://cdn.jsdelivr.net/npm/@kbach/browser@beta`. The normal install is still 1.1.0, which doesn't have them.
+
+When several classes share a variant, write the variant once and put the classes in brackets after it:
+
+```html
+<button class="bg-blue-6 hover:(bg-blue-7 shadow-lg scale-105) dark:(bg-blue-5 text-white)">Save</button>
+```
+
+`hover:(bg-blue-7 shadow-lg scale-105)` means exactly `hover:bg-blue-7 hover:shadow-lg hover:scale-105`. It's the same class list, shorter to write and easier to read.
+
+- **Groups nest.** `md:(px-8 hover:(bg-blue-7 shadow-lg))` is `md:px-8 md:hover:bg-blue-7 md:hover:shadow-lg`.
+- **Any variant or chain works:** `dark:hover:(…)`, `group-hover:(…)`, `aria-expanded:(…)`.
+- **A `!` after the brackets** makes every class in the group important: `md:(p-4 m-2)!` is `md:p-4! md:m-2!`.
+- **Spaces and new lines** inside the brackets are fine, so a long group can take several lines.
+- **Brackets inside a value aren't a group.** `p-(--gap)`, `bg-[url(photo.png)]` and `[&:hover]:` work as they always did. A group starts only where brackets follow a variant's colon.
+- **A group that isn't closed** stays as written, and its words are flagged as unknown classes.
+
+What each platform does with them:
+
+- **React with Vite:** the plugin turns groups into the classes they stand for as it builds. Nothing to set up.
+- **Next.js:** wrap your Next.js config with `withKbach()`. See [Installation](/installation#next-groups).
+- **React Native:** works as it is.
+- **Plain HTML:** the CDN script turns a `class` with a group into the classes it stands for, then styles them.
+
+Write a group out in full in your code, like any class. One glued together while the app runs (`'hover:(' + classes + ')'`) isn't expanded.
 
 ## When two classes set the same thing {#which-class-wins}
 
@@ -48,8 +90,10 @@ This matters most for `motion-safe:`, which sits low in the list:
 
 ## States {#states}
 
+Step by step, with live examples: [Hover, focus and states](/states).
+
 ```preview
-<button class="rounded-lg bg-indigo-6 px-5 py-2.5 font-semibold text-white shadow-sm transition hover:bg-indigo-7 hover:-translate-y-0.5 active:translate-y-0 active:bg-indigo-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-6">
+<button class="rounded-lg bg-indigo-6 px-5 py-2.5 font-semibold text-white shadow-sm transition hover:(bg-indigo-7 -translate-y-0.5) active:(translate-y-0 bg-indigo-8) focus-visible:(outline-2 outline-offset-2 outline-indigo-6)">
   Hover, press and tab to me
 </button>
 ```
@@ -68,15 +112,17 @@ This matters most for `motion-safe:`, which sits low in the list:
 `open:` matches an open `<details>` or `<dialog>` and an open popover. `inert:` matches an inert element and everything inside it.
 
 ```preview
-<ul class="max-w-xs divide-y divide-gray-3 rounded-xl border border-gray-3 bg-white dark:divide-gray-9 dark:border-gray-9 dark:bg-gray-11">
-  <li class="px-4 py-3 text-sm text-gray-11 odd:bg-gray-1 dark:text-gray-3 dark:odd:bg-gray-10">Odd rows are tinted</li>
-  <li class="px-4 py-3 text-sm text-gray-11 odd:bg-gray-1 dark:text-gray-3 dark:odd:bg-gray-10">by odd:</li>
-  <li class="px-4 py-3 text-sm text-gray-11 odd:bg-gray-1 dark:text-gray-3 dark:odd:bg-gray-10">with no extra markup</li>
-  <li class="px-4 py-3 text-sm font-semibold text-gray-11 last:text-indigo-6 dark:text-gray-3 dark:last:text-indigo-4">and last: colors this one</li>
+<ul class="max-w-xs divide-y divide-gray-3 rounded-xl border border-gray-3 bg-white dark:(divide-gray-9 border-gray-9 bg-gray-11)">
+  <li class="px-4 py-3 text-sm text-gray-11 odd:bg-gray-1 dark:(text-gray-3 odd:bg-gray-10)">Odd rows are tinted</li>
+  <li class="px-4 py-3 text-sm text-gray-11 odd:bg-gray-1 dark:(text-gray-3 odd:bg-gray-10)">by odd:</li>
+  <li class="px-4 py-3 text-sm text-gray-11 odd:bg-gray-1 dark:(text-gray-3 odd:bg-gray-10)">with no extra markup</li>
+  <li class="px-4 py-3 text-sm font-semibold text-gray-11 last:text-indigo-6 dark:(text-gray-3 last:text-indigo-4)">and last: colors this one</li>
 </ul>
 ```
 
 ## Screen sizes {#responsive}
+
+Step by step, with live examples: [Media and device variants](/media-queries#screen-size).
 
 Screen-size variants are **mobile first**: `md:flex` means "from 768px up". Write the small-screen style without a prefix, then override it at larger sizes.
 
@@ -94,23 +140,25 @@ Screen-size variants are **mobile first**: `md:flex` means "from 768px up". Writ
 
 To apply something **below** a breakpoint, use `max-`: `max-md:hidden` hides an element under 768px. Combine the two for a range: `md:max-xl:flex` applies from 768px up to 1280px. `min-md:` is the same as `md:`, if you like the range spelled out.
 
-For a one-off width, use `min-[900px]:` or `max-[900px]:`. You can change the widths, or add your own breakpoints such as `tablet:` or `3xl:`, in [kbach.config.js](/spacing-screens-fonts#screens).
+For a one-off width, use `min-[900px]:` or `max-[900px]:`. You can change the widths, or add your own breakpoints such as `tablet:` or `3xl:`, in [kbach.config.js](/screens).
 
 ## Dark mode
 
 `dark:` applies in dark mode. By default it follows the system setting. To add a toggle, see [Dark mode](/dark-mode).
 
 ```html
-<div class="bg-white text-gray-12 dark:bg-gray-12 dark:text-gray-1">...</div>
+<div class="bg-white text-gray-12 dark:(bg-gray-12 text-gray-1)">...</div>
 ```
 
 ## Styling from a parent: group
 
+Step by step, with live examples: [Group, peer and has](/group-peer-has).
+
 Mark a parent with `group`, then use `group-hover:`, `group-focus:` and the other `group-*` variants on its children:
 
 ```preview
-<a href="#" class="group flex max-w-sm items-center gap-4 rounded-xl border border-gray-3 bg-white p-4 transition hover:border-amber-5 hover:shadow-md dark:border-gray-9 dark:bg-gray-11">
-  <span class="grid size-10 place-items-center rounded-lg bg-amber-1 text-amber-8 transition group-hover:bg-amber-5 group-hover:text-white dark:bg-amber-10 dark:text-amber-3">→</span>
+<a href="#" class="group flex max-w-sm items-center gap-4 rounded-xl border border-gray-3 bg-white p-4 transition hover:(border-amber-5 shadow-md) dark:(border-gray-9 bg-gray-11)">
+  <span class="grid size-10 place-items-center rounded-lg bg-amber-1 text-amber-8 transition group-hover:(bg-amber-5 text-white) dark:(bg-amber-10 text-amber-3)">→</span>
   <span>
     <span class="block font-semibold text-gray-12 dark:text-white">Hover the whole card</span>
     <span class="block text-sm text-gray-7 transition group-hover:translate-x-1 dark:text-gray-4">The icon and this text react</span>
@@ -129,8 +177,8 @@ Mark an element with `peer`, then style a **later** sibling with `peer-checked:`
 ```preview
 <label class="flex cursor-pointer items-center gap-3">
   <input type="checkbox" class="peer sr-only" />
-  <span class="relative h-6 w-11 rounded-full bg-gray-4 transition-colors peer-checked:bg-emerald-6 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-4 dark:bg-gray-8 dark:peer-checked:bg-emerald-5 after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"></span>
-  <span class="text-sm font-medium text-gray-11 peer-checked:text-emerald-7 dark:text-gray-3 dark:peer-checked:text-emerald-4">Click to switch</span>
+  <span class="relative h-6 w-11 rounded-full bg-gray-4 transition-colors peer-checked:(bg-emerald-6 after:translate-x-5) peer-focus-visible:(ring-2 ring-emerald-4) dark:(bg-gray-8 peer-checked:bg-emerald-5) after:(absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform)"></span>
+  <span class="text-sm font-medium text-gray-11 peer-checked:text-emerald-7 dark:(text-gray-3 peer-checked:text-emerald-4)">Click to switch</span>
 </label>
 ```
 
@@ -143,13 +191,15 @@ Mark an element with `peer`, then style a **later** sibling with `peer-checked:`
 A variant written after `*:` is a condition on the children: `*:first:pt-0` is the first child, and `*:hover:bg-gray-2` is whichever child is hovered. Written before it, the condition is on the parent: `hover:*:bg-gray-2` styles every child while the parent is hovered.
 
 ```preview
-<label class="flex max-w-sm items-center gap-3 rounded-xl border border-gray-3 p-4 transition has-[input:checked]:border-indigo-6 has-[input:checked]:bg-indigo-1 dark:border-gray-9 dark:has-[input:checked]:bg-indigo-11">
+<label class="flex max-w-sm items-center gap-3 rounded-xl border border-gray-3 p-4 transition has-[input:checked]:(border-indigo-6 bg-indigo-1) dark:(border-gray-9 has-[input:checked]:bg-indigo-11)">
   <input type="radio" name="plan" class="size-4 accent-indigo-6" />
   <span class="text-sm font-medium text-gray-11 dark:text-gray-2">The card highlights when its radio is checked</span>
 </label>
 ```
 
 ## Data and ARIA attributes
+
+Step by step, with live examples: [Data, ARIA and custom selectors](/attribute-variants).
 
 ```html
 <div data-open class="data-open:rotate-180">...</div>
@@ -164,10 +214,12 @@ Put `not-` in front to match the opposite: `not-data-open:`, `not-first:`, `not-
 
 ## Pseudo-elements
 
-`before:` and `after:` add generated content. Kbach fills in `content: ""` for you, so `after:absolute after:inset-0` is enough to draw an overlay.
+Step by step, with live examples: [Before, after and pseudo-elements](/pseudo-elements).
+
+`before:` and `after:` add generated content. Kbach fills in `content: ""` for you, so `after:(absolute inset-0)` is enough to draw an overlay.
 
 ```preview
-<p class="relative inline-block text-lg font-semibold text-gray-12 after:absolute after:-bottom-1 after:left-0 after:h-1 after:w-full after:rounded-full after:bg-linear-to-r after:from-amber-4 after:to-rose-5 dark:text-white">An underline drawn with after:</p>
+<p class="relative inline-block text-lg font-semibold text-gray-12 after:(absolute -bottom-1 left-0 h-1 w-full rounded-full bg-linear-to-r from-amber-4 to-rose-5) dark:text-white">An underline drawn with after:</p>
 ```
 
 Also available: `placeholder:`, `selection:`, `marker:`, `file:`, `first-line:`, `first-letter:`, `backdrop:` and `details-content:`.
@@ -175,6 +227,8 @@ Also available: `placeholder:`, `selection:`, `marker:`, `file:`, `first-line:`,
 `marker:` and `selection:` also apply inside the element, so `marker:text-blue-6` on a `<ul>` colors the bullets of its items.
 
 ## Media and feature queries
+
+Step by step, with live examples: [Media and device variants](/media-queries).
 
 | Variant | When |
 | :-- | :-- |
@@ -192,6 +246,8 @@ Also available: `placeholder:`, `selection:`, `marker:`, `file:`, `first-line:`,
 Put `not-` in front of one to flip it: `not-print:`, `not-forced-colors:`, `not-dark:`, `not-md:`, `not-supports-[display:grid]:`.
 
 ## Container queries
+
+Step by step, with live examples: [Media and device variants](/media-queries#container-queries).
 
 Mark a parent with `@container`, then size children by the parent's width instead of the window's:
 

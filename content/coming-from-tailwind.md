@@ -22,8 +22,9 @@ Shade `6` sits roughly where `500` does, but the scale isn't a one-to-one renami
 
 - There's no `@import "tailwindcss"`. The build plugin writes `kbach.css` for you, and you import that file once (see [Installation](/installation)).
 - Settings go in a JavaScript file, [kbach.config.js](/configuration), with `theme` and `extend` sections. There's no `@theme` block in CSS.
-- Custom animations go in `extend.keyframes` and `extend.animation` in that file, instead of `@keyframes` and `--animate-*` inside `@theme`. See [Custom animations](/transitions-animation#custom-animations).
-- There's no `@apply`. To reuse a set of classes, put them in a component, or in a variable wrapped in `clsx()`.
+- Custom animations go in `extend.keyframes` and `extend.animation` in that file, instead of `@keyframes` and `--animate-*` inside `@theme`. See [Custom animations](/animations).
+- There's no `@apply`. To reuse a set of classes, name it in [`compose`](/compose) in kbach.config.js and use the name as a class (1.1.1 beta), or put the classes in a component.
+- To repeat a variant, write it once: [`hover:(bg-blue-7 shadow-lg)`](/variants#variant-groups) is `hover:bg-blue-7 hover:shadow-lg` (1.1.1 beta). Tailwind CSS has no such syntax.
 
 ## Naming {#naming}
 
@@ -36,7 +37,7 @@ Shade `6` sits roughly where `500` does, but the scale isn't a one-to-one renami
 
 - **`h-screen` and `w-screen`** are `100dvh` and `100dvw`, the part of the screen you can see, so a full-height page doesn't slide under a phone's address bar. Tailwind CSS uses `100vh` and `100vw`.
 - **`disabled:`** styles are `!important`, so a disabled element's look can't lose to a rule that loads later.
-- **`font-sans`** is `ui-sans-serif, system-ui, sans-serif` and the emoji fonts. Set your own in [kbach.config.js](/spacing-screens-fonts#fonts).
+- **`font-sans`** is `ui-sans-serif, system-ui, sans-serif` and the emoji fonts. Set your own in [kbach.config.js](/fonts).
 - **`theme()`** isn't available inside a bracket value. `--spacing(4)` and `--alpha(var(--brand) / 50%)` are.
 
 ## React Native {#react-native}

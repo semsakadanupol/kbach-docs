@@ -11,17 +11,20 @@
 // fences are taken, never plain code samples.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { classesWithOffsets } from '@kbach/react/tools';
 
 // (Next.js runs this from this folder)
 const content = join(process.cwd(), 'content');
 
+// The classes a preview's `class` stands for: a variant group (`hover:(a b)`, the examples use
+// them since 2026-11-29) is its flat classes, as Preview.tsx renders it.
 function previewClasses() {
   const out = new Set();
   for (const file of readdirSync(content).filter((f) => f.endsWith('.md'))) {
     const md = readFileSync(join(content, file), 'utf8').replace(/\r\n/g, '\n');
     for (const block of md.matchAll(/^```preview[^\n]*\n([\s\S]*?)^```/gm)) {
       for (const attr of block[1].matchAll(/\sclass="([^"]*)"/g)) {
-        for (const cls of attr[1].split(/\s+/)) if (cls) out.add(cls);
+        for (const { cls } of classesWithOffsets(attr[1])) out.add(cls);
       }
     }
   }

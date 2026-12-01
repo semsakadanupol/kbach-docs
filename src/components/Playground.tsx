@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clsx, useTheme } from '@kbach/react';
 import { CopyButton } from './CodeBlock';
 import { KbachEditor, type EditorHandle, type EditorStatus, type RunError } from './KbachEditor';
@@ -23,7 +23,8 @@ import { projectZip } from '../playground/projectZip';
 import { KBACH_VERSION } from '../lib/docs';
 import { PATHS } from '../playground/ts/options';
 import { dropFile, syncFile, warmUp } from '../playground/ts/client';
-import { CANVAS_SANDBOX, canvasBase, canvasDocument, classesInHtml, exportDocument, inlineParts, sandboxedTab, scriptCandidates, tagsInCode, withFullUrls } from '../playground/canvas';
+import { CANVAS_SANDBOX, canvasBase, canvasDocument, classesInHtml, type CanvasDevice, exportDocument, inlineParts, sandboxedTab, scriptCandidates, tagsInCode, withFullUrls } from '../playground/canvas';
+import { fixInGroups, flatClasses, flatHtml } from '../playground/groups';
 import { compileScript, type ScriptLang } from '../playground/script';
 import { defaultConfigFor, initialFiles, isPristineExample, saveFiles, savedFiles, shareHash, type PlaygroundFiles, type PlaygroundMode } from '../playground/share';
 import { REACT_INDEX_HTML, classLiteralFor, jsxClassMarkup, reactIndexFor, withMount } from '../playground/react';
@@ -282,10 +283,20 @@ export function Playground() {
     added: new Set<string>(),
     theme: null as ThemeConfig | null,
   });
-  const latest = useRef({ html, script, dark, autoRun, stylesheet: '', inspecting, picked: null as Trail | null, scroll: null as { x: number; y: number } | null });
+  // the device the canvas emulates (canvas-runtime.js): a phone or a tablet is touch, and turned
+  // when rotated; Desktop has a size but a mouse; Fill is the panel itself
+  const deviceSpec = DEVICES.find((d) => d.id === device)?.size ?? null;
+  const canvasDevice = useMemo<CanvasDevice | null>(
+    () =>
+      deviceSpec
+        ? { touch: device === 'phone' || device === 'tablet', landscape, w: landscape ? deviceSpec.h : deviceSpec.w, h: landscape ? deviceSpec.w : deviceSpec.h }
+        : null,
+    [device, deviceSpec, landscape],
+  );
+  const latest = useRef({ html, script, dark, autoRun, stylesheet: '', inspecting, picked: null as Trail | null, scroll: null as { x: number; y: number } | null, device: canvasDevice });
   // the newest values, for the canvas's message handler (set up once); a ref read only outside render
   // eslint-disable-next-line react-hooks/refs
-  latest.current = { ...latest.current, html, script, dark, autoRun, inspecting, picked: picked?.trail ?? null };
+  latest.current = { ...latest.current, html, script, dark, autoRun, inspecting, picked: picked?.trail ?? null, device: canvasDevice };
 
   // the switch from React to HTML waits for the canvas's answer (renderedMarkup)
   const snapshotWait = useRef<((markup: string | null) => void) | null>(null);
@@ -341,7 +352,7 @@ export function Playground() {
         setCss(result);
         // a canvas still loading gets the HTML when it says it's ready
         if (c.ready) {
-          post({ type: 'html', html: pageParts(html).body, css: latest.current.stylesheet });
+          post({ type: 'html', html: flatHtml(pageParts(html).body), css: latest.current.stylesheet });
           c.html = html;
           // the inspected element, found again in the changed page
           if (latest.current.picked) post({ type: 'inspect-trail', trail: latest.current.picked });
@@ -376,6 +387,7 @@ export function Playground() {
           gen: c.gen + 1,
           inspecting: latest.current.inspecting,
           scroll: latest.current.scroll,
+          device: latest.current.device,
           react,
           // (React only: a plain HTML page has no packages, it has window.Kbach from the CDN script)
           kbach: react && usesKbach(script) ? kbachModuleUrl(parsedConfig.config ?? {}) : undefined,
@@ -394,6 +406,12 @@ export function Playground() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dark]);
 
+  // a device picked or rotated: the running page hears it (no reload); a new canvas gets it built in
+  useEffect(() => {
+    if (canvas.current.ready) post({ type: 'device', device: canvasDevice });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canvasDevice]);
+
   // what the canvas says: ready, new classes, console output, the inspector's pick
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -409,10 +427,11 @@ export function Playground() {
         const now = latest.current;
         // edits made while it loaded (not with Auto-run off: those wait for Run, Reload included)
         if (!c.hasScript && now.autoRun && now.html !== c.html) {
-          post({ type: 'html', html: pageParts(now.html).body, css: now.stylesheet });
+          post({ type: 'html', html: flatHtml(pageParts(now.html).body), css: now.stylesheet });
           c.html = now.html;
         }
         post({ type: 'dark', on: now.dark }); // in case it was switched while loading
+        post({ type: 'device', device: now.device }); // and the device
         post({ type: 'inspect', on: now.inspecting });
         if (now.picked) post({ type: 'inspect-trail', trail: now.picked });
       } else if (d.type === 'classes' && c.hasScript && Array.isArray(d.list)) {
@@ -521,16 +540,18 @@ export function Playground() {
     requestAnimationFrame(() => htmlEditor.current?.select(pickedSource.openFrom, pickedSource.openTo));
   };
   /** The picked element's classes changed in the code: its class attribute in index.html, or its className in App.jsx. One edit. */
+  // (a class list with a variant group is edited as its flat classes, the ones the inspector
+  // shows, and written back flat: hover:(a b) split on spaces would be broken pieces)
   const editPickedClasses = (change: (tokens: string[]) => string[]) => {
     if (reactLiteral) {
       const { from, to } = reactLiteral;
-      setScript((src) => src.slice(0, from) + change(src.slice(from, to).split(/\s+/).filter(Boolean)).join(' ') + src.slice(to));
+      setScript((src) => src.slice(0, from) + change(flatClasses(src.slice(from, to)).split(/\s+/).filter(Boolean)).join(' ') + src.slice(to));
       return;
     }
     const el = pickedSource;
     if (!el) return;
     setHtml((src) => {
-      const tokens = el.classFrom !== null && el.classTo !== null ? src.slice(el.classFrom, el.classTo).split(/\s+/).filter(Boolean) : [];
+      const tokens = el.classFrom !== null && el.classTo !== null ? flatClasses(src.slice(el.classFrom, el.classTo)).split(/\s+/).filter(Boolean) : [];
       const next = change(tokens);
       const remove = tokens.filter((t) => !next.includes(t));
       const add = next.filter((t) => !tokens.includes(t));
@@ -1019,6 +1040,37 @@ export function Playground() {
   // canvas still lays out at e.g. 1280px, so the responsive variants see
   // that width; only the drawing is smaller.
   const scale = dims && panel.w > 0 ? Math.min(1, (panel.w - DEVICE_MARGIN) / dims.w, (panel.h - DEVICE_MARGIN) / dims.h) : 1;
+  // Rotate turns the device, as a phone turns in the hand (2026-12-01). The new shape is there at
+  // once (the page lays out at the new size straight away), drawn turned back a quarter at the
+  // size the old one had, then it turns upright. Before, the box stretched from one shape to the
+  // other while the page inside had already jumped to the new size, so it was cut off on the way.
+  const deviceBox = useRef<HTMLDivElement>(null);
+  const lastTurn = useRef({ landscape, scale });
+  useLayoutEffect(() => {
+    const was = lastTurn.current;
+    lastTurn.current = { landscape, scale };
+    const box = deviceBox.current;
+    const iframe = frame.current;
+    if (!box || !dims || was.landscape === landscape || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // no stretching: the size and the drawing's scale change at once, under the turn
+    box.style.transition = 'none';
+    if (iframe) iframe.style.transition = 'none';
+    box.style.transform = 'rotate(' + (landscape ? 90 : -90) + 'deg) scale(' + was.scale / scale + ')';
+    void box.offsetWidth; // the turned-back state, drawn before the turn starts
+    box.style.transition = 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1)';
+    box.style.transform = '';
+    const done = () => {
+      box.style.transition = '';
+      if (iframe) iframe.style.transition = '';
+    };
+    const t = setTimeout(done, 650);
+    // (turned again, or another size, before it ended: the turn's styles go now, not never)
+    return () => {
+      clearTimeout(t);
+      done();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [landscape, scale]);
   const sizeLabel = dims ? dims.w + '×' + dims.h : panel.w + '×' + panel.h;
   const ruleCount = css?.ruleCount ?? 0;
   // the file a project gets from the build plugin (read-only: it changes as you edit)
@@ -1048,8 +1100,11 @@ export function Playground() {
   const clampedSplit = horizontal && rootWidth > 0 ? Math.min(splitRange(rootWidth)[1], Math.max(splitRange(rootWidth)[0], split)) : split;
   const fixes = (css?.unknown ?? []).map((cls) => [cls, suggestFor(cls)] as const).filter((f): f is readonly [string, string] => !!f[1]);
   const fixAll = () => {
-    setHtml((c) => fixes.reduce((code, [from, to]) => replaceClass(code, from, to), c));
-    setScript((c) => fixes.reduce((code, [from, to]) => replaceClass(code, from, to), c));
+    // a class written whole, and one inside a variant group (hover:(bg-blue-500 …): the flat class
+    // is hover:bg-blue-500, and the fix goes where bg-blue-500 is written)
+    const fixMap = new Map(fixes);
+    setHtml((c) => fixInGroups(fixes.reduce((code, [from, to]) => replaceClass(code, from, to), c), fixMap));
+    setScript((c) => fixInGroups(fixes.reduce((code, [from, to]) => replaceClass(code, from, to), c), fixMap));
     setNotice({ text: 'Replaced ' + (fixes.length === 1 ? '1 Tailwind CSS class' : fixes.length + ' Tailwind CSS classes') + ' with Kbach ones', kind: 'ok' });
   };
 
@@ -1404,7 +1459,7 @@ export function Playground() {
                     type="button"
                     aria-pressed={device === d.id}
                     aria-label={d.label}
-                    title={d.size ? d.label + ', ' + d.size.w + '×' + d.size.h : 'Fill the panel'}
+                    title={d.size ? d.label + ', ' + d.size.w + '×' + d.size.h + (d.id === 'phone' || d.id === 'tablet' ? ', touch: no hover, drag to scroll' : '') : 'Fill the panel'}
                     onClick={() => setDevice(d.id)}
                     className={clsx(
                       'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md px-1.5 text-[12px] transition-colors @min-[52rem]:px-2',
@@ -1480,6 +1535,7 @@ export function Playground() {
               >
                 {/* One wrapper in both modes, so switching never remounts the iframe. */}
                 <div
+                  ref={deviceBox}
                   style={dims ? { width: dims.w * scale, height: dims.h * scale } : { width: '100%', height: '100%' }}
                   className={clsx(
                     'relative shrink-0 overflow-hidden transition-[width,height,border-radius] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
@@ -1508,6 +1564,7 @@ export function Playground() {
               )}
               <span className="pointer-events-none absolute right-3 bottom-2 rounded-md bg-scrim/60 px-2 py-0.5 font-mono text-[11px] text-white/80">
                 {sizeLabel}
+                {canvasDevice?.touch ? ' · touch' : ''}
                 {scale < 1 ? ' · ' + Math.round(scale * 100) + '%' : ''}
               </span>
             </div>

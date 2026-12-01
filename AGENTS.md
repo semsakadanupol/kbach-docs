@@ -223,12 +223,41 @@ npm run lint       # ESLint
 - **Sections** (2026-11-17): Getting started (introduction, installation,
   quick-start, editor-setup), Core concepts (how-it-works, utility-classes,
   variants, colors, dark-mode, dynamic-classes), Platforms (web,
-  react-native, plain-html), Utilities (15 pages), Customization, API
-  reference, Help (common-mistakes, ai-assistants, coming-from-tailwind,
+  react-native, plain-html), Utilities (21 pages: 15 utility pages, then
+  the 6 variant pages states, position, pseudo-elements, group-peer-has,
+  media-queries, attribute-variants), Customization
+  (configuration, theme-colors, spacing-scale, screens, fonts, container,
+  animations, compose: since 2026-11-29 every key of kbach.config.js has a
+  page, and configuration's "Every setting" table lists each with its page;
+  `darkMode` is explained on dark-mode. The spacing page is `spacing-scale`
+  because `spacing` is the padding/margin utilities page), API reference, Help (common-mistakes, ai-assistants, coming-from-tailwind,
   troubleshooting, faq). `content/playground.md` is the playground page,
   outside the sidebar.
+- **Written for beginners** (2026-11-30, every Utilities page; Customization
+  and the variant pages since 2026-11-29; 2026-12-01 the rest: Installation's
+  "Before you start" picks a tab, needs Node.js and creates a project; React
+  Native's "Three things to know first"; Troubleshooting's "another class
+  wins", plain headings and groups entries): assume the reader has never
+  used Tailwind or Kbach. A page opens with what the thing is and why
+  you'd want it, then one small example with a "Read it as:" line in plain
+  words. Most have an "I want to…" table (`{#i-want-to}`) mapping a task to
+  classes. Each section says what the property does and when to reach
+  for it before its `::classes` table, a preview is followed by a line
+  saying what to look at, and the page ends with "Putting it together"
+  (`{#putting-it-together}`): a real component, its markup, and a bullet
+  per idea. Platform limits are stated where they bite (checked with
+  `resolve_style_json`, not assumed), and so is what the reset does (no
+  body font, headings at text size, links without color or underline,
+  lists without markers, buttons with a pointer cursor). The API reference
+  pages open by saying you don't need them to get started. Keep every
+  section heading's text (and so its anchor) when rewriting, since other
+  pages link to them.
 - **Moved pages:** `/cdn` → `/plain-html`, `/tailwind-differences` →
-  `/coming-from-tailwind` (`REDIRECTS` in `src/lib/docs.ts`). A static
+  `/coming-from-tailwind`, `/spacing-screens-fonts` → `/spacing-scale`
+  (`REDIRECTS` in `src/lib/docs.ts`). A page split into several keeps its
+  old `#section` links too: `SECTION_REDIRECTS` sends
+  `/spacing-screens-fonts#fonts` to `/fonts` (and `#screens`, `#container`,
+  `#spacing` to theirs), in `DocPageView.tsx`'s redirect effect. A static
   export has no server redirects, so the old address is a real page that
   shows the new one, marked `noindex`, and the browser then replaces the
   address.
@@ -332,6 +361,47 @@ npm run lint       # ESLint
   `className="…"` in App.jsx with exactly the element's classes
   (`classLiteralFor` in react.ts; none or several, as with `cn()`, is
   read-only with the reason). `tests/e2e/playground-design.mjs`.
+- **Variant groups in the playground (2026-12-01).** Before, a group got no
+  CSS in the preview and the checks flagged its pieces (`hover:(bg-blue-7`,
+  `underline)`), with a Fix all that would break the code. Now a group is
+  its flat classes everywhere the playground reads classes:
+  `src/playground/groups.ts` (`flatClasses`, `flatHtml`, `fixInGroups`,
+  `writtenFix`, on `classesWithOffsets` from `@kbach/react/tools`) flattens
+  index.html for the canvas and the morph, `classesInHtml` and
+  `scriptCandidates`. Inside the canvas, `canvas-groups.js` (a plain-JS port,
+  inlined before the runtime) is run by the runtime's MutationObserver
+  callback before the browser paints, for what React or a script writes.
+  The editor's `classRanges` gives each class's flat name at the text
+  written for it, so the check, the swatch, hover and completion work
+  inside a group, and a fix (the lint's, Fix all's) is written without the
+  group's variants. The Inspector edits a grouped list as its flat classes
+  and writes them back flat. Compose names need nothing of their own:
+  `resolveKbachConfig` keeps `compose`, and React mode's CSS is the
+  playground's engine. An HTML page's CSS is the CDN script's (`latest`),
+  which has compose from 1.1.1. `tests/groups.mjs` holds both expanders to
+  the engine's `expand_groups`, and `tests/e2e/playground-groups.mjs` checks
+  the canvas, the checks and Fix all, and React mode with compose.
+- **The device view (2026-12-01, the user: "change all mobile view with
+  touch and the screen rotate correctly").** Phone and Tablet are touch
+  screens (`canvasDevice.touch` in Playground.tsx); Desktop has a size and a
+  mouse; Fill is the panel. The canvas gets the device on its runtime tag
+  (`data-device="touch,landscape,w,h"`, before the reader's script) and a
+  `device` message on a change, so picking or rotating never reloads.
+  canvas-runtime.js then: rewrites each `@media` with hover or pointer
+  features (and `matchMedia`) as a touch screen answers, each feature
+  becoming an always-true or always-false condition so the rest of the query
+  still counts (the same pass as the moon button's `prefers-color-scheme`,
+  `schemeRules`/`emulateQuery`, the CDN script's insertRule rules included);
+  shows a round cursor and no scrollbars; pans on drag (the box under the
+  pointer that scrolls that way, else the page; a flick; scroll snapping off
+  while dragging; the click after a pan swallowed; fields keep the mouse);
+  and answers `screen.width`/`height`, one `screen.orientation` object (its
+  `change`, and `orientationchange`, fire on a turn), `window.orientation`,
+  `navigator.maxTouchPoints` and `ontouchstart`. Rotate turns the device:
+  the new size at once, drawn turned back 90° at the old size, then upright
+  (`useLayoutEffect` on `landscape`; reduced motion skips it). Before, the box
+  stretched while the page inside had already jumped. The size label says
+  "touch". `tests/e2e/playground-device.mjs`.
 - **React mode (2026-11-26).** The top bar's HTML / React switch (the
   project's `mode`, saved, and in share links as `&mode=react`; on an
   example it opens that example's other version): the reader
@@ -694,6 +764,16 @@ Bing Webmaster Tools verification is a file in `public/` (Google's
 `google<id>.html`, Bing's `BingSiteAuth.xml`), served at the site's root;
 then submit `https://kbach.vercel.app/sitemap.xml` in each.
 
+The icon: pages link `/kbach-icon-light-64.png` (and a script in
+`RootDocument.tsx` swaps in the dark tile when the browser is dark).
+`public/favicon.ico` (16, 32, 48 and 64px, made from the light 64px
+icon with Pillow, 2026-11-30) is there for whatever asks `/favicon.ico`
+directly. Until then that address was a 404, while Google showed results with
+vercel.app's name and Vercel's triangle. Google takes a site's icon and name
+from its home page, on its own schedule: after a deploy, "Request indexing"
+for `/` in Search Console. `page-meta.mjs` checks the file is a real ICO
+with the 16, 32 and 48px sizes.
+
 `llms.txt` and `llms-full.txt` are for AI assistants (llmstxt.org). The
 rules in `llms.txt` are the first ` ```text ` block of
 `content/ai-assistants.md`. Their one source is `AI_RULES` in the Kbach
@@ -766,3 +846,19 @@ understand." (It said "in both languages" until Khmer was removed on
 A new export, option, variant or changed default belongs on the matching
 page, in the same change. The API suite catches missing
 exports; nothing catches a changed behavior, so check the page by hand.
+
+**Beta features (2026-11-29).** Variant groups and `compose` shipped on the
+`beta` npm tag first (`@kbach/react` 1.1.1-beta.4, `@kbach/core-engine`
+1.1.1-beta.1, `@kbach/react-native` 1.1.1-beta.3, `@kbach/browser`
+1.1.1-beta.2), while `latest` stayed on 1.1.0 / 1.0.0. The user had tested
+them live before asking for the docs, so `package.json` here was moved to
+the betas, and every page that names them says so: a `> [!NOTE] New in
+1.1.1, in beta` callout with the install commands on the two main sections
+(`variants#variant-groups`, the `compose` page), and "(1.1.1 beta)" on
+the shorter mentions (installation `#next-groups`, react-api `#withkbach`
+and `classesWithOffsets`, plain-html, react-native, web, dark-mode's
+`#server-rendering` is not beta-only). When `latest` moves to 1.1.1, drop
+those notes and the `@beta` in the CDN addresses. The playground doesn't
+run groups yet: in React mode the canvas reads classes off the rendered
+page and splits them on spaces (`classesInHtml`, `canvas.ts`), and HTML mode
+loads the unversioned CDN script (`CDN_SRC`), which is `latest`.

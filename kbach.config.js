@@ -47,7 +47,7 @@ module.exports = {
       'snippet-ink': { light: '#26303a', dark: '#e3ded1' },
       'snippet-muted': { light: '#76828a', dark: '#7f9198' },
     },
-    // The live example under "Custom animations" (content/transitions-animation.md),
+    // The live examples on "Custom animations" (content/animations.md),
     // the same config that page shows.
     keyframes: {
       wiggle: {

@@ -56,7 +56,9 @@ const slugs = await (async () => {
   await page.goto(base + '/introduction', { waitUntil: 'networkidle' });
   return page.$$eval('aside nav[aria-label="Documentation"] a[href]', (as) => as.map((a) => a.getAttribute('href')));
 })();
-check(slugs.length === 41, 'sidebar lists ' + slugs.length + ' pages');
+// 52 since 2026-11-29: Customization gained animations and compose, spacing-screens-fonts became 4 pages,
+// and Utilities gained the 6 variant pages
+check(slugs.length === 52, 'sidebar lists ' + slugs.length + ' pages');
 
 // visit every page: title, h1, no missing CSS
 const missingAll = new Map();
@@ -130,7 +132,11 @@ const nums = await page.$$eval('[role="tabpanel"] > ol > li > a[aria-label^="Ste
 check(nums.join('') === '12345', 'React Native steps are numbered 1-5 (' + nums.join(',') + ')');
 // the tab bar stays visible while reading the steps
 await page.evaluate(() => document.getElementById('rn-use').scrollIntoView());
-await page.waitForTimeout(300);
+// wait until the scroll reveal's rise is over (components/scrollReveal.ts: blocks reaching the
+// screen rise into place, 0.8s), not a fixed time: with Installation's "Before you start"
+// (2026-12-01) the tab group was mid-rise after 300ms, and the bar read 70 or 78 instead of 64
+await page.waitForTimeout(100);
+await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 });
 const bar = await page.$eval('[role="tablist"][aria-label="Choose your setup"]', (el) => Math.round(el.getBoundingClientRect().top));
 const step = await page.$eval('#rn-use', (el) => Math.round(el.getBoundingClientRect().top));
 check(bar === 64 && step >= 120, 'tab bar sticks under the header and the step shows below it (bar ' + bar + ', step ' + step + ')');
@@ -246,16 +252,16 @@ await ex.locator('[role="tab"]:has-text("Preview")').click();
 
 // utility reference: tables are made by the engine, with Kbach's default theme
 await page.goto(base + '/spacing', { waitUntil: 'networkidle' });
-await page.waitForFunction(() => [...document.querySelectorAll('main td')].some((t) => t.textContent === 'p-4'), null, { timeout: 15000 });
-const p4 = await page.evaluate(() => [...document.querySelectorAll('main td')].find((t) => t.textContent === 'p-4').nextElementSibling.textContent);
+await page.waitForFunction(() => [...document.querySelectorAll('main [data-class-table] td')].some((t) => t.textContent === 'p-4'), null, { timeout: 15000 });
+const p4 = await page.evaluate(() => [...document.querySelectorAll('main [data-class-table] td')].find((t) => t.textContent === 'p-4').nextElementSibling.textContent);
 check(p4 === 'padding: 16px;', 'the reference table gives p-4 its real CSS (' + p4 + ')');
 await page.goto(base + '/effects', { waitUntil: 'networkidle' });
-await page.waitForFunction(() => [...document.querySelectorAll('main td')].some((t) => t.textContent === 'shadow-lg'), null, { timeout: 15000 });
-const lg = await page.evaluate(() => [...document.querySelectorAll('main td')].find((t) => t.textContent === 'shadow-lg').nextElementSibling.textContent);
+await page.waitForFunction(() => [...document.querySelectorAll('main [data-class-table] td')].some((t) => t.textContent === 'shadow-lg'), null, { timeout: 15000 });
+const lg = await page.evaluate(() => [...document.querySelectorAll('main [data-class-table] td')].find((t) => t.textContent === 'shadow-lg').nextElementSibling.textContent);
 check(lg === 'box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);', 'composed utilities show their effective CSS (' + lg + ')');
 await page.goto(base + '/typography', { waitUntil: 'networkidle' });
-await page.waitForFunction(() => [...document.querySelectorAll('main td')].some((t) => t.textContent === 'font-sans'), null, { timeout: 15000 });
-const sans = await page.evaluate(() => [...document.querySelectorAll('main td')].find((t) => t.textContent === 'font-sans').nextElementSibling.textContent);
+await page.waitForFunction(() => [...document.querySelectorAll('main [data-class-table] td')].some((t) => t.textContent === 'font-sans'), null, { timeout: 15000 });
+const sans = await page.evaluate(() => [...document.querySelectorAll('main [data-class-table] td')].find((t) => t.textContent === 'font-sans').nextElementSibling.textContent);
 check(sans.startsWith('font-family: ui-sans-serif'), 'tables use the default theme, not this site\'s fonts (' + sans.slice(0, 40) + '…)');
 
 // playground: HTML + a script on a sandboxed canvas (an opaque origin: the page reaches it only through Playwright's frame API)
@@ -298,7 +304,7 @@ check(boxes.beside && boxes.bottom <= 900 && boxes.scrollH <= 900, 'full screen:
 
 // responsive: the navbar's links show from md up, and its menu button works below
 await openExample(page, base, 'navbar');
-await page.click('button[title="Phone, 390×844"]');
+await page.click('button[title^="Phone, 390×844"]');
 await page.waitForTimeout(1200);
 const links390 = await canvasEval(() => getComputedStyle(document.querySelector('.md\\:flex')).display);
 await canvasFrame().click('#menu');
@@ -310,7 +316,7 @@ await page.waitForTimeout(700);
 const links1280 = await canvasEval(() => getComputedStyle(document.querySelector('.md\\:flex')).display);
 check(links1280 === 'flex', 'at 1280px the links show (md: from the canvas width)');
 // phone: real size, scaled into the panel, and rotation
-await page.click('button[title="Phone, 390×844"]');
+await page.click('button[title^="Phone, 390×844"]');
 await page.waitForTimeout(600);
 const phone = await page.evaluate(() => { const f = document.querySelector('iframe[title="Playground canvas"]'); return { w: f.offsetWidth, h: f.offsetHeight }; });
 check(phone.w === 390 && phone.h === 844, 'phone view is 390×844 (' + JSON.stringify(phone) + ')');
@@ -483,7 +489,16 @@ check(Math.round(top) === 72, 'deep link puts the h2 divider just under the 64px
 for (const id of ['the-kbach-object', 'add-a-toggle', 'a-default-mode', 'react-native']) {
   if (!(await page.$('#' + id))) continue;
   await page.click('nav[aria-label="On this page"] a[href="#' + id + '"]');
-  await page.waitForTimeout(700);
+  // until the smooth scroll has stopped (no move for 200ms, at most 4s), not a fixed wait: a
+  // longer page takes longer (dark-mode's server-rendering section, 2026-11-29, made the jump to
+  // #a-default-mode ~2600px, still moving at 700ms, settled at the right place by 1s)
+  await page.waitForTimeout(300);
+  for (let last = -1, still = 0, waited = 0; still < 200 && waited < 4000; waited += 50) {
+    const y = await page.evaluate(() => scrollY);
+    still = y === last ? still + 50 : 0;
+    last = y;
+    await page.waitForTimeout(50);
+  }
   const r = await page.$eval('#' + id, (el) => ({ top: Math.round(el.getBoundingClientRect().top), text: Math.round(el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).paddingTop)) }));
   const active = await page.$eval('nav[aria-label="On this page"] a.text-accent', (a) => a.getAttribute('href'));
   const atBottom = await page.evaluate(() => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4);

@@ -1,9 +1,11 @@
 import runtime from './canvas-runtime.js?raw';
 import storage from './canvas-storage.js?raw';
+import groups from './canvas-groups.js?raw';
 import { SCRIPT_MARK } from './cdn';
 import { sansStack } from './engine';
 import { darkHtmlTag, pageParts, parseInert } from './document';
 import { importMap } from './react';
+import { flatClasses, flatHtml, hasGroup } from './groups';
 
 // The canvas document. It's sandboxed with allow-scripts but WITHOUT
 // allow-same-origin: the reader's script runs in an opaque origin and can't
@@ -51,9 +53,12 @@ export function canvasDocument(opts: {
   react?: boolean;
   /** the code imports @kbach/react: its module (kbachModule.ts), in the import map too */
   kbach?: string;
+  /** a phone or tablet in the device view (touch), or Desktop; none for Fill (canvas-runtime.js) */
+  device?: CanvasDevice | null;
 }): string {
   // index.html's own head (its <style>s, <title>) after Kbach's stylesheet; its body as the body
-  const page = pageParts(opts.html);
+  // a variant group in index.html is written as its flat classes, as a real page's script does
+  const page = pageParts(flatHtml(opts.html));
   const head =
     '<!doctype html>' +
     // index.html's own <html> tag (lang, its classes); dark adds the class and data-theme="dark",
@@ -63,6 +68,8 @@ export function canvasDocument(opts: {
     page.headTag +
     // first, before the page's own scripts (an HTML page's CDN script): a localStorage that works
     '<script>' + storage + '</script>' +
+    // the variant-group expander, for the runtime: classes React or a script writes (canvas-groups.js)
+    '<script>' + groups + '</script>' +
     (opts.react || opts.kbach ? importMap(opts.kbach) : '') +
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<link rel="stylesheet" href="' +
@@ -77,21 +84,30 @@ export function canvasDocument(opts: {
   const RT = '\u0000runtime\u0000';
   const doc = head + RT + body + (opts.html.includes(SCRIPT_MARK) ? '' : '\n' + SCRIPT_MARK) + '</body></html>';
   const at = doc.indexOf(SCRIPT_MARK);
-  if (opts.script === null) return doc.replace(SCRIPT_MARK, '').replace(RT, runtimeTag(opts.gen, 0, opts.inspecting, opts.scroll));
+  if (opts.script === null) return doc.replace(SCRIPT_MARK, '').replace(RT, runtimeTag(opts.gen, 0, opts.inspecting, opts.scroll, opts.device));
   // The script's first line is the document's line OFFSET + 1, so the runtime
   // can turn an error's line in the document into a line in the Script tab.
   // The offset's digits never add a line, so measure with a placeholder.
-  const before = doc.slice(0, at).replace(RT, runtimeTag(opts.gen, 0, opts.inspecting, opts.scroll)) + '<script type="module">\n';
+  const before = doc.slice(0, at).replace(RT, runtimeTag(opts.gen, 0, opts.inspecting, opts.scroll, opts.device)) + '<script type="module">\n';
   const offset = before.split('\n').length - 1;
   return doc
-    .replace(RT, runtimeTag(opts.gen, offset, opts.inspecting, opts.scroll))
+    .replace(RT, runtimeTag(opts.gen, offset, opts.inspecting, opts.scroll, opts.device))
     .replace(SCRIPT_MARK, () => '<script type="module">\n' + opts.script!.replace(/<\/script/gi, '<\\/script') + '\n</script>');
 }
 
-function runtimeTag(gen: number, offset: number, inspecting = false, scroll?: { x: number; y: number } | null): string {
+/** The device the canvas emulates: its size, whether it's touch, and which way it's turned. */
+export interface CanvasDevice {
+  touch: boolean;
+  landscape: boolean;
+  w: number;
+  h: number;
+}
+
+function runtimeTag(gen: number, offset: number, inspecting = false, scroll?: { x: number; y: number } | null, device?: CanvasDevice | null): string {
   return (
     '<script data-gen="' + gen + '" data-offset="' + offset + '"' +
     (inspecting ? ' data-inspect' : '') +
+    (device ? ' data-device="' + [device.touch ? 1 : 0, device.landscape ? 1 : 0, device.w, device.h].join(',') + '"' : '') +
     (scroll && (scroll.x || scroll.y) ? ' data-scroll="' + Math.round(scroll.x) + ',' + Math.round(scroll.y) + '"' : '') +
     '>' + runtime + '</script>'
   );
@@ -189,7 +205,7 @@ export function classesInHtml(html: string): string[] {
   const doc = parseInert(html);
   const out = new Set<string>();
   doc.querySelectorAll('[class]').forEach((el) => {
-    for (const c of (el.getAttribute('class') ?? '').split(/\s+/)) if (c) out.add(c);
+    for (const c of flatClasses(el.getAttribute('class') ?? '').split(/\s+/)) if (c) out.add(c);
   });
   return [...out];
 }
@@ -204,6 +220,8 @@ export function classesInHtml(html: string): string[] {
 export function scriptCandidates(script: string): string[] {
   const out = new Set<string>();
   for (const m of script.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) {
+    // a string with a variant group: its flat classes too (hover:(a b) is hover:a and hover:b)
+    if (hasGroup(m[2])) for (const c of flatClasses(m[2]).split(/\s+/)) if (c.length > 1 && c.length < 80) out.add(c);
     for (const word of m[2].split(/[\s"'`]+/)) {
       if (word.length > 1 && word.length < 80 && /^[!-~]+$/.test(word) && !/[${}<>;]/.test(word) && /[a-z]/.test(word)) out.add(word);
     }

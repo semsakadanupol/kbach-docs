@@ -57,18 +57,38 @@ On a plain HTML page, the same setting goes in `window.kbachConfig`, before the 
 
 ## A class glued together from pieces {#a-class-glued-together}
 
-With React on the web, the build reads your files and only finds classes written out in full. A name built while the app runs gets no CSS.
+On the web, Kbach finds your classes by **reading your code before it runs**, the way a spell-checker reads text. It can only see a class name that's written out whole. This one is built from pieces while the app runs, so Kbach never sees `bg-red-6`, and the color never shows:
 
 ```tsx
-// ✗ the build never sees "bg-red-6"
+// ✗ Kbach sees "bg-" and "-6", which aren't classes
 <div className={'bg-' + color + '-6'} />
+```
 
-// ✓ every class written out
-const BG = { red: clsx('bg-red-6'), blue: clsx('bg-blue-6') };
+The fix is always the same: **write the whole name of every class you might use**. Pick the way that fits.
+
+**A few choices: write them right in `className`.**
+
+```tsx
+// ✓ both names are whole
+<div className={color === 'red' ? 'bg-red-6' : 'bg-blue-6'} />
+```
+
+**Many choices: a lookup table, with the names in backticks.**
+
+```tsx
+// ✓ every name whole, in backticks
+const BG = {
+  red: `bg-red-6`,
+  blue: `bg-blue-6`,
+  green: `bg-green-6`,
+};
+
 <div className={BG[color]} />
 ```
 
-See [Dynamic classes](/dynamic-classes). (React Native and plain HTML pages work out classes while they run, so this mistake only happens on the web.)
+Why backticks (`` ` ``)? Kbach reads every backtick string in your files, but an ordinary quoted string (`'bg-red-6'`) only inside `className` or [`clsx()`](/dynamic-classes#clsx). With quotes, the table looks right but the colors never show.
+
+This only happens on the web, with React and Vite or Next.js. React Native and plain HTML pages work out classes while the app runs, so pieces work there. [Dynamic classes](/dynamic-classes) has more ways, including classes that come from a database.
 
 ## Web-only classes in a React Native app {#web-only-classes-in-react-native}
 
@@ -80,7 +100,7 @@ Without `'@kbach/react-native/babel-plugin'` in `babel.config.js`, `className` d
 
 ## Settings in the wrong place {#settings-in-the-wrong-place}
 
-Kbach doesn't read `tailwind.config.js`, an `@theme` block, `@tailwind` or `@import "tailwindcss"` in your CSS, and it has no `@apply`. Your colors, spacing and fonts go in [kbach.config.js](/configuration).
+Kbach doesn't read `tailwind.config.js`, an `@theme` block, `@tailwind` or `@import "tailwindcss"` in your CSS, and it has no `@apply`. Your colors, spacing and fonts go in [kbach.config.js](/configuration), and so do named sets of classes: [`compose`](/compose), Kbach's answer to `@apply`.
 
 ## Check your page {#check-your-page}
 

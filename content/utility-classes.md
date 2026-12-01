@@ -8,13 +8,13 @@ description: How Kbach class names are built, so you can read any of them, guess
 Each Kbach class does one small thing. `p-6` adds padding, `rounded-xl` rounds the corners, `shadow-lg` adds a shadow. These are called **utility classes**. You style an element by putting the ones you need on it:
 
 ```preview
-<div class="flex items-center gap-4 rounded-2xl bg-white p-5 shadow-lg ring-1 ring-black/5 max-w-md dark:bg-gray-10 dark:ring-white/10">
+<div class="flex items-center gap-4 rounded-2xl bg-white p-5 shadow-lg ring-1 ring-black/5 max-w-md dark:(bg-gray-10 ring-white/10)">
   <div class="grid size-12 shrink-0 place-items-center rounded-xl bg-linear-to-br from-amber-4 to-orange-6 text-xl font-bold text-white">K</div>
   <div class="min-w-0">
     <p class="font-semibold text-gray-12 dark:text-white">New message</p>
     <p class="truncate text-sm text-gray-7 dark:text-gray-4">Your build finished in 1.2 seconds, with no warnings.</p>
   </div>
-  <span class="ml-auto rounded-full bg-emerald-2 px-2.5 py-1 text-xs font-medium text-emerald-9 dark:bg-emerald-10 dark:text-emerald-2">Done</span>
+  <span class="ml-auto rounded-full bg-emerald-2 px-2.5 py-1 text-xs font-medium text-emerald-9 dark:(bg-emerald-10 text-emerald-2)">Done</span>
 </div>
 ```
 
@@ -114,7 +114,7 @@ Some classes look like they'd replace each other, but add up instead. You don't 
 
 ```preview
 <div class="flex flex-wrap items-center gap-6">
-  <div class="size-20 rounded-2xl bg-white shadow-lg ring-2 ring-sky-5 ring-offset-4 dark:bg-gray-10 dark:ring-offset-gray-12"></div>
+  <div class="size-20 rounded-2xl bg-white shadow-lg ring-2 ring-sky-5 ring-offset-4 dark:(bg-gray-10 ring-offset-gray-12)"></div>
   <div class="size-20 rounded-2xl bg-sky-5 rotate-6 scale-110 skew-x-3"></div>
   <div class="size-20 rounded-2xl bg-linear-to-br from-sky-4 to-indigo-7 blur-[1px] brightness-110 saturate-150"></div>
 </div>

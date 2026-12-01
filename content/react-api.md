@@ -3,6 +3,15 @@ title: React API
 description: Everything @kbach/react exports, grouped by what you use it for.
 ---
 
+This page lists everything you can import from `@kbach/react`. **You don't need any of it to get started.** With the Vite or Next.js plugin set up, you write classes in `className` and that's all: no imports.
+
+Come here when you want to do something more:
+
+- a light/dark switch button: [`useTheme`](#usetheme);
+- a color as a JavaScript value, for a chart or a canvas: [`useColors`](#usecolors);
+- classes joined together with conditions: [`clsx`](#clsx);
+- a class built from data while the app runs: [`kb`](#kb).
+
 ## At a glance
 
 | Export | Kind | For |
@@ -17,9 +26,10 @@ description: Everything @kbach/react exports, grouped by what you use it for.
 | `setTheme`, `getTheme`, `defaultTheme` | functions, value | The active theme object |
 | `disableRuntimeCSS`, `isRuntimeCSSDisabled` | functions | Turning off runtime CSS injection |
 | `KbachReset` | component | The base reset, for server rendering |
+| `KbachThemeScript`, `themeScript` | component, function | Dark mode with no flash on load, for server rendering |
 | `getGlobalDarkMode`, `getGlobalThemeMode`, `setGlobalThemeMode`, `toggleGlobalDarkMode`, `subscribeGlobalDarkMode` | functions | Dark mode outside React |
 
-Subpath exports: `@kbach/react/vite`, `@kbach/react/postcss`, `@kbach/react/jsx-runtime`, `@kbach/react/jsx-dev-runtime` and, for tools, [`@kbach/react/tools`](#tools).
+Subpath exports: `@kbach/react/vite`, `@kbach/react/postcss`, `@kbach/react/jsx-runtime`, `@kbach/react/jsx-dev-runtime`, [`@kbach/react/next`](#withkbach) and `@kbach/react/loader` (for variant groups on Next.js) and, for tools, [`@kbach/react/tools`](#tools).
 
 ## useTheme
 
@@ -131,6 +141,19 @@ Stops `kb()` from injecting rules. Use it with the `jsx-runtime` path when a sta
 
 Renders the base reset as a `<style>` tag. Only for setups without the build plugin that render on the server: without it, the first paint shows browser defaults until `kb()` runs. With the static `kbach.css` you don't need it.
 
+## KbachThemeScript
+
+```tsx
+<html lang="en" suppressHydrationWarning>
+  <head>
+    <KbachThemeScript defaultMode="system" />
+  </head>
+```
+
+Renders a small inline `<script>` that applies the saved light/dark choice to `<html>` before the first paint, so a dark-mode visitor never sees the light page first. Only for server rendering (Next.js, React Router): the Vite plugin adds the same script to `index.html` by itself. `defaultMode` (`'light' | 'dark' | 'system'`, default `'system'`) should match your `ThemeProvider`'s.
+
+`themeScript(options?: { defaultMode?, darkMode? }): string` returns the script's source, for a template or framework that wants the text rather than a component. Without `darkMode` it sets both the `dark` class and `data-theme`, which suits either strategy.
+
 ## Dark mode outside React
 
 ```ts
@@ -140,6 +163,17 @@ setGlobalThemeMode(mode): void;
 toggleGlobalDarkMode(): void;
 subscribeGlobalDarkMode(listener: () => void): () => void; // returns unsubscribe
 ```
+
+## withKbach {#withkbach}
+
+```ts
+import { withKbach } from '@kbach/react/next';
+export default withKbach(nextConfig);
+```
+
+From `@kbach/react/next` (1.1.1 beta). Adds `@kbach/react/loader` to your Next.js config, for Turbopack and for webpack, so [variant groups](/variants#variant-groups) in your own files become the classes they stand for as the app builds. Your own Turbopack rules and webpack function are kept, and a typed `NextConfig` works. The CSS still comes from the PostCSS plugin. See [Installation](/installation#next-groups).
+
+`@kbach/react/loader` is the loader itself: it rewrites the groups in a file's strings. `withKbach` is the usual way to add it.
 
 ## For tools: @kbach/react/tools {#tools}
 
@@ -153,10 +187,14 @@ withColorVariables(theme): ThemeConfig;    // colors as CSS variables, as the bu
 KBACH_START, KBACH_END                     // the markers around the generated block in a stylesheet
 MODIFIERS, BASE_UTILITIES: string[]        // class names for completion
 COLOR_PREFIXES: string[]                   // the utilities whose value is a color
+classesWithOffsets(text, base?): ClassAt[] // each class in a class string, variant groups applied,
+                                           // with where its own text is (1.1.1 beta)
 ```
+
+`classesWithOffsets('p-4 hover:(bg-blue-7)')` gives `p-4` and `hover:bg-blue-7`, the second at the position of `bg-blue-7`, so an editor can underline or explain a class where it's written.
 
 This site's playground uses it for its kbach.css tab and its completions.
 
 ## Types
 
-`KbachConfig`, `KeyframesSteps`, `ThemeConfig`, `ColorEntry`, `ContainerConfig`, `DarkModeStrategy`, `ThemeState`, `ThemeProviderProps`, `ThemeMode`, `ColorsAPI`, `ColorScale`, `ClassValue`, `ClassDictionary` and `ClassArray`.
+`KbachConfig`, `KeyframesSteps`, `ThemeConfig`, `ColorEntry`, `ContainerConfig`, `DarkModeStrategy`, `ThemeState`, `ThemeProviderProps`, `ThemeMode`, `ThemeScriptOptions`, `ColorsAPI`, `ColorScale`, `ClassValue`, `ClassDictionary` and `ClassArray`.

@@ -24,13 +24,14 @@ import { indentWithTab } from '@codemirror/commands';
 import { gotoLine } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
 import { abbreviationTracker, expandAbbreviation, wrapWithAbbreviation, EmmetKnownSyntax } from '@emmetio/codemirror6-plugin';
-import { BASE_UTILITIES, COLOR_PREFIXES } from '@kbach/react/tools';
+import { BASE_UTILITIES, COLOR_PREFIXES, classesWithOffsets } from '@kbach/react/tools';
 import { colorForClass, cssForClass, engineLoaded, isKnownClass, playgroundThemeVersion, suggestFor, themeColorNames } from '../playground/engine';
 import { tsCompletions, tsExtensions, tsPath as tsPathFacet } from '../playground/ts/codemirror';
 import { dropFile } from '../playground/ts/client';
 import { formatCode } from '../playground/format';
 import { documentParts, editableParts, skeletonKey } from '../playground/document';
 import { classListOpen, classListStrings, cnStrings, isValueString } from '../playground/classStrings';
+import { writtenFix } from '../playground/groups';
 
 // A real code editor (CodeMirror 6) for the playground, with Kbach built in:
 // completion, hover and checks on class names, all from the real engine.
@@ -91,14 +92,20 @@ function tokenAt(state: EditorState, pos: number): { from: number; to: number; t
   return { from: line.from + a, to: line.from + b, text: text.slice(a, b) };
 }
 
-/** Every class name in the document, with where it is (for the checks). */
-function classRanges(doc: string, mode: EditorMode): { from: number; cls: string }[] {
+/**
+ * Every class name in the document, with where it's written (for the checks, the swatches and
+ * hover). A class inside a variant group is the class it becomes (`cls`: `hover:bg-blue-7`),
+ * at the text written for it (`from`..`to`, `text`: `bg-blue-7` in `hover:(bg-blue-7 …)`).
+ */
+type ClassRange = { from: number; to: number; cls: string; text: string };
+function classRanges(doc: string, mode: EditorMode): ClassRange[] {
   if (generated(mode)) return [];
-  const found: { from: number; cls: string }[] = [];
+  const found: ClassRange[] = [];
   const addValue = (value: string, at: number) => {
-    for (const tm of value.matchAll(/[^\s]+/g)) {
-      if (/[${}]/.test(tm[0])) continue; // built from a template: not a whole class
-      found.push({ from: at + tm.index!, cls: tm[0] });
+    for (const c of classesWithOffsets(value)) {
+      const text = value.slice(c.start, c.end);
+      if (/[${}]/.test(text)) continue; // built from a template: not a whole class
+      found.push({ from: at + c.start, to: at + c.end, cls: c.cls, text });
     }
   };
   if (mode === 'html') {
@@ -159,10 +166,16 @@ function kbachCompletions(ctx: CompletionContext): CompletionResult | null {
   if (!engineLoaded()) return null;
   const at = classContext(ctx.state, ctx.pos);
   if (!at) return null;
+  // inside a variant group, the class after its `(`: `md:(hover:(bg-bl` completes `bg-bl`, and
+  // its CSS is shown as md:hover:bg-…
+  const open = at.token.lastIndexOf('(');
+  const inGroup = open > 0 && at.token[open - 1] === ':';
+  const piece = inGroup ? at.token.slice(open + 1) : at.token;
+  const groupPrefix = inGroup ? at.token.slice(0, open).replace(/\(/g, '') : '';
   // complete the part after the last variant (`hover:bg-…` completes `bg-…`)
-  const variantEnd = at.token.lastIndexOf(':') + 1;
-  const from = at.start + variantEnd;
-  const prefix = at.token.slice(0, variantEnd);
+  const variantEnd = piece.lastIndexOf(':') + 1;
+  const from = at.start + (inGroup ? open + 1 : 0) + variantEnd;
+  const prefix = groupPrefix + piece.slice(0, variantEnd);
   if (!ctx.explicit && at.token.length === 0) return null;
   return {
     from,
@@ -226,7 +239,9 @@ function globalsSource(ctx: CompletionContext): CompletionResult | null {
 // --- hover: the CSS a class compiles to --------------------------------------
 const classHover = hoverTooltip((view, pos) => {
   if (!engineLoaded()) return null;
-  const tok = tokenAt(view.state, pos);
+  // the class under the pointer, as the class it becomes (inside a group: hover:bg-blue-7)
+  const hit = classRanges(view.state.doc.toString(), view.state.facet(modeFacet)).find((r) => pos >= r.from && pos <= r.to);
+  const tok = hit ? { from: hit.from, to: hit.to, text: hit.cls } : tokenAt(view.state, pos);
   if (!tok) return null;
   const css = cssForClass(tok.text);
   // an unknown class already has the check's tooltip, with its fix
@@ -328,11 +343,12 @@ function swatchDecorations(view: EditorView): DecorationSet {
   const found = classRanges(view.state.doc.toString(), view.state.facet(modeFacet))
     .filter(({ from }) => visible.some((r) => from >= r.from && from <= r.to))
     .sort((a, b) => a.from - b.from);
-  for (const { from, cls } of found) {
+  for (const { from, cls, text } of found) {
     const color = colorForClass(cls);
     if (!color) continue;
     // an arbitrary hex value (bg-[#ff6600], hover:text-[#abc]): its swatch opens the picker
-    const hex = /\[(#[0-9a-fA-F]{3,8})\]/.exec(cls);
+    // (found in the written text, so its place is right inside a group too)
+    const hex = /\[(#[0-9a-fA-F]{3,8})\]/.exec(text);
     const pick = hex && [4, 5, 7, 9].includes(hex[1].length) ? { from: from + hex.index + 1, to: from + hex.index + 1 + hex[1].length, hex: hex[1] } : null;
     builder.add(from, from, Decoration.widget({ widget: new SwatchWidget(color, pick), side: -1 }));
   }
@@ -527,15 +543,17 @@ const kbachLint = linter(
   (view) => {
     if (!engineLoaded()) return [];
     const found: Diagnostic[] = [];
-    for (const { from, cls } of classRanges(view.state.doc.toString(), view.state.facet(modeFacet))) {
+    for (const { from, to, cls, text } of classRanges(view.state.doc.toString(), view.state.facet(modeFacet))) {
       if (isKnownClass(cls)) continue;
       const fix = suggestFor(cls);
+      // inside a group the fix is written without the group's variants (writtenFix)
+      const insert = fix ? writtenFix(cls, text, fix) : null;
       found.push({
         from,
-        to: from + cls.length,
+        to,
         severity: 'warning',
         message: fix ? 'Unknown class "' + cls + '". Did you mean "' + fix + '"?' : 'Unknown class "' + cls + '"',
-        actions: fix ? [{ name: 'Use ' + fix, apply: (v, f, tt) => v.dispatch({ changes: { from: f, to: tt, insert: fix } }) }] : [],
+        actions: insert !== null ? [{ name: 'Use ' + fix, apply: (v, f, tt) => v.dispatch({ changes: { from: f, to: tt, insert } }) }] : [],
       });
     }
     return found;

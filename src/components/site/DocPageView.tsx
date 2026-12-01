@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { clsx } from '@kbach/react';
-import { NAV, hrefFor, type DocPage } from '../../lib/docs';
+import { NAV, SECTION_REDIRECTS, hrefFor, type DocPage } from '../../lib/docs';
 import { editUrl, issueUrl } from '../../lib/site';
 import { RenderBlocks } from '../../markdown/render';
 import { Pager } from '../Pager';
@@ -63,9 +63,13 @@ export function DocPageView({ page, movedFrom }: { page: DocPage; movedFrom?: st
   const router = useRouter();
   const wide = page.meta.toc === 'false';
 
-  // an old address (REDIRECTS in lib/docs.ts) shows its new page right away, then the URL catches up
+  // an old address (REDIRECTS in lib/docs.ts) shows its new page right away, then the URL catches up;
+  // an old #section that has a page of its own now (SECTION_REDIRECTS) goes to that page instead
   useEffect(() => {
-    if (movedFrom) router.replace(hrefFor(page.slug) + window.location.search + window.location.hash, { scroll: false });
+    if (!movedFrom) return;
+    const section = SECTION_REDIRECTS[movedFrom]?.[window.location.hash.slice(1)];
+    if (section) router.replace(hrefFor(section) + window.location.search);
+    else router.replace(hrefFor(page.slug) + window.location.search + window.location.hash, { scroll: false });
   }, [movedFrom, page.slug, router]);
 
   return (
