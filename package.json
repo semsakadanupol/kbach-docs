@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:e2e": "npm run build && node tests/e2e/run.mjs",
+    "indexnow": "node scripts/indexnow.mjs",
     "test": "node tests/highlight.mjs && node tests/design.mjs && node tests/class-strings.mjs && node tests/cdn.mjs && node tests/groups.mjs"
   },
   "dependencies": {

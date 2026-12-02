@@ -813,6 +813,13 @@ section › page; a section links to its first page) and a
 Bing Webmaster Tools verification is a file in `public/` (Google's
 `google<id>.html`, Bing's `BingSiteAuth.xml`), served at the site's root;
 then submit `https://kbach.vercel.app/sitemap.xml` in each.
+IndexNow (2026-12-02, Bing still showed the removed `/en/` pages and
+Vercel's icon): `npm run indexnow` (`scripts/indexnow.mjs`) sends every
+address in the live sitemap to Bing, Yandex, Seznam and Naver, so they
+re-read the pages now. Run it after a deploy is live. Its key is the
+file `public/809d8f1108c2adbb629484a408591210.txt` (the key as its only
+content); keep that file, or IndexNow refuses the key. Google doesn't
+take IndexNow: use Search Console's "Request indexing".
 
 The icon: every page's HTML declares `<link id="kb-icon" rel="icon"
 sizes="192x192" href="/kbach-icon-light-192.png">` (RootDocument.tsx), a size
