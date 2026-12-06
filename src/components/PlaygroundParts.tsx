@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx, useTheme, type ThemeMode } from '@kbach/react';
 import type { EditorHandle, EditorStatus } from './KbachEditor';
 import type { PlaygroundMode } from '../playground/share';
-import { AlertIcon, CheckIcon, CodeIcon, DotsIcon, DownloadIcon, ExternalIcon, FileIcon, HistoryIcon, KeyboardIcon, PanesIcon, PlayIcon, ResetIcon, SparklesIcon } from './icons';
+import { AlertIcon, CheckIcon, CodeIcon, DotsIcon, DownloadIcon, ExternalIcon, FileIcon, HistoryIcon, KeyboardIcon, MonitorIcon, MoonIcon, PanesIcon, PlayIcon, ResetIcon, SparklesIcon, SunIcon } from './icons';
 
 // The playground's smaller pieces: file tabs, the console, the examples
 // menu, the editor's status bar, the drag handle between panes, and the
@@ -340,6 +340,8 @@ export interface Confirm {
   text: string;
   ok: string;
   run: () => void;
+  /** no "you can undo it right after" line: what it does has no Undo (leaving the playground) */
+  noUndo?: boolean;
 }
 
 /**
@@ -380,10 +382,12 @@ export function ConfirmDialog({ ask, onClose }: { ask: Confirm; onClose: () => v
           <p id="kb-confirm-text" className="mt-2 text-[15px] leading-6 text-muted">
             {ask.text}
           </p>
-          <p className="mt-3 flex items-center gap-1.5 text-[13px] text-faint">
-            <ResetIcon className="shrink-0 text-[14px]" />
-            Changed your mind? You can undo it right after.
-          </p>
+          {!ask.noUndo && (
+            <p className="mt-3 flex items-center gap-1.5 text-[13px] text-faint">
+              <ResetIcon className="shrink-0 text-[14px]" />
+              Changed your mind? You can undo it right after.
+            </p>
+          )}
         </div>
         <div className="relative flex flex-col-reverse gap-2 border-t border-line bg-panel px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
           <button
@@ -449,6 +453,12 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
 }
 
 // --- more: export, reset, restore -----------------------------------------------
+const SITE_THEMES: { mode: ThemeMode; label: string; icon: typeof SunIcon }[] = [
+  { mode: 'light', label: 'Light theme', icon: SunIcon },
+  { mode: 'system', label: 'System theme', icon: MonitorIcon },
+  { mode: 'dark', label: 'Dark theme', icon: MoonIcon },
+];
+
 /**
  * The header's overflow menu: open the page in a tab of its own, download it
  * as one HTML file, put the example back as it was, and bring back the code
@@ -477,6 +487,7 @@ export function MoreMenu({
   kind?: { mode: PlaygroundMode; onChange: (m: PlaygroundMode) => void };
 }) {
   const [open, setOpen] = useState(false);
+  const site = useTheme();
   const root = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -551,6 +562,17 @@ export function MoreMenu({
               ))}
             </div>
           )}
+          {/* the site's theme: in the header from 48rem, here below that */}
+          <div className="@min-[48rem]:hidden" role="group" aria-label="Site theme">
+            <div className="my-1 border-t border-line" />
+            {SITE_THEMES.map(({ mode: m, label, icon: Icon }) => (
+              <button key={m} type="button" role="menuitemradio" aria-checked={site.mode === m} onClick={act(() => site.setMode(m))} className={item}>
+                <Icon className="shrink-0 text-faint" />
+                <span className="flex-1">{label}</span>
+                {site.mode === m && <CheckIcon className="shrink-0 text-accent" />}
+              </button>
+            ))}
+          </div>
           {(onReset || onRestore) && <div className="my-1 border-t border-line" />}
           {onReset && (
             <button type="button" role="menuitem" onClick={act(onReset.run)} className={item}>

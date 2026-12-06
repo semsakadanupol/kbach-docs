@@ -4,7 +4,7 @@ import { KBACH_VERSION, NAV } from '../../lib/docs';
 import { GITHUB, ISSUES_URL, LICENSE_URL } from '../../lib/site';
 import { Logo } from '../Logo';
 import { SiteLink } from '../SiteLink';
-import { GitHubIcon } from '../icons';
+import { BugIcon, GitHubIcon, PlayIcon } from '../icons';
 import { BrandIcon, type Brand, type Tool } from '../BrandIcon';
 
 // (section titles and pages, as the footer renders them)
@@ -30,6 +30,14 @@ const FOOTER_LINKS: { title: string; links: { label: string; href: string }[] }[
   },
 ];
 
+/** The row of buttons under the footer's description: GitHub with the places Kbach lives beside it (the user, 2026-12-06: "don't leave it lonely"). */
+const ELSEWHERE: { label: string; href: string; icon: React.ReactNode }[] = [
+  { label: 'Kbach on GitHub', href: GITHUB, icon: <GitHubIcon /> },
+  { label: 'Kbach on npm', href: 'https://www.npmjs.com/org/kbach', icon: <BrandIcon brand="npm" /> },
+  { label: 'Report an issue', href: ISSUES_URL + '/new', icon: <BugIcon /> },
+  { label: 'Playground', href: '/playground', icon: <PlayIcon /> },
+];
+
 /** What this site is built with, and what each does here (the link's tooltip). */
 const BUILT_WITH: { name: string; does: string; href: string; icon?: Brand | Tool }[] = [
   { name: 'Kbach', does: 'Every style on this site', href: '/introduction' },
@@ -51,9 +59,24 @@ export function Footer() {
             <span className="font-display text-lg font-semibold text-ink">Kbach</span>
           </SiteLink>
           <p className="mt-3 max-w-xs text-sm leading-6 text-muted">Style React, React Native and plain HTML with short class names, from one Rust engine.</p>
-          <a href={GITHUB} target="_blank" rel="noreferrer" aria-label="Kbach on GitHub" className="mt-4 -ml-1.5 grid size-8 place-items-center rounded-lg text-base text-muted transition-colors hover:bg-raised hover:text-ink active:bg-raised active:text-ink">
-            <GitHubIcon />
-          </a>
+          <ul className="mt-5 flex items-center gap-2" aria-label="Kbach elsewhere">
+            {ELSEWHERE.map((e) => {
+              const button = `grid size-9 place-items-center rounded-lg border border-line bg-card text-lg text-muted transition-colors hover:border-gold hover:text-ink active:border-gold active:text-ink`;
+              return (
+                <li key={e.label}>
+                  {e.href.startsWith('/') ? (
+                    <SiteLink href={e.href} aria-label={e.label} title={e.label} className={button}>
+                      {e.icon}
+                    </SiteLink>
+                  ) : (
+                    <a href={e.href} target="_blank" rel="noreferrer" aria-label={e.label} title={e.label} className={button}>
+                      {e.icon}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
         {FOOTER_LINKS.map((col) => (
           <div key={col.title}>

@@ -93,6 +93,7 @@ npm run lint       # ESLint
 | The sidebar's order and sections | `NAV` in `src/lib/docs.ts` |
 | The home page | `src/components/Landing.tsx` |
 | The header, phone menu, footer | `src/components/site/Header.tsx`, `MobileNav.tsx`, `Footer.tsx` |
+| The footer's buttons under its description (GitHub, npm, Report an issue, Playground; 2026-12-06, the user: GitHub alone looked "lonely") | `ELSEWHERE` in `Footer.tsx` (`ul[aria-label="Kbach elsewhere"]`; `home.mjs` checks the row) |
 | The footer's "Built with" row (what the site is made with) | `BUILT_WITH` in `Footer.tsx` (marks: `TOOLS` in `BrandIcon.tsx`, kept out of `BRANDS` so code tabs don't pick them up) |
 | A docs page's layout (sidebar, title, "On this page") | `src/components/site/DocPageView.tsx` |
 | A code block, and its npm / pnpm / yarn / bun tabs | `src/components/CodeBlock.tsx` (`CodeTabs`: the tabs scroll in a row of their own beside the pinned copy button, and their logos show only when the row has room, `@container` + `@min-[14.5rem]:`; on a phone they ran past the edge, 2026-11-28; `tests/e2e/install-tabs.mjs` checks 320, 360 and 390px) |
@@ -135,12 +136,15 @@ npm run lint       # ESLint
     ("missing param … in generateStaticParams()") instead of the 404 page.
     The page opens with a cartoon (`RobotScene` in NotFound.tsx, 2026-12-01):
     "4", a dashed place for the 0, "4", and a small robot jumping to push
-    the gold 0 back in. A click puts it in for a moment (the robot hops,
-    stars pop), then it falls out again. The motion is Kbach classes
+    the gold 0 back in. A click puts it in for good, and the robot keeps
+    celebrating: it hops on a loop and stars keep popping (2026-12-06, the
+    user: "make it keep celebrating"; before, the 0 fell out after 2.2s and
+    the robot went back to trying). The motion is Kbach classes
     (`motion-safe:animate-nf-jump` …) with the keyframes in this site's
     `kbach.config.js` (`nf-jump`, `nf-shadow`, `nf-sweat`, `nf-slot`,
-    `nf-blink`, `nf-hop`, `nf-pop`); with less motion asked for, it's a
-    still picture. `docs-site.mjs` checks it jumps and the click.
+    `nf-blink`, `nf-hop`, `nf-hop-shadow`, `nf-pop`); with less motion
+    asked for, it's a still picture. `docs-site.mjs` checks it jumps, the
+    click, and that the celebration is still running 4s later.
   - `llms.txt/`, `llms-full.txt/`, `robots.txt/`, `sitemap.xml/` — files
     made at build time (route handlers)
 
@@ -340,6 +344,21 @@ npm run lint       # ESLint
   contents (each part shows 5 pages; a part that would hide 2 or more has
   "Show N more"); one large closing link. Keep it that way: a new section
   gets a form of its own, not another card grid.
+  The closing (2026-12-06, the user asked to improve it, with an arrow
+  that keeps moving on hover): the large "Start with the introduction"
+  link on one panel (`[data-closing]`, gold and bronze glows), a gold
+  eyebrow, a line on what the introduction covers, and pill links to the
+  playground and GitHub. So it reads as a link (the user, the same day:
+  "make easier to know it is clickable"), the arrow sits in a filled gold
+  circle, and a 4px gold line grows under the words from the middle out to
+  both ends while it's hovered, focused or pressed (`[data-underline]`: a
+  `bg-[linear-gradient(…)]` whose `bg-[length:0%_4px]` →
+  `bg-[length:100%_4px]` at `bg-[position:50%_100%]`, with
+  `box-decoration-clone` so each wrapped line grows from its own middle).
+  The arrow runs `animate-nudge` (keyframes in the
+  docs' `kbach.config.js`) on a loop while the link is hovered, focused or
+  pressed, behind `motion-safe:`, so reduced motion keeps it still.
+  `home.mjs` checks the underline, the loop, that it stops, and reduced motion.
   "Like a ruler" (the user, 2026-11-19): every section after the hero goes
   through `Section` in Landing.tsx (a line above, 96px above and below, the
   same heading block, 48px to the content), the header, sections and footer
@@ -476,9 +495,16 @@ npm run lint       # ESLint
   Share and loaded examples `replaceState`), so that's a real step back. The
   header is a toolbar: ← + Kbach's logo (+ "Playground" from a 60rem
   header) back to the docs, the examples gallery button with the example's
-  name, the HTML / React switch, Layout, ⋯, Share. The header's container
-  width decides what folds into ⋯: HTML / React below 40rem (`MoreMenu`'s
-  `kind`), the stacked layouts below 30rem. Running the page is the
+  name, the HTML / React switch, the site's Light / System / Dark switch
+  (`ThemeSwitch`, as on every other page; 2026-12-06, the user found only
+  the preview's sun/moon), Layout, ⋯, Share. The header's container
+  width decides what folds into ⋯: the site theme below 48rem (`MoreMenu`
+  calls `useTheme()` itself), HTML / React below 40rem (`MoreMenu`'s
+  `kind`), the stacked layouts below 30rem. The palette has "Site theme: …"
+  commands too. Switching the site's theme switches the preview with it
+  (`siteDark` in Playground.tsx, adjusted during render); the preview's own
+  sun/moon still switches only the preview, until the site's theme changes
+  again. `playground-switch.mjs` checks all of it. Running the page is the
   preview's: its toolbar ends with Run (only while Auto-run is off, with a
   dot when changes wait), the Auto-run switch and Reload (2026-11-27).
   Reload (`reloadPreview`) remounts the iframe with the same document: the
@@ -532,6 +558,14 @@ npm run lint       # ESLint
   Unchanged code switches at once, a fresh blank or converted page too
   (the user: "show only [when the] user edit[s] the blank page first"). Clear all and
   "Reset <example>" don't ask: they say what they do, and Undo is there.
+  Leaving asks too (2026-12-06, the user: "when click back button in
+  playground while editing it not warning at all"): the ← button and any
+  link to another page of the site (a capture-phase click listener, ahead
+  of Next.js's Link) show the dialog ("Leave the playground?", `noUndo`:
+  no "undo it right after" line), and closing or reloading the tab gets
+  the browser's own question (`beforeunload`). Leave saves the code at once
+  (`saveNow`), so "Restore my last code" has it next time. Share's reload
+  sets `leaving` and doesn't ask: the code is in the link.
   The dialog is a heads-up, not a threat (the user: "keep it as warning,
   now it looks like a threaten"): the docs' Warning callout icon and amber
   with a soft glow, "won't be kept" wording, a line that Undo is there
@@ -782,7 +816,9 @@ npm run lint       # ESLint
   script, `hasCode`, so the HTML still morphs); nothing drawn → a new page. Both
   run through Prettier (`format.ts`). A new blank page (gallery card, ⋯) is
   `STARTER_DOCUMENT` in `document.ts` ("Write something here" selected to
-  type over); its React version is made by the same converter, so there's
+  type over). It's a plain page (2026-12-06, the user: "change the blank to
+  simple page"; it was a centered gradient heading): a `<main>` with a
+  `text-3xl` heading and one line, in default-palette classes; its React version is made by the same converter, so there's
   one source. Clear all still leaves an empty page.
   `playground-examples-menu.mjs` round-trips a page with a label, an input,
   a style attribute and a script through both.

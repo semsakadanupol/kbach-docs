@@ -7,8 +7,11 @@ const OPTIONS: { mode: ThemeMode; label: string; icon: typeof SunIcon }[] = [
   { mode: 'dark', label: 'Dark', icon: MoonIcon },
 ];
 
-/** Light / system / dark, through useTheme() from @kbach/react. */
-export function ThemeSwitch() {
+/**
+ * Light / system / dark, through useTheme() from @kbach/react. `compact`: 32px tall, for the
+ * playground's header, whose row is 32px (the full size is 34px, and the header grew by 2px).
+ */
+export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
   const { mode, setMode } = useTheme();
   return (
     <div role="radiogroup" aria-label="Color theme" className="flex items-center gap-0.5 rounded-full border border-line bg-panel p-0.5">
@@ -22,7 +25,8 @@ export function ThemeSwitch() {
           title={label}
           onClick={() => setMode(m)}
           className={clsx(
-            'grid size-7 pointer-coarse:size-9 place-items-center rounded-full text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-gold',
+            'grid place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-gold',
+            compact ? 'size-[26px] text-[14px]' : 'size-7 text-[15px] pointer-coarse:size-9',
             mode === m ? 'bg-card text-accent shadow-xs ring-1 ring-line' : 'text-faint hover:text-ink active:text-ink',
           )}
         >

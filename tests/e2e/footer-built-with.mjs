@@ -11,7 +11,7 @@ const U = 'http://localhost:5176';
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 const row = () =>
-  p.$$eval('footer ul[aria-label] li a', (as) =>
+  p.$$eval('footer ul[aria-label="Built with"] li a', (as) =>
     as.map((a) => ({ name: a.textContent.trim(), title: a.title, href: a.getAttribute('href'), icon: !!a.querySelector('svg, img'), newTab: a.target === '_blank' })),
   );
 
@@ -25,7 +25,7 @@ check(items.filter((i) => i.name !== 'Kbach').every((i) => /^https:/.test(i.href
 await p.setViewportSize({ width: 390, height: 844 });
 await p.goto(U + '/', { waitUntil: 'networkidle' });
 const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-const fits = await p.$eval('footer ul[aria-label]', (u) => u.getBoundingClientRect().right <= window.innerWidth);
+const fits = await p.$eval('footer ul[aria-label="Built with"]', (u) => u.getBoundingClientRect().right <= window.innerWidth);
 check(over <= 0 && fits, 'on a phone the row wraps inside the page');
 
 await b.close();

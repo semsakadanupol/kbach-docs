@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ComponentType } from 'react';
+import { useState, type ComponentType } from 'react';
 import { clsx } from '@kbach/react';
 import { SiteLink } from '../SiteLink';
 import { PlayIcon, SearchIcon } from '../icons';
@@ -41,17 +41,14 @@ const ZERO_DROP = 66;
  * the page"): "4", a dashed place where the 0 belongs, "4", and a small robot holding the gold 0
  * over its head. It jumps to push the 0 back in, nearly makes it, wobbles at the top and drops
  * back down (a sweat drop flies off, its shadow shrinks while it's in the air). A click helps: the
- * 0 slides home, the robot hops for joy and stars pop, then the 0 falls out again. The motion is
+ * 0 slides home and stays there, and the robot keeps celebrating, hopping for joy while stars pop
+ * (2026-12-06, the user: "make it keep celebrating", not drop the 0 and start over). The motion is
  * Kbach's own classes (motion-safe:animate-nf-…, keyframes in kbach.config.js); with less motion
  * asked for, it's a still picture, and the click still puts the 0 back.
  */
 function RobotScene() {
+  // once it's in, it stays in
   const [fixed, setFixed] = useState(false);
-  useEffect(() => {
-    if (!fixed) return;
-    const t = setTimeout(() => setFixed(false), 2200);
-    return () => clearTimeout(t);
-  }, [fixed]);
   // (each part turns and scales around its own middle)
   const own = { transformBox: 'fill-box', transformOrigin: 'center' } as const;
 
@@ -60,8 +57,9 @@ function RobotScene() {
       type="button"
       onClick={() => setFixed(true)}
       aria-label="Help the robot put the 0 back"
-      title="Help the robot"
-      className="group mx-auto block w-full max-w-sm cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+      aria-pressed={fixed}
+      title={fixed ? 'The 0 is back' : 'Help the robot'}
+      className={clsx('group mx-auto block w-full max-w-sm rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold', fixed ? 'cursor-default' : 'cursor-pointer')}
     >
       <svg viewBox="0 0 400 290" aria-hidden="true" className="w-full overflow-visible font-display font-semibold">
         {/* 4 · the place for the 0 · 4 */}
@@ -101,7 +99,7 @@ function RobotScene() {
 
         {/* the ground, and the robot's shadow on it */}
         <line x1="60" y1="276" x2="340" y2="276" strokeWidth="2" strokeLinecap="round" className="stroke-line" />
-        <ellipse cx="200" cy="278" rx="30" ry="4" style={own} className={clsx('fill-ink opacity-35', !fixed && 'motion-safe:animate-nf-shadow')} />
+        <ellipse cx="200" cy="278" rx="30" ry="4" style={own} className={clsx('fill-ink opacity-35', fixed ? 'motion-safe:animate-nf-hop-shadow' : 'motion-safe:animate-nf-shadow')} />
 
         {/* the gold 0: in the robot's hands, jumping with it; clicked, home in "404" */}
         <g style={own} className={clsx('transition-transform duration-500 ease-out', fixed ? '-translate-y-[66px]' : 'motion-safe:animate-nf-jump')}>
@@ -145,7 +143,7 @@ function RobotScene() {
           {!fixed && <path d="M224 206 q4 6 0 9 q-4 -3 0 -9z" style={own} className="fill-sky-5 opacity-0 motion-safe:animate-nf-sweat" />}
         </g>
       </svg>
-      <span className="mt-1 block text-xs text-faint transition-colors group-hover:text-accent">{fixed ? 'Fixed! For now…' : 'Click to help the robot'}</span>
+      <span className={clsx('mt-1 block text-xs transition-colors', fixed ? 'font-semibold text-accent' : 'text-faint group-hover:text-accent')}>{fixed ? 'Fixed! Thanks for the help.' : 'Click to help the robot'}</span>
     </button>
   );
 }

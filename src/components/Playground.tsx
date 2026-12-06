@@ -6,6 +6,7 @@ import { Inspector, type InspectInfo } from './Inspector';
 import { ExamplesGallery } from './ExamplesGallery';
 import { CommandPalette, type PaletteItem } from './CommandPalette';
 import { Logo } from './Logo';
+import { ThemeSwitch } from './ThemeSwitch';
 import { PHONE_MAX, SIDE_BY_SIDE_MIN } from '../playground/panes';
 import { ConfirmDialog, ConsolePanel, FileTab, LayoutMenu, MoreMenu, PhoneBar, ShortcutSheet, Splitter, StatusBar, Switch, type Confirm, type LogLine, type Notice, type PaneLayout } from './PlaygroundParts';
 import { cssForClasses, loadPlaygroundEngine, setPlaygroundTheme, setProjectClasses, suggestFor, type PlaygroundCss } from '../playground/engine';
@@ -227,6 +228,13 @@ export function Playground() {
     return saved !== null ? saved === '1' : typeof window !== 'undefined' && window.innerWidth < PHONE_MAX;
   });
   const [dark, setDark] = useState(site.isDark);
+  // The site's theme switched (the header's switch, ⋯, the palette): the preview follows it. The
+  // preview's own sun/moon still sets the preview alone, until the site's theme changes again.
+  const [siteDark, setSiteDark] = useState(site.isDark);
+  if (site.isDark !== siteDark) {
+    setSiteDark(site.isDark);
+    setDark(site.isDark);
+  }
   const [device, setDevice] = useState<(typeof DEVICES)[number]['id']>('fill');
   const [landscape, setLandscape] = useState(false);
   const [tab, setTab] = useState<'preview' | 'console'>('preview');
@@ -251,6 +259,8 @@ export function Playground() {
   const [gallery, setGallery] = useState(false);
   // "your changes won’t be kept" before another example, the other kind of page or a blank page
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  // set when the page is left on purpose (Leave, Share's reload): no "leave site?" question then
+  const leaving = useRef(false);
   // on a phone, which pane fills the screen: the result first
   const [phoneView, setPhoneView] = useState<'code' | 'preview'>('preview');
   // the playground is its own page, always full screen
@@ -667,6 +677,8 @@ export function Playground() {
     }
     // (Next.js keeps its own state in history.state: keep it)
     history.pushState(history.state, '', here);
+    // the code is in the link: no "leave site?" question for this reload
+    leaving.current = true;
     window.location.reload();
   };
 
@@ -978,6 +990,54 @@ export function Playground() {
   const hasEdits = edited || (!example && !nothingToClear && filesKey({ html, script, lang, config, mode }) !== loadedKey);
   const LOST = 'The changes you made here won’t be kept.';
   const askFirst = (ask: Omit<Confirm, 'run'>, run: () => void) => (hasEdits ? setConfirm({ ...ask, run }) : run());
+
+  // Leaving the playground (2026-12-06, the user: "when click back button in playground while
+  // editing it not warning at all"): the ← button and any link to another page of the site ask
+  // first; reloading or closing the tab gets the browser's own question. The code is saved for
+  // "Restore my last code" right then (not 400ms later), so what the dialog says holds. Share's
+  // reload (to the link with the code) doesn't ask: nothing is lost there.
+  const saveNow = () => {
+    const files = { html, script, lang, config, mode };
+    if (!isPristineExample(files)) saveFiles(files, exampleId);
+  };
+  const askLeave = (go: () => void) =>
+    askFirst(
+      { title: 'Leave the playground?', text: 'Your code stays in this browser: the next time you open the playground, “Restore my last code” brings it back.', ok: 'Leave', noUndo: true },
+      () => {
+        saveNow();
+        leaving.current = true;
+        go();
+      },
+    );
+  const leaveRef = useRef({ hasEdits, askLeave, saveNow });
+  // eslint-disable-next-line react-hooks/refs
+  leaveRef.current = { hasEdits, askLeave, saveNow };
+  useEffect(() => {
+    // a link to another page (the docs header, a page link): asked first, then Next.js goes there
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !leaveRef.current.hasEdits) return;
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+      // (in the capture phase, before Next.js's Link sees the click)
+      e.preventDefault();
+      e.stopPropagation();
+      leaveRef.current.askLeave(() => router.push(url.pathname + url.search + url.hash));
+    };
+    const onUnload = (e: BeforeUnloadEvent) => {
+      if (leaving.current || !leaveRef.current.hasEdits) return;
+      leaveRef.current.saveNow();
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('beforeunload', onUnload);
+    };
+  }, [router]);
   const askSwitchMode = (next: PlaygroundMode) => {
     if (next === mode) return;
     const name = next === 'react' ? 'React' : 'HTML';
@@ -1128,6 +1188,9 @@ export function Playground() {
     { id: 'tab', label: 'Open the page in a new tab', run: () => void openInTab() },
     { id: 'wrap', label: wrap ? 'Turn word wrap off' : 'Turn word wrap on', keys: 'Alt+Z', run: toggleWrap },
     { id: 'dark', label: dark ? 'Preview in light mode' : 'Preview in dark mode', run: () => setDark((d) => !d) },
+    ...(['light', 'system', 'dark'] as const)
+      .filter((m) => m !== site.mode)
+      .map((m) => ({ id: 'site-' + m, label: 'Site theme: ' + (m === 'system' ? 'follow the system' : m), run: () => site.setMode(m) })),
     { id: 'inspect', label: inspecting ? 'Stop inspecting' : 'Inspect an element in the preview', run: toggleInspect },
     { id: 'view', label: tab === 'console' ? 'Show the preview' : 'Show the console', run: () => setTab(tab === 'console' ? 'preview' : 'console') },
     ...(phone
@@ -1140,7 +1203,7 @@ export function Playground() {
     ...(example && edited ? [{ id: 'reset', label: 'Reset ' + example.name, run: () => pickExample(example.id, mode) }] : []),
     ...(lastCode ? [{ id: 'restore', label: 'Restore your last code', run: restoreLastCode }] : []),
     { id: 'keys', label: 'Keyboard shortcuts', run: () => setShortcuts(true) },
-    { id: 'back', label: 'Back to the docs', run: goBack },
+    { id: 'back', label: 'Back to the docs', run: () => askLeave(goBack) },
   ];
   const paletteFiles = (): PaletteItem[] =>
     projectFiles.map((f) => ({
@@ -1236,7 +1299,7 @@ export function Playground() {
         {/* Kbach's logo: back to the docs (the page the reader came from, else the docs' home) */}
         <button
           type="button"
-          onClick={goBack}
+          onClick={() => askLeave(goBack)}
           aria-label="Back to the docs"
           title="Back to the Kbach docs"
           className="group flex h-8 shrink-0 items-center gap-2 rounded-lg pr-2 pl-1 transition-colors hover:bg-raised active:bg-raised"
@@ -1275,6 +1338,11 @@ export function Playground() {
               {m === 'react' ? 'React' : 'HTML'}
             </button>
           ))}
+        </div>
+        {/* the site's light / system / dark, as on every other page (2026-12-06: the playground had
+          only the preview's); below 48rem it's in ⋯ */}
+        <div className="mr-1 hidden shrink-0 @min-[48rem]:block">
+          <ThemeSwitch compact />
         </div>
         {/* the project: layout, ⋯, Share (Run, Auto-run and Reload are the preview's, on its toolbar) */}
         <div className="flex shrink-0 items-center gap-0.5 @min-[30rem]:gap-1">

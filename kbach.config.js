@@ -87,16 +87,28 @@ module.exports = {
         '0%, 90%, 100%': { transform: 'scaleY(1)' },
         '94%': { transform: 'scaleY(0.1)' },
       },
-      // clicked: the 0 is in, the robot hops for joy and stars pop
+      // clicked: the 0 is in, and the robot keeps celebrating: two hops for joy, a breath, again,
+      // while stars keep popping
       'nf-hop': {
-        '0%, 50%, 100%': { transform: 'translateY(0)' },
-        '25%': { transform: 'translateY(-18px)' },
-        '75%': { transform: 'translateY(-9px)' },
+        '0%, 32%, 64%, 100%': { transform: 'translateY(0)' },
+        '16%': { transform: 'translateY(-18px) rotate(-4deg)' },
+        '48%': { transform: 'translateY(-11px) rotate(4deg)' },
+      },
+      // its shadow, with the hops
+      'nf-hop-shadow': {
+        '0%, 32%, 64%, 100%': { transform: 'scaleX(1)', opacity: '0.35' },
+        '16%': { transform: 'scaleX(0.75)', opacity: '0.2' },
+        '48%': { transform: 'scaleX(0.85)', opacity: '0.25' },
       },
       'nf-pop': {
         '0%': { opacity: '0', transform: 'scale(0.2) rotate(0deg)' },
         '35%': { opacity: '1', transform: 'scale(1.2) rotate(25deg)' },
         '100%': { opacity: '0', transform: 'scale(0.8) rotate(60deg)' },
+      },
+      // The home page's closing arrow: it keeps nudging right while its link is hovered.
+      nudge: {
+        '0%, 100%': { transform: 'translateX(0)' },
+        '50%': { transform: 'translateX(10px)' },
       },
     },
     animation: {
@@ -107,8 +119,10 @@ module.exports = {
       'nf-sweat': 'nf-sweat 2.6s ease-out infinite',
       'nf-slot': 'nf-slot 1.6s ease-in-out infinite',
       'nf-blink': 'nf-blink 3.4s ease-in-out infinite',
-      'nf-hop': 'nf-hop 0.9s ease-out 2',
-      'nf-pop': 'nf-pop 1.1s ease-out both',
+      'nf-hop': 'nf-hop 1.4s ease-out infinite',
+      'nf-hop-shadow': 'nf-hop-shadow 1.4s ease-out infinite',
+      'nf-pop': 'nf-pop 1.4s ease-out infinite both',
+      nudge: 'nudge 1s ease-in-out infinite',
     },
   },
 };

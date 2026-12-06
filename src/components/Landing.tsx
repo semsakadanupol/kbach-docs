@@ -9,7 +9,8 @@ import { CopyButton } from "./CodeBlock";
 import { BrandIcon, type Brand } from "./BrandIcon";
 import { Reveal } from "./Motion";
 import { WorksWith } from "./WorksWith";
-import { ArrowRightIcon, ChevronRightIcon } from "./icons";
+import { ArrowRightIcon, ChevronRightIcon, GitHubIcon, PlayIcon } from "./icons";
+import { GITHUB } from "../lib/site";
 
 // The home page (/). It shows what Kbach does instead of describing
 // it: the map of what it works with, a class read word by word, the whole
@@ -377,17 +378,40 @@ function Part({ number, title, pages }: { number: number; title: string; pages: 
 function Closing() {
   return (
     <Section>
-      <SiteLink href="/introduction" className="group inline-block font-display text-4xl font-semibold tracking-tight text-balance text-ink sm:text-6xl">
-        Start with the introduction{" "}
-        <ArrowRightIcon className="inline text-accent transition-transform group-hover:translate-x-2 group-active:translate-x-2" />
-      </SiteLink>
-      <p className="mt-6 text-base text-muted">
-        Or try it first:{" "}
-        <SiteLink href="/playground" className="font-semibold text-ink underline decoration-gold/50 decoration-2 underline-offset-4 hover:decoration-gold active:decoration-gold">
-          the playground runs the real engine in your browser
-        </SiteLink>
-        .
-      </p>
+      {/* one large link, on a panel of its own with a gold glow; its arrow keeps nudging while the link is hovered */}
+      <div data-closing="" className="relative isolate overflow-hidden rounded-3xl border border-line bg-card px-6 py-14 sm:px-14 sm:py-20">
+        <div aria-hidden="true" className="pointer-events-none absolute -top-40 -right-32 -z-10 size-[30rem] rounded-full bg-gold/15 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -left-40 -z-10 size-[26rem] rounded-full bg-bronze/10 blur-3xl" />
+        <p className="inline-flex items-center gap-2 font-mono text-xs text-muted">
+          <span className="size-1.5 rounded-full bg-gold" aria-hidden="true" />
+          Where to begin
+        </p>
+        {/* Clearly a link (2026-12-06, the user): the arrow sits in a gold button, and a gold line
+          grows under the words from the middle out to both ends while it's hovered (each line of
+          its own when the words wrap: box-decoration-clone) */}
+        <div className="mt-5 max-w-4xl font-display text-4xl font-semibold tracking-tight text-balance text-ink sm:text-6xl">
+          <SiteLink href="/introduction" className="group rounded-lg outline-offset-8 focus-visible:outline-2 focus-visible:outline-gold">
+            <span data-underline="" className="bg-[linear-gradient(#c7a25d,#c7a25d)] bg-[length:0%_4px] bg-[position:50%_100%] bg-no-repeat box-decoration-clone pb-1 transition-[background-size] duration-500 ease-out group-hover:bg-[length:100%_4px] group-focus-visible:bg-[length:100%_4px] group-active:bg-[length:100%_4px]">
+              Start with the introduction
+            </span>
+            <span aria-hidden="true" className="ml-3 inline-grid size-11 place-items-center rounded-full bg-accent align-middle text-xl text-accent-ink shadow-sm transition-shadow group-hover:shadow-lg group-hover:shadow-gold/40 group-active:shadow-lg sm:ml-5 sm:size-16 sm:text-3xl">
+              <ArrowRightIcon className="motion-safe:group-hover:animate-nudge motion-safe:group-focus-visible:animate-nudge motion-safe:group-active:animate-nudge" />
+            </span>
+          </SiteLink>
+        </div>
+        <p className="mt-6 max-w-xl text-base leading-7 text-pretty text-muted">What Kbach does, where it runs, and which package your project needs: one short page, then the guides take it from there.</p>
+        <div className="mt-10 flex flex-wrap items-center gap-3">
+          <SiteLink href="/playground" className="inline-flex items-center gap-2 rounded-full border border-line bg-page px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-gold active:border-gold">
+            <PlayIcon className="text-accent" />
+            Try the playground
+          </SiteLink>
+          <a href={GITHUB} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-line bg-page px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-gold active:border-gold">
+            <GitHubIcon />
+            Source on GitHub
+          </a>
+          <span className="text-sm text-faint">The playground runs the real engine in your browser.</span>
+        </div>
+      </div>
     </Section>
   );
 }

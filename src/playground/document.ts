@@ -36,19 +36,17 @@ export const EMPTY_DOCUMENT = documentWith('');
 export const STARTER_TEXT = 'Write something here';
 
 /**
- * A new blank page (the gallery's Blank page card, New blank page in ⋯): a heading to type over
- * and a line about Kbach, in classes of the default palette (any kbach.config.js has them). Its
- * React version is made from this by convert.ts, so the two never drift apart.
+ * A new blank page (the gallery's Blank page card, New blank page in ⋯): a plain page, a heading
+ * to type over and a line about Kbach, in classes of the default palette (any kbach.config.js has
+ * them). Simple on purpose (2026-12-06, the user: "change the blank to simple page"; it was a
+ * centered gradient heading). Its React version is made from this by convert.ts, so the two never
+ * drift apart.
  */
 export const STARTER_DOCUMENT = documentWith(`
-<div class="grid min-h-[80vh] place-items-center text-center">
-  <div>
-    <h1 class="bg-linear-to-r from-violet-6 to-rose-5 bg-clip-text pb-1 text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
-      ${STARTER_TEXT}
-    </h1>
-    <p class="mt-3 text-gray-6 dark:text-gray-4">Every class gets its CSS from Kbach as you type.</p>
-  </div>
-</div>`);
+<main class="mx-auto max-w-2xl px-6 py-12">
+  <h1 class="text-3xl font-bold text-gray-9 dark:text-gray-1">${STARTER_TEXT}</h1>
+  <p class="mt-3 text-gray-6 dark:text-gray-4">Every class gets its CSS from Kbach as you type.</p>
+</main>`);
 
 function documentWith(body: string): string {
   const inner = body.trim() ? body.trim().replace(/^(?=.)/gm, '    ') : '    ';

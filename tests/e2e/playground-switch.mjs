@@ -144,6 +144,78 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   await p.close();
 }
 
+// --- leaving with changes asks first (2026-12-06, the user: "when click back button in playground
+// while editing it not warning at all"): the ← button, a link of the site's header, and closing or
+// reloading the tab (the browser's own question); the code is kept for "Restore my last code"
+{
+  const p = await open('#example=1-landing');
+  const back = p.getByRole('button', { name: 'Back to the docs' });
+  // unchanged: the ← goes at once
+  await back.click();
+  await p.waitForURL((u) => !u.pathname.startsWith('/playground'), { timeout: 5000 }).catch(() => {});
+  check(!new URL(p.url()).pathname.startsWith('/playground'), 'unchanged: the ← leaves at once (' + new URL(p.url()).pathname + ')');
+  await p.goto(U + '#example=1-landing', { waitUntil: 'networkidle' });
+  await p.waitForTimeout(2500);
+
+  // changed: the ← asks, no "undo it right after" line (leaving has no Undo); Keep editing stays
+  // (typed inside <body>: after </html> the skeleton lock keeps only whitespace)
+  await p.locator('.cm-editor:visible .cm-line', { hasText: '<body' }).first().click();
+  await p.keyboard.press('End');
+  await p.keyboard.type('\n<!-- leaving -->');
+  await p.waitForTimeout(800);
+  await back.click();
+  await p.waitForTimeout(400);
+  const asked = (await dialog(p).textContent().catch(() => '')) ?? '';
+  check(/Leave the playground\?/.test(asked) && /Restore my last code/.test(asked) && !/undo it right after/.test(asked), 'changed: the ← asks first, saying the code can be restored (' + asked.slice(0, 60) + ')');
+  await p.getByRole('button', { name: 'Keep editing' }).click();
+  await p.waitForTimeout(300);
+  check(new URL(p.url()).pathname === '/playground', 'Keep editing: still in the playground');
+
+  // a link to another page of the site asks the same; Leave goes there (the playground has none of
+  // its own today, so the test adds one, as a docs link in a panel would be)
+  const href = '/introduction';
+  await p.evaluate((h) => {
+    const a = document.createElement('a');
+    a.href = h;
+    a.id = 'kb-test-link';
+    a.textContent = 'Introduction';
+    a.style.cssText = 'position:fixed;left:50%;top:50%;z-index:99;background:#fff;padding:8px';
+    document.body.append(a);
+  }, href);
+  await p.click('#kb-test-link');
+  await p.waitForTimeout(400);
+  check((await dialog(p).count()) === 1 && new URL(p.url()).pathname === '/playground', 'a link to another page (' + href + ') asks first');
+  await dialog(p).getByRole('button', { name: 'Leave' }).click();
+  await p.waitForURL((u) => !u.pathname.startsWith('/playground'), { timeout: 5000 }).catch(() => {});
+  check(new URL(p.url()).pathname === href.split('#')[0].split('?')[0], 'Leave: goes there (' + new URL(p.url()).pathname + ')');
+
+  // back in the playground: the code can be restored
+  await p.goto(U, { waitUntil: 'networkidle' });
+  await p.waitForTimeout(2500);
+  await p.getByRole('button', { name: 'Restore my last code' }).click();
+  await p.waitForTimeout(1500);
+  check((await saved(p)).includes('<!-- leaving -->'), '“Restore my last code” brings the code back');
+
+  // closing or reloading the tab with changes: the page asks the browser for its "leave site?"
+  // question (a cancelable beforeunload, prevented). (Whether Chromium then shows it also depends on
+  // its own user-activation rules, so the event is checked, not the browser's box.)
+  const blocks = () => p.evaluate(() => {
+    const e = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  check(await blocks(), 'closing or reloading the tab with changes: the browser is asked to check first');
+  await p.close();
+  // and without changes, it isn't
+  const q = await open('#example=1-landing');
+  check(!(await q.evaluate(() => {
+    const e = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  })), 'without changes, closing the tab asks nothing');
+  await q.close();
+}
+
 // --- a whole page pasted into index.html takes its place (the user: "smart replace when … paste
 // the code have html>head>body"); before, the skeleton lock put it inside <body>, a page in a page
 {
@@ -195,6 +267,37 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   await p.getByRole('button', { name: 'Clear all' }).click();
   await p.waitForTimeout(1500);
   check((await saved(p)) === cleared, 'it leaves index.html as the Clear all button does');
+  await p.close();
+}
+
+// --- the site's theme (2026-12-06: the playground had only the preview's sun/moon): the header's
+// Light / System / Dark switch, in ⋯ below 48rem; the preview follows a change of it
+{
+  const p = await open('');
+  const siteDark = () => p.evaluate(() => document.documentElement.classList.contains('dark'));
+  const previewDark = async () => (await p.locator('button[aria-label^="Preview in"]').first().getAttribute('aria-label')) === 'Preview in light mode';
+  const radios = p.locator('[role="radiogroup"][aria-label="Color theme"] [role="radio"]');
+  check((await radios.count()) === 3 && (await radios.first().isVisible()), 'the playground header has the site’s Light / System / Dark switch');
+  await p.getByRole('radio', { name: 'Dark' }).click();
+  await p.waitForTimeout(400);
+  check((await siteDark()) && (await previewDark()), 'Dark: the playground turns dark, and the preview with it');
+  await p.locator('button[aria-label^="Preview in"]').first().click();
+  await p.waitForTimeout(300);
+  check((await siteDark()) && !(await previewDark()), 'the preview’s own sun/moon still switches only the preview');
+  await p.getByRole('radio', { name: 'Light' }).click();
+  await p.waitForTimeout(400);
+  check(!(await siteDark()) && !(await previewDark()), 'Light: the playground turns light');
+  // a phone-wide window: no room in the header, so it's in ⋯
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForTimeout(400);
+  check(!(await radios.first().isVisible()), 'a phone: the switch leaves the header');
+  await p.getByRole('button', { name: 'More' }).click();
+  const item = p.getByRole('menuitemradio', { name: 'Dark theme' });
+  check(await item.isVisible(), '…and ⋯ has Light / System / Dark theme');
+  await item.click();
+  await p.waitForTimeout(400);
+  check(await siteDark(), 'Dark theme in ⋯ turns the playground dark');
+  await p.evaluate(() => localStorage.clear());
   await p.close();
 }
 

@@ -109,4 +109,4 @@ Copy `kbach.js` and `kbach_core_engine_bg.wasm` from the package's `dist/` folde
 
 ## Check your page {#check-your-page}
 
-The script skips class names it doesn't know without a word, so a mistake shows up only as something missing on the page. To find them, paste your HTML into the [Playground](/playground): it underlines every class Kbach doesn't know and names the right one, and **Fix all** fixes the most common mistake, shades from 50 to 950, in one click. [Common mistakes](/common-mistakes) lists the others.
+The script skips class names it doesn't know without a word, so a mistake shows up only as something missing on the page. In VS Code, [Kbach IntelliSense](/editor-setup) underlines them as you type, in the `.html` file itself, with your `window.kbachConfig` colors counted. Without it, paste your HTML into the [Playground](/playground): it underlines every class Kbach doesn't know and names the right one, and **Fix all** fixes the most common mistake, shades from 50 to 950, in one click. [Common mistakes](/common-mistakes) lists the others.

@@ -519,8 +519,19 @@ const zeroIn = await page.evaluate(() => {
   return Math.abs(slot.top - gold.top) < 2 && Math.abs(slot.left - gold.left) < 2;
 });
 const saysFixed = (await robot.innerText()).includes('Fixed');
-await page.waitForTimeout(2400);
-check(jumping && zeroIn && saysFixed && (await robot.innerText()).includes('Click to help'), '404: the robot jumps with the 0; a click puts the 0 in its place, then it falls out again ' + JSON.stringify({ jumping, zeroIn, saysFixed }));
+// it stays in, and the robot keeps celebrating (2026-12-06, the user: "make it keep celebrating",
+// before, the 0 fell out again after 2.2s and the robot went back to trying)
+await page.waitForTimeout(4000);
+const later = await page.evaluate(() => {
+  const zeros = [...document.querySelectorAll('main svg text')].filter((t) => t.textContent === '0');
+  const [slot, gold] = zeros.map((z) => z.getBoundingClientRect());
+  const running = (name) => document.getAnimations().filter((a) => a.animationName === name && a.playState === 'running').length;
+  return { stillIn: Math.abs(slot.top - gold.top) < 2, hop: running('nf-hop'), pop: running('nf-pop'), jump: running('nf-jump') };
+});
+check(
+  jumping && zeroIn && saysFixed && (await robot.innerText()).includes('Fixed') && later.stillIn && later.hop === 1 && later.pop === 4 && later.jump === 0,
+  '404: the robot jumps with the 0; a click puts the 0 in its place for good, and it keeps celebrating ' + JSON.stringify({ jumping, zeroIn, saysFixed, later }),
+);
 
 // mobile
 const m = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark', isMobile: true, hasTouch: true });

@@ -9,15 +9,15 @@ An editor extension is a small add-on for your code editor. This one makes VS Co
 
 ## What you get {#what-you-get}
 
-- **Suggestions as you type** inside `className`, with the CSS each class makes shown next to it. Color suggestions include your own colors from `kbach.config.js`.
+- **Suggestions as you type** inside `className`, and `class` in an HTML page, with the CSS each class makes shown next to it. Color suggestions include your own colors from `kbach.config.js`.
 - **Hover** over a class to see its CSS, with a color swatch for colors.
-- **Typo warnings** for classes that don't exist, with a one-click fix when one is close (`bg-blu-6` becomes `bg-blue-6`).
+- **Typo warnings** for classes that don't exist, with a one-click fix when one is close (`bg-blu-6` becomes `bg-blue-6`). A class your own CSS defines (`.card` in `styles.css`) isn't one of them: the extension reads your project's `.css`, `.scss` and `.less` files, and an HTML page's `<style>` and linked stylesheets.
 - **React Native warnings**: in a React Native project, a class that is valid but does nothing on a phone (like `grid`, `group-hover:` or `before:`) is underlined.
 - **A color picker** for colors you type in brackets, like `bg-[#c7a25d]`.
 - **Conflict warnings** when two classes set the same thing, so only one of them can win: `p-4 … p-6`, `flex grid`, or the same class written twice. A quick fix removes the extra one. Classes meant to work together, like `shadow-lg ring-2`, aren't flagged.
 - **Variant groups and compose:** each class inside `hover:(bg-blue-7 shadow-lg)` is checked and explained like a normal class. With the cursor on a class, the lightbulb offers **Group the "hover:" classes** (`hover:bg-blue-7 hover:shadow-lg` becomes `hover:(bg-blue-7 shadow-lg)`), and inside a group, **Ungroup**. Your [compose](/compose) names are suggested and explained too.
 
-The last two are new in version 0.1.5 of the extension.
+The last two are new in version 0.1.5 of the extension. Version 0.1.6 adds plain HTML pages.
 
 The extension runs the same engine as your build, so what it shows is what you get.
 
@@ -29,10 +29,10 @@ In VS Code, open the Extensions view (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>X</k
 code --install-extension kbach.kbach-vscode
 ```
 
-It starts by itself when you open a `.js`, `.jsx`, `.ts` or `.tsx` file. There's nothing to set up.
+It starts by itself when you open a `.js`, `.jsx`, `.ts`, `.tsx` or `.html` file. There's nothing to set up.
 
 ## Good to know {#good-to-know}
 
 - The suggestion list has the common classes and the spacing and color scales, but not every class the engine knows. A class that isn't suggested can still be valid. Hover and the typo warnings always ask the real engine, so they're never wrong about that.
 - The extension notices when `kbach.config.js` changes, so new colors show up without restarting VS Code.
-- It works in JavaScript and TypeScript files only, not in `.html` files. The CDN script for plain HTML pages doesn't warn about typos either (a page can have classes from other CSS, so it skips any name it doesn't know). To check a class there, look it up in the reference or try it in the [Playground](/playground).
+- In an `.html` file it works on pages that use Kbach: a page that loads the [CDN script](/plain-html), sets `window.kbachConfig`, or loads a `kbach.config.js`, or one in a project that has Kbach. It reads the page's config the way the page does, so your own colors are suggested there too. A page that uses other CSS is left alone, so its classes aren't flagged as unknown. (The CDN script itself doesn't warn about typos, since a page can mix in classes from other CSS: the extension is where you see them.)

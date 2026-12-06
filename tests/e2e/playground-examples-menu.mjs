@@ -134,7 +134,7 @@ const kindNow = await p.$eval('[role="group"][aria-label="Kind of page"] button[
 const code = () => p.$eval('.cm-editor:visible .cm-content', (c) => c.textContent);
 const selected = await p.evaluate(() => getSelection().toString());
 check(
-  (await label()) === 'Your page' && /App\.jsx/.test((await tabs())[0]) && kindNow === 'React' && (await starterHeading()) === 'Write something here' && /className="bg-linear-to-r/.test(await code()) && selected === 'Write something here',
+  (await label()) === 'Your page' && /App\.jsx/.test((await tabs())[0]) && kindNow === 'React' && (await starterHeading()) === 'Write something here' && /className="text-3xl font-bold/.test(await code()) && selected === 'Write something here',
   'it opens the starter as React, its words selected to type over (' + (await label()) + ', ' + (await tabs())[0] + ', selected: ' + JSON.stringify(selected) + ')',
 );
 // a page that isn't an example is converted (2026-11-27): React → HTML is what React drew
@@ -143,7 +143,7 @@ await p.click('[role="group"][aria-label="Kind of page"] button:has-text("HTML")
 await answer();
 await p.waitForTimeout(1500);
 check(
-  (await label()) === 'Your page' && /index\.html/.test((await tabs())[0]) && (await starterHeading()) === 'Write something here' && /bg-clip-text/.test(await headingClass()) && /class="/.test(await code()) && !/className/.test(await code()),
+  (await label()) === 'Your page' && /index\.html/.test((await tabs())[0]) && (await starterHeading()) === 'Write something here' && /text-3xl/.test(await headingClass()) && /class="/.test(await code()) && !/className/.test(await code()),
   'HTML on it: index.html made from what React drew, the same classes as class="…" (' + (await tabs())[0] + ')',
 );
 // HTML → React: markup as JSX (style, for, value); the script's listener on #b becomes its

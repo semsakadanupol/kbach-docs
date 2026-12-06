@@ -644,6 +644,43 @@ for (const engine of [chromium, firefox]) {
   await t.close();
 }
 
+// The closing (2026-12-06): one large link on a panel, its arrow nudging over and over while the
+// link is hovered (never under reduced motion), with the playground and GitHub beside it
+for (const motion of ['no-preference', 'reduce']) {
+  const t = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: motion });
+  await t.goto(BASE + '/', { waitUntil: 'networkidle' });
+  const link = t.locator('[data-closing] a[href="/introduction"]');
+  await link.scrollIntoViewIfNeeded();
+  await t.waitForTimeout(900);
+  const arrow = () => link.locator('svg').evaluate((s) => ({ name: getComputedStyle(s).animationName, count: getComputedStyle(s).animationIterationCount }));
+  const still = await arrow();
+  const line = () => link.locator('[data-underline]').evaluate((s) => getComputedStyle(s).backgroundSize + ' at ' + getComputedStyle(s).backgroundPosition);
+  const lineBefore = await line();
+  await link.hover();
+  await t.waitForTimeout(100);
+  const hovered = await arrow();
+  await t.waitForTimeout(600);
+  const lineHovered = await line();
+  check(lineBefore === '0% 4px at 50% 100%' && lineHovered === '100% 4px at 50% 100%', motion + ': the closing link’s underline grows from the middle to both ends on hover ' + JSON.stringify({ lineBefore, lineHovered }));
+  if (motion === 'reduce') {
+    check(hovered.name === 'none', 'reduced motion: the closing arrow stays still on hover ' + JSON.stringify(hovered));
+  } else {
+    await t.mouse.move(5, 5);
+    await t.waitForTimeout(100);
+    const left = await arrow();
+    check(still.name === 'none' && hovered.name === 'nudge' && hovered.count === 'infinite' && left.name === 'none', 'the closing arrow nudges on a loop while its link is hovered, and stops after ' + JSON.stringify({ still, hovered, left }));
+    const extras = await t.$$eval('[data-closing] a', (as) => as.map((a) => a.textContent.trim()));
+    check(extras.includes('Try the playground') && extras.includes('Source on GitHub'), 'the closing panel offers the playground and GitHub ' + JSON.stringify(extras));
+    // the footer's GitHub button has company: npm, an issue, the playground, each a button of the same size
+    const row = await t.$$eval('footer ul[aria-label="Kbach elsewhere"] a', (as) => as.map((a) => ({ label: a.getAttribute('aria-label'), w: a.getBoundingClientRect().width, svg: !!a.querySelector('svg') })));
+    check(
+      JSON.stringify(row.map((r) => r.label)) === JSON.stringify(['Kbach on GitHub', 'Kbach on npm', 'Report an issue', 'Playground']) && row.every((r) => r.w === row[0].w && r.svg),
+      'the footer’s GitHub button sits in a row with npm, Report an issue and Playground ' + JSON.stringify(row),
+    );
+  }
+  await t.close();
+}
+
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));
 await b.close();
 console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
