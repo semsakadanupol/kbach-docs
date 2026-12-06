@@ -48,11 +48,12 @@ const setHtml = async (code) => {
 
 // --- status bar ---
 await setHtml('<div class="p-4">\n  <p class="text-sky-6">hi</p>\n</div>');
-// (the cursor is at the end of what was filled in: </div>, line 7 of the document)
+// (the cursor is at the end of what was filled in: </div>, line 14 of the document. Filling replaces
+// everything, so since 2026-12-05 it lands in Clear all's page, below Kbach's CDN setup: line 7 before)
 await p.focus(htmlEd);
 await p.waitForTimeout(150);
 const st = await p.locator('text=/Ln \\d+, Col \\d+/').first().textContent();
-check(st.startsWith('Ln 7, Col 11'), 'status bar shows the cursor: ' + st);
+check(st.startsWith('Ln 14, Col 11'), 'status bar shows the cursor: ' + st);
 await p.keyboard.press('Shift+Home');
 await p.waitForTimeout(100);
 check(/\((6|10) selected\)/.test(await p.locator('text=/Ln \\d+, Col \\d+/').first().textContent()), 'and the selection size');

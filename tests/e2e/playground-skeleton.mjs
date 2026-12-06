@@ -67,20 +67,27 @@ const locked = await p.$$eval('.cm-editor:visible .cm-kb-locked', (els) => els.m
 check(['<!doctype', '<html', '<head', '</head>', '<body', '>'].every((t) => locked.includes(t)) && !locked.some((t) => t.includes('lang')), 'the skeleton’s fixed text is marked (not the attributes): ' + locked.join(' '));
 check(await p.$eval('.cm-editor:visible .cm-kb-locked', (e) => Number(getComputedStyle(e).opacity) < 1), 'and shown dimmed');
 
-// --- select all + Delete: the content goes, the skeleton stays
+// --- select all + Delete: the page Clear all makes (2026-12-05, the user: "make the ctrl + a and
+// backspace like clear all button keep the script"): the content goes, the skeleton, Kbach's CDN
+// setup and the tag that loads script.js stay. Before, <head> and <body> were emptied, and Kbach
+// and the script went with them.
 await p.click(ed);
 await p.keyboard.press('Control+A');
 await p.keyboard.press('Delete');
 let s = await code();
-check(skeletonOk(s) && !bodyOf(s).trim() && !headOf(s).trim(), 'select all + Delete empties <head> and <body> but keeps the skeleton:\n' + s);
-check(/<html>/.test(s) && /<body>/.test(s), 'and the tags’ attributes it took in (the example’s lang and classes) go too');
+const loadsScript = '<script type="module" src="script.js"></script>';
+check(
+  skeletonOk(s) && bodyOf(s).includes(loadsScript) && !bodyOf(s).replace(loadsScript, '').trim() && headOf(s).includes('@kbach/browser') && headOf(s).includes('kbach.config.js') && /<title>/.test(headOf(s)),
+  'select all + Delete leaves Clear all’s page: the skeleton, its meta tags and title, Kbach’s CDN setup and the script tag:\n' + s,
+);
+check(/<html lang="en">/.test(s) && /<body>/.test(s), 'and the example’s own tag attributes (its classes) go: the tags are Clear all’s');
 
 // --- typing in a tag's name does nothing; Backspace at the start of <body> does nothing
 await cursorAfter('<htm');
 await p.keyboard.type('x');
 await p.keyboard.press('Backspace');
 s = await code();
-check(skeletonOk(s) && s.includes('<html>'), 'typing inside the name <html and Backspace there change nothing');
+check(skeletonOk(s) && s.includes('<html lang="en">'), 'typing inside the name <html and Backspace there change nothing');
 await cursorAfter('<body>');
 for (let i = 0; i < 3; i++) await p.keyboard.press('Backspace');
 s = await code();
@@ -103,6 +110,14 @@ await p.keyboard.insertText('<h2>replaced</h2>');
 await p.waitForTimeout(900);
 s = await code();
 check(skeletonOk(s) && bodyOf(s).includes('<h2>replaced</h2>') && !bodyOf(s).includes('hello'), 'select all + typing replaces the content, inside <body>');
+// and Kbach stays set up (the user: "when ctrl + a and type anything … keep script for the standard
+// kbach setup and stay out of the error"): the CDN setup, kbach.config.js and the script tag, no problem shown
+check(
+  headOf(s).includes('@kbach/browser') && headOf(s).includes('kbach.config.js') && bodyOf(s).includes(loadsScript) && bodyOf(s).indexOf('<h2>replaced</h2>') < bodyOf(s).indexOf(loadsScript),
+  'select all + typing keeps Kbach’s CDN setup and the script tag, the text above the script tag',
+);
+// (a setup problem, cdnProblems / scriptProblems, marks its line in index.html)
+check((await p.$$('.cm-editor:visible .cm-kb-errline')).length === 0, 'and index.html has no setup problem marked');
 check((await inCanvas(() => document.querySelector('h2')?.textContent)) === 'replaced', 'and the page shows it');
 
 // --- a selection across </head> <body>: only the parts inside them go

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as R
 import { clsx } from '@kbach/react';
 import type { EditorHandle, EditorStatus } from './KbachEditor';
 import type { PlaygroundMode } from '../playground/share';
-import { CheckIcon, CodeIcon, DotsIcon, DownloadIcon, ExternalIcon, FileIcon, HistoryIcon, KeyboardIcon, PanesIcon, PlayIcon, ResetIcon, SparklesIcon } from './icons';
+import { AlertIcon, CheckIcon, CodeIcon, DotsIcon, DownloadIcon, ExternalIcon, FileIcon, HistoryIcon, KeyboardIcon, PanesIcon, PlayIcon, ResetIcon, SparklesIcon } from './icons';
 
 // The playground's smaller pieces: file tabs, the console, the examples
 // menu, the editor's status bar, the drag handle between panes, and the
@@ -333,6 +333,82 @@ const SHORTCUTS: [string, string][] = [
   ['Ctrl+I', 'Select the enclosing tag or block'],
   ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / redo'],
 ];
+
+/** What a ConfirmDialog asks, and what its main button does. */
+export interface Confirm {
+  title: string;
+  text: string;
+  ok: string;
+  run: () => void;
+}
+
+/**
+ * Asks before the editor's code is replaced (2026-12-05, the user: "alert text that everything will
+ * lose if they change to new example or switch to react or html"): another example, the other kind
+ * of page, a blank page. Only asked when there's something to lose. Esc, the backdrop and "Keep
+ * editing" keep the code; the focus starts there, so Enter doesn't replace the code by accident.
+ */
+export function ConfirmDialog({ ask, onClose }: { ask: Confirm; onClose: () => void }) {
+  const cancel = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    cancel.current?.focus();
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="kb-confirm-title" aria-describedby="kb-confirm-text">
+      <div className="absolute inset-0 bg-scrim/60 backdrop-blur-sm motion-safe:animate-[kbd-fade_200ms_ease-out]" onClick={onClose} />
+      {/* a heads-up, not a threat (the user, 2026-12-05: "keep it as warning, now it looks like a
+          threaten"): the docs' Warning callout amber and icon, a soft glow behind them, what
+          happens in plain words, that Undo is there after, and a plain main button, not a red one */}
+      <div className="relative w-full max-w-[26rem] overflow-hidden rounded-2xl border border-line bg-page shadow-2xl motion-safe:animate-[kbd-fade-up_260ms_cubic-bezier(0.22,1,0.36,1)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(70%_100%_at_0%_0%,rgb(217_119_6/0.13),transparent)] dark:bg-[radial-gradient(70%_100%_at_0%_0%,rgb(251_191_36/0.10),transparent)]" aria-hidden="true" />
+        <div className="relative p-5 sm:p-6">
+          <span className="grid size-10 place-items-center rounded-xl bg-amber-6/12 text-[19px] text-amber-8 ring-1 ring-amber-6/20 dark:text-amber-4" aria-hidden="true">
+            <AlertIcon />
+          </span>
+          <h2 id="kb-confirm-title" className="mt-4 font-display text-xl leading-7 font-semibold text-ink">
+            {ask.title}
+          </h2>
+          <p id="kb-confirm-text" className="mt-2 text-[15px] leading-6 text-muted">
+            {ask.text}
+          </p>
+          <p className="mt-3 flex items-center gap-1.5 text-[13px] text-faint">
+            <ResetIcon className="shrink-0 text-[14px]" />
+            Changed your mind? You can undo it right after.
+          </p>
+        </div>
+        <div className="relative flex flex-col-reverse gap-2 border-t border-line bg-panel px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+          <button
+            ref={cancel}
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-line bg-card px-4 py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-gold active:bg-raised pointer-coarse:py-2.5"
+          >
+            Keep editing
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              ask.run();
+            }}
+            className="rounded-lg bg-ink px-4 py-2 text-center text-sm font-semibold text-page transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:opacity-90 pointer-coarse:py-2.5"
+          >
+            {ask.ok}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function ShortcutSheet({ onClose }: { onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);

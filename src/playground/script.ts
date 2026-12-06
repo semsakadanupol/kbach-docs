@@ -36,7 +36,26 @@ export async function compileScript(source: string, lang: ScriptLang, opts: { gu
   return { code: opts.guard === false ? js : guardLoops(js) };
 }
 
-const REGEX_AFTER_WORD = new Set(['return', 'typeof', 'case', 'do', 'else', 'in', 'of', 'new', 'delete', 'void', 'throw', 'yield', 'await', 'instanceof']);
+/**
+ * TypeScript → JavaScript a reader keeps editing, for the JS / TS switch: the types go, the JSX
+ * (React mode) and everything else stays as written. Before 2026-12-05 switching to JS kept the
+ * types, so the script stopped on its first one (a SyntaxError; a blank preview in React mode).
+ * null when the source doesn't parse.
+ */
+export async function stripTypes(source: string, jsx: boolean): Promise<string | null> {
+  try {
+    const { transform } = await import('sucrase');
+    return transform(source, {
+      transforms: jsx ? ['jsx', 'typescript'] : ['typescript'],
+      jsxRuntime: 'preserve',
+      disableESTransforms: true,
+    }).code;
+  } catch {
+    return null;
+  }
+}
+
+const REGEX_AFTER_WORD =new Set(['return', 'typeof', 'case', 'do', 'else', 'in', 'of', 'new', 'delete', 'void', 'throw', 'yield', 'await', 'instanceof']);
 
 /**
  * Inserts `__kbLoop(<line>);` at the start of every braced `for`, `while`

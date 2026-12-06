@@ -88,6 +88,8 @@ check(fixed.includes('class="p-4 hover:(bg-blue-6 underline)"'), 'Fix all fixes 
 // mode's CSS is the playground's own engine, the beta; an HTML page's is the CDN script's
 // latest, which has compose from 1.1.1 on)
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("React")');
+// the page was changed above, so it asks first (ConfirmDialog, 2026-12-05): yes
+await p.locator('[role="alertdialog"] button').last().click();
 await p.waitForTimeout(2500);
 await tab('kbach.config.js');
 await p.fill(ed, "module.exports = {\n  darkMode: 'class',\n  compose: { btn: 'rounded-lg bg-blue-6 px-4 py-2 text-white' },\n};\n");

@@ -414,15 +414,28 @@ const setRunErrors = StateEffect.define<RunError[]>();
 const fromOutside = Annotation.define<boolean>();
 
 /**
+ * What index.html starts from when everything in it is replaced (select all, then Backspace,
+ * Delete, Cut, typing or pasting a snippet): the page the playground's Clear all makes, with
+ * Kbach's CDN setup and the script tag (2026-12-05, the user: "make the ctrl + a and backspace
+ * like clear all button keep the script", then "when ctrl + a and type anything … keep script
+ * for the standard kbach setup and stay out of the error"). Before, <head> and <body> were
+ * emptied, and Kbach and the script went with them (a "no CDN script" error).
+ */
+const clearedDocument = Facet.define<() => string | null, (() => string | null) | null>({ combine: (v) => v[0] ?? null });
+
+/**
  * Keeps the skeleton: an edit that leaves it whole goes through as it is
  * (typing inside <head> or <body>, or in the <html>, <head> and <body> tags'
- * attributes; Format, Undo, pasting a whole document). One that would break
- * it keeps only its parts in those places (select all + Delete empties the
- * head and the body, the tags stay), and only if what's left still has the
- * skeleton. One that only touches the fixed text does nothing.
+ * attributes; Format, Undo, pasting a whole document). Everything replaced
+ * starts from clearedDocument, the new text on the body's first line. Any
+ * other edit that would break it keeps only its parts in the editable
+ * places, and only if what's left still has the skeleton. One that only
+ * touches the fixed text does nothing.
  */
 const skeletonFilter = EditorState.transactionFilter.of((tr) => {
-  if (!tr.docChanged || tr.annotation(fromOutside)) return tr;
+  // Undo and Redo go back to a document the editor already had, so they pass too: Ctrl+Z after a
+  // pasted page (which skipped the lock) didn't bring the old one back while the lock stood in between
+  if (!tr.docChanged || tr.annotation(fromOutside) || tr.isUserEvent('undo') || tr.isUserEvent('redo')) return tr;
   const before = tr.startState.doc.toString();
   const parts = documentParts(before);
   if (!parts) return tr; // not a whole document: nothing to keep
@@ -445,6 +458,21 @@ const skeletonFilter = EditorState.transactionFilter.of((tr) => {
     if (fromA <= parts.head.from && toA >= parts.body.to) all = true;
   });
   if (all) {
+    const cleared = tr.startState.facet(clearedDocument)?.() ?? null;
+    const clearedParts = cleared ? documentParts(cleared) : null;
+    if (cleared && clearedParts) {
+      // on the body's first line, where Clear all puts the cursor: what was typed or pasted (its
+      // lines indented like the body's), the cursor after it
+      const at = clearedParts.body.from + (/^\n[ \t]*/.exec(cleared.slice(clearedParts.body.from))?.[0].length ?? 0);
+      const indent = /[ \t]*$/.exec(cleared.slice(0, at))?.[0] ?? '';
+      const typed = after.trim().replace(/\n(?=.)/g, '\n' + indent);
+      return {
+        changes: { from: 0, to: tr.startState.doc.length, insert: cleared.slice(0, at) + typed + cleared.slice(at) },
+        selection: EditorSelection.cursor(at + typed.length),
+        scrollIntoView: true,
+        userEvent,
+      };
+    }
     const text = after.trim() ? '\n' + after.trim().replace(/^(?=.)/gm, '    ') + '\n  ' : '';
     // the tags' attributes the selection took in go too (they're the reader's, like the content)
     const covered = (r: { from: number; to: number }) => {
@@ -708,7 +736,8 @@ const scrollbars = ViewPlugin.fromClass(
       ] as const) {
         thumb.addEventListener('pointerdown', (e) => this.startDrag(e, axis));
         bar.addEventListener('pointerdown', (e) => {
-          if (e.target === bar || e.target === this.marks) this.page(e, axis);
+          // (the ruler's marks let the pointer through: a click on one is a click on the track)
+          if (e.target === bar || e.target === this.marks) this.jump(e, axis);
         });
       }
       window.addEventListener('pointermove', this.onMove);
@@ -814,14 +843,28 @@ const scrollbars = ViewPlugin.fromClass(
       this.drag = null;
     };
 
-    /** A click on the track, above or below the thumb: a page that way, as VS Code does. */
-    page(e: PointerEvent, axis: 'y' | 'x') {
+    /**
+     * A click on the track jumps there, as in VS Code: the thumb's middle goes to the point
+     * clicked, and holding the button on drags it on from there (2026-12-05, the user: "the
+     * code view scroll like vscode, click go at the position clicked"). Before, a click paged
+     * one screen towards it. A click on a mark on the ruler goes to it the same way.
+     */
+    jump(e: PointerEvent, axis: 'y' | 'x') {
       if (e.button !== 0) return;
       e.preventDefault();
       const s = this.view.scrollDOM;
-      const thumb = (axis === 'y' ? this.vthumb : this.hthumb).getBoundingClientRect();
-      if (axis === 'y') s.scrollBy({ top: e.clientY < thumb.top ? -s.clientHeight * 0.9 : s.clientHeight * 0.9 });
-      else s.scrollBy({ left: e.clientX < thumb.left ? -s.clientWidth * 0.9 : s.clientWidth * 0.9 });
+      const bar = (axis === 'y' ? this.vbar : this.hbar).getBoundingClientRect();
+      const size = axis === 'y' ? this.vthumb.offsetHeight : this.hthumb.offsetWidth;
+      const track = (axis === 'y' ? bar.height : bar.width) - size;
+      const range = axis === 'y' ? s.scrollHeight - s.clientHeight : s.scrollWidth - s.clientWidth;
+      if (track <= 0 || range <= 0) return;
+      const at = (axis === 'y' ? e.clientY - bar.top : e.clientX - bar.left) - size / 2;
+      const scroll = (Math.min(track, Math.max(0, at)) / track) * range;
+      if (axis === 'y') s.scrollTop = scroll;
+      else s.scrollLeft = scroll;
+      // the button still down: a drag from here, as on the thumb
+      this.drag = { axis, start: axis === 'y' ? e.clientY : e.clientX, scroll, ratio: range / track };
+      (axis === 'y' ? this.vthumb : this.hthumb).classList.add('cm-kb-thumb-active');
     }
 
     destroy() {
@@ -1082,11 +1125,18 @@ interface KbachEditorProps {
   tsPath?: string | null;
   /** F12 / Ctrl+click found a definition in another of the reader's files. */
   onOpenFile?: (path: string, from: number, to: number) => void;
+  /**
+   * Pasted text: the whole file to put in its place (a pasted page with <html>, <head> and
+   * <body> replaces index.html), or null to paste it as usual.
+   */
+  onPasteDocument?: (pasted: string) => string | null;
+  /** With lockSkeleton: what the file becomes when everything in it is deleted (Clear all's page). */
+  onClearDocument?: () => string;
 }
 
 /** CodeMirror with Kbach completion, hover and checks. Controlled by `value`/`onChange`. */
 export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(function KbachEditor(
-  { value, onChange, mode = 'html', wrap = false, docKey, hidden = false, label, onStatus, onRun, onNotice, errors, recheck, lockSkeleton = false, tsPath = null, onOpenFile },
+  { value, onChange, mode = 'html', wrap = false, docKey, hidden = false, label, onStatus, onRun, onNotice, errors, recheck, lockSkeleton = false, tsPath = null, onOpenFile, onPasteDocument, onClearDocument },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -1097,8 +1147,8 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(function K
   const language = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
-  const cb = useRef({ onStatus, onRun, onNotice, mode, onOpenFile });
-  cb.current = { onStatus, onRun, onNotice, mode, onOpenFile };
+  const cb = useRef({ onStatus, onRun, onNotice, mode, onOpenFile, onPasteDocument, onClearDocument });
+  cb.current = { onStatus, onRun, onNotice, mode, onOpenFile, onPasteDocument, onClearDocument };
   const tsCompartment = useRef(new Compartment());
   /** The TypeScript features for a file (none for HTML and Kbach's outputs). */
   const tsFor = (path: string | null): Extension =>
@@ -1259,7 +1309,26 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(function K
           swatchPlugin,
           pickedField,
           runErrorsField,
-          lockSkeleton ? skeletonLock : [],
+          lockSkeleton ? [skeletonLock, clearedDocument.of(() => cb.current.onClearDocument?.() ?? null)] : [],
+          // a whole page pasted (2026-12-05): it takes the file's place, as one step Ctrl+Z undoes.
+          // Before, the skeleton lock put it inside <body>, a page inside a page. Runs before
+          // CodeMirror's own paste (an extension's handlers go first).
+          EditorView.domEventHandlers({
+            paste: (e, v) => {
+              const text = e.clipboardData?.getData('text/plain');
+              const doc = text ? (cb.current.onPasteDocument?.(text) ?? null) : null;
+              if (doc === null) return false;
+              e.preventDefault();
+              v.dispatch({
+                changes: { from: 0, to: v.state.doc.length, insert: doc },
+                selection: { anchor: 0 },
+                effects: EditorView.scrollIntoView(0, { y: 'start' }),
+                userEvent: 'input.paste',
+                annotations: fromOutside.of(true),
+              });
+              return true;
+            },
+          }),
           kbachTheme,
           darkness.current.of(EditorView.darkTheme.of(site.isDark)),
           syntaxHighlighting(kbachHighlight),

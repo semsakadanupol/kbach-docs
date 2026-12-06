@@ -518,7 +518,48 @@ npm run lint       # ESLint
   editor's Clear all go through `blankPage(kind)` in Playground.tsx, which
   also puts `kbach.config.js` back to the default (`defaultConfigFor(mode)`
   in share.ts: `DEFAULT_CONFIG`, or its `window.kbachConfig` form for HTML;
-  a fresh page, not the last example's colors; Undo brings it back). The
+  a fresh page, not the last example's colors; Undo brings it back).
+  Asking first (2026-12-05, the user: "alert text that everything will lose
+  if they change to new example or switch to react or html"): another
+  example (the gallery), HTML / React (the header, ⋯, the palette) and a
+  blank page (⋯, the gallery, the palette) go through `askFirst` in
+  Playground.tsx, which shows `ConfirmDialog` (PlaygroundParts.tsx, an
+  `alertdialog`, the focus on Cancel, Esc and the backdrop cancel) when
+  there's something to lose (`hasEdits`: an edited example, or another
+  page the reader changed since it was put in the editor; `loadedKey` in
+  Playground.tsx is the files as they were loaded, `null` for code that's
+  the reader's from the start: their last code brought back, an Undo).
+  Unchanged code switches at once, a fresh blank or converted page too
+  (the user: "show only [when the] user edit[s] the blank page first"). Clear all and
+  "Reset <example>" don't ask: they say what they do, and Undo is there.
+  The dialog is a heads-up, not a threat (the user: "keep it as warning,
+  now it looks like a threaten"): the docs' Warning callout icon and amber
+  with a soft glow, "won't be kept" wording, a line that Undo is there
+  right after (true: every case that asks gets the status bar's Undo),
+  "Keep editing" and a plain ink button, no red; the buttons stack
+  full-width on a phone.
+  Select all + Backspace (or Delete, or Cut) in index.html leaves the page
+  Clear all makes (2026-12-05, "make the ctrl + a and backspace like clear
+  all button keep the script"): the editor's `onClearDocument` (the
+  `clearedDocument` facet the skeleton lock reads) gets `clearedIndex` from
+  Playground.tsx, so Kbach's CDN setup and the script tag stay (React's
+  index.html keeps its `#root`). Before, it emptied `<head>` and `<body>`.
+  Select all + typing (or pasting a snippet) starts from the same page,
+  the text on the body's first line above the script tag ("when ctrl + a
+  and type anything … keep script for the standard kbach setup and stay
+  out of the error"): before, the head was emptied and the editor marked
+  "no CDN script".
+  It changes only index.html: script.js and kbach.config.js stay. Undo and
+  Redo skip the skeleton lock (they go back to a document the editor had).
+  A whole page pasted into index.html (`<html>` and `<body>` in the pasted
+  text; 2026-12-05, "smart replace when … paste the code have
+  html>head>body") takes the file's place: `pasteDocument` in
+  Playground.tsx (`ensureDocument`, then Kbach's CDN setup and the script
+  tag if the page had them) through the editor's `onPasteDocument`, a
+  paste handler that runs before CodeMirror's and bypasses the skeleton
+  lock (`fromOutside`), as one step Ctrl+Z undoes. Before, the lock put the
+  page inside `<body>`. A snippet pastes as usual.
+  `tests/e2e/playground-switch.mjs` checks all of it. The
   gallery's grid sits in a scrolling wrapper so `sm:auto-rows-fr` gives every
   row the tallest card's height (on the scrolling element itself, fr rows
   shared out the dialog's height and one row of results stretched). Each config defines the same mode-following names (surface,
@@ -565,6 +606,13 @@ npm run lint       # ESLint
   next), Alt+click adds a cursor. An arbitrary hex color's swatch
   (`bg-[#ff6600]`) opens the native color picker (one shared input on the
   page, so redrawn swatches don't close it) and writes the color back.
+  The editor draws its own scrollbars (`scrollbars` in KbachEditor.tsx,
+  always there, the vertical one an overview ruler of warnings, errors,
+  the inspector's pick and the cursor). A click on the track jumps there,
+  as VS Code does: the thumb's middle on the point clicked, and holding the
+  button drags on from there (`jump`, 2026-12-05, the user: "the code view
+  scroll like vscode, click go at the position clicked"; it used to page
+  one screen). `playground-scrollbars-tooltips.mjs` checks it.
   `tests/e2e/playground-typescript.mjs`, `playground-vscode.mjs`.
 - **HTML mode is a plain page, Kbach from its CDN (2026-11-27).** The user:
   "the html version is not correct it can't use kbach config directly and
@@ -626,7 +674,11 @@ npm run lint       # ESLint
     `SCRIPT_MARK` in place of the tag (`withScriptMark`) and the compiled
     module there (`canvasDocument` measures the error-line offset at that
     spot); with no tag it doesn't run (`script: null`), as on a real page.
-    The JS / TS switch renames the tag (`renameScriptTag`); the examples
+    The JS / TS switch renames the tag (`renameScriptTag`). TS → JS also
+    takes the types out (`switchLang` in Playground.tsx: `stripTypes` in
+    script.ts, Sucrase with `jsxRuntime: 'preserve'`, then Prettier), with
+    an Undo; before 2026-12-05 the types stayed, so the script stopped at
+    the first one and a React page went blank. JS → TS changes no code. The examples
     with a script, blank pages and React → HTML get it (`withScriptTag`),
     HTML → React drops it. "Has a script" (reload instead of morph) is now
     the script file with code and its tag, or an inline `<script>` with

@@ -23,6 +23,11 @@ const canvasStart = () => p.evaluate(() => document.querySelector('iframe[title=
 // the header's example name (the gallery button)
 const label = () => p.$eval('button[aria-haspopup="dialog"] .truncate.font-semibold', (e) => e.textContent.trim());
 const edited = () => p.$('[aria-label="(edited)"]');
+// a page of the reader's own asks before it's replaced (ConfirmDialog, 2026-12-05): say yes
+const answer = async () => {
+  const yes = p.locator('[role="alertdialog"] button').last();
+  if (await yes.waitFor({ state: 'visible', timeout: 800 }).then(() => true, () => false)) await yes.click();
+};
 
 // 1. the header names the example; the gallery lists every one, with its pictures
 const ids = [...readFileSync(new URL('../../src/playground/examples.ts', import.meta.url), 'utf-8').matchAll(/\bid: '([\w-]+)'/g)].map((m) => m[1]);
@@ -135,6 +140,7 @@ check(
 // a page that isn't an example is converted (2026-11-27): React → HTML is what React drew
 const headingClass = () => canvasFrame().evaluate(() => document.querySelector('h1')?.className ?? '');
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("HTML")');
+await answer();
 await p.waitForTimeout(1500);
 check(
   (await label()) === 'Your page' && /index\.html/.test((await tabs())[0]) && (await starterHeading()) === 'Write something here' && /bg-clip-text/.test(await headingClass()) && /class="/.test(await code()) && !/className/.test(await code()),
@@ -151,6 +157,7 @@ await p.click('[role="tablist"][aria-label="Files"] [role="tab"]:has-text("JS")'
 await p.fill('.cm-editor:visible .cm-content', "let n = 0;\nconst button = document.getElementById('b');\nbutton.addEventListener('click', (e) => {\n  e.target.textContent = 'Count ' + ++n;\n});\ndocument.title = 'Converted';");
 await p.waitForTimeout(1200);
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("React")');
+await answer();
 await p.waitForTimeout(3500);
 const app = await code();
 await canvasFrame().click('#b');
@@ -176,6 +183,7 @@ check(
   "the script's listener and the inline onclick become onClick props, its variable moves up, the rest runs in a useEffect (" + app.slice(0, 160) + '…)',
 );
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("HTML")');
+await answer();
 await p.waitForTimeout(1500);
 const back = await canvasFrame().evaluate(() => ({ count: document.getElementById('b')?.textContent, bg: getComputedStyle(document.getElementById('b')).backgroundColor }));
 check(/index\.html/.test((await tabs())[0]) && back.count === 'Count 1' && back.bg === 'rgb(14, 165, 233)', 'and HTML again: the page as React left it, same classes ' + JSON.stringify(back));
@@ -187,10 +195,12 @@ await p.click('[role="tablist"][aria-label="Files"] [role="tab"] >> nth=0');
 await p.click('button[aria-label="More"]');
 const firstItem = await p.$eval('[role="menu"][aria-label="More"] [role="menuitem"]', (b) => b.textContent.trim());
 await p.click('[role="menu"][aria-label="More"] [role="menuitem"]:has-text("New blank page")');
+await answer();
 await p.waitForTimeout(800);
 check(firstItem === 'New blank page' && (await label()) === 'Your page' && (await starterHeading()) === 'Write something here', '⋯ starts with New blank page, and it opens the starter');
 // back to React (a blank React page), for the share link below
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("React")');
+await answer();
 await p.waitForTimeout(2500);
 await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 // (Share goes to the new link: the page loads again from it)

@@ -7,7 +7,7 @@ import { ExamplesGallery } from './ExamplesGallery';
 import { CommandPalette, type PaletteItem } from './CommandPalette';
 import { Logo } from './Logo';
 import { PHONE_MAX, SIDE_BY_SIDE_MIN } from '../playground/panes';
-import { ConsolePanel, FileTab, LayoutMenu, MoreMenu, PhoneBar, ShortcutSheet, Splitter, StatusBar, Switch, type LogLine, type Notice, type PaneLayout } from './PlaygroundParts';
+import { ConfirmDialog, ConsolePanel, FileTab, LayoutMenu, MoreMenu, PhoneBar, ShortcutSheet, Splitter, StatusBar, Switch, type Confirm, type LogLine, type Notice, type PaneLayout } from './PlaygroundParts';
 import { cssForClasses, loadPlaygroundEngine, setPlaygroundTheme, setProjectClasses, suggestFor, type PlaygroundCss } from '../playground/engine';
 import { DEFAULT_CONFIG, parseConfig, themeFromConfig } from '../playground/config';
 import { useRouter } from 'next/navigation';
@@ -25,7 +25,8 @@ import { PATHS } from '../playground/ts/options';
 import { dropFile, syncFile, warmUp } from '../playground/ts/client';
 import { CANVAS_SANDBOX, canvasBase, canvasDocument, classesInHtml, type CanvasDevice, exportDocument, inlineParts, sandboxedTab, scriptCandidates, tagsInCode, withFullUrls } from '../playground/canvas';
 import { fixInGroups, flatClasses, flatHtml } from '../playground/groups';
-import { compileScript, type ScriptLang } from '../playground/script';
+import { compileScript, stripTypes, type ScriptLang } from '../playground/script';
+import { formatCode } from '../playground/format';
 import { defaultConfigFor, initialFiles, isPristineExample, saveFiles, savedFiles, shareHash, type PlaygroundFiles, type PlaygroundMode } from '../playground/share';
 import { REACT_INDEX_HTML, classLiteralFor, jsxClassMarkup, reactIndexFor, withMount } from '../playground/react';
 import { applyChange } from '../playground/design';
@@ -143,6 +144,11 @@ function canvasSheet(result: PlaygroundCss, mode: PlaygroundMode): string {
   return mode === 'react' ? result.stylesheet : canvasBase();
 }
 
+/** The files as one string, to tell whether the reader changed them since they were loaded. */
+function filesKey(f: Pick<PlaygroundFiles, 'html' | 'script' | 'lang' | 'config' | 'mode'>): string {
+  return [f.mode, f.lang, f.html, f.script, f.config].join('\u0000');
+}
+
 // --- the playground --------------------------------------------------------
 /**
  * A free-form Kbach playground, CodePen style: HTML with Kbach classes, and
@@ -173,6 +179,11 @@ export function Playground() {
   const [config, setConfig] = useState(initial.config);
   // html: index.html and a script; react: index.html and App.jsx, run with real React (react.ts)
   const [mode, setMode] = useState<PlaygroundMode>(initial.mode);
+  // The code as it was put in the editor (an example, a blank page, a converted one, a shared link):
+  // until the reader changes it there's nothing to lose, so switching away doesn't ask (2026-12-05,
+  // the user: "show only [when the] user edit[s] the blank page first"). null: the code is the
+  // reader's from the start (their last code brought back, an Undo).
+  const [loadedKey, setLoadedKey] = useState<string | null>(() => filesKey({ html: ensureDocument(initial.html), script: initial.script, lang: initial.lang, config: initial.config, mode: initial.mode }));
   // the reader's files, and what Kbach makes from them (read-only): the
   // stylesheet, and the React Native style objects. A React page opens on App.jsx.
   const [file, setFile] = useState<FileId>(initial.mode === 'react' ? 'script' : 'html');
@@ -238,6 +249,8 @@ export function Playground() {
   // the command palette (Ctrl+Shift+P, F1) or the file list (Ctrl+P), as in VS Code
   const [palette, setPalette] = useState<'commands' | 'files' | null>(null);
   const [gallery, setGallery] = useState(false);
+  // "your changes won’t be kept" before another example, the other kind of page or a blank page
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
   // on a phone, which pane fills the screen: the result first
   const [phoneView, setPhoneView] = useState<'code' | 'preview'>('preview');
   // the playground is its own page, always full screen
@@ -659,7 +672,7 @@ export function Playground() {
 
 
   /** Swaps in other code (an example, or the reader's last code). Edited code gets an Undo. */
-  const replaceCode = (files: PlaygroundFiles, id: string | null, label: string) => {
+  const replaceCode = (files: PlaygroundFiles, id: string | null, label: string, theirs = false) => {
     const before = { html, script, lang, config, mode, exampleId };
     const wasEdited = !isPristineExample({ html, script, lang, config, mode });
     setNotice(
@@ -677,6 +690,7 @@ export function Playground() {
                 setMode(before.mode);
                 setFile(before.mode === 'react' ? 'script' : 'html');
                 setExampleId(before.exampleId);
+                setLoadedKey(null);
                 setLoads((n) => n + 1);
                 setNotice({ text: 'Your code is back', kind: 'ok' });
               },
@@ -688,6 +702,7 @@ export function Playground() {
     setScript(files.script);
     setLang(files.lang);
     setConfig(files.config);
+    setLoadedKey(theirs ? null : filesKey({ ...files, html: ensureDocument(files.html) }));
     // another kind of page opens on its main file: index.html, or App.jsx
     if (files.mode !== mode) setFile(files.mode === 'react' ? 'script' : 'html');
     setMode(files.mode);
@@ -704,7 +719,7 @@ export function Playground() {
   };
   const restoreLastCode = () => {
     if (!lastCode) return;
-    replaceCode(lastCode, lastCode.example, 'Restored your last code');
+    replaceCode(lastCode, lastCode.example, 'Restored your last code', true);
   };
 
   // a fresh start, with the way back to what the reader wrote last time
@@ -956,6 +971,111 @@ export function Playground() {
     replaceCode({ html: page, script: REACT_NOTE(scriptName), lang: 'js', config: configAsScript(config), mode: 'html' }, null, 'Made into HTML: what React drew, the same classes');
     setFile('html');
   };
+  // Asking first (ConfirmDialog, 2026-12-05): only when there's something to lose: an edited example,
+  // or another page the reader changed since it was put in the editor (a blank page they've typed in,
+  // their last code). A blank or converted page as it came doesn't ask. The status bar's Undo stays
+  // as a second way back.
+  const hasEdits = edited || (!example && !nothingToClear && filesKey({ html, script, lang, config, mode }) !== loadedKey);
+  const LOST = 'The changes you made here won’t be kept.';
+  const askFirst = (ask: Omit<Confirm, 'run'>, run: () => void) => (hasEdits ? setConfirm({ ...ask, run }) : run());
+  const askSwitchMode = (next: PlaygroundMode) => {
+    if (next === mode) return;
+    const name = next === 'react' ? 'React' : 'HTML';
+    askFirst(
+      {
+        title: 'Switch to ' + name + '?',
+        text: example
+          ? 'The ' + name + ' version of ' + example.name + ' takes the place of the code in the editor. ' + LOST
+          : next === 'react'
+            ? 'This page is rewritten as a React component. Code that can’t be carried over won’t be kept.'
+            : 'What React drew comes along as HTML. The rest of ' + scriptName + ' won’t be kept.',
+        ok: 'Switch to ' + name,
+      },
+      () => void switchMode(next),
+    );
+  };
+  const askExample = (id: string, kind: PlaygroundMode, then?: () => void) => {
+    const name = exampleById(id)?.name ?? 'the example';
+    askFirst({ title: 'Open ' + name + '?', text: name + ' takes the place of the code in the editor. ' + LOST, ok: 'Open ' + name }, () => {
+      pickExample(id, kind);
+      then?.();
+    });
+  };
+  const askBlank = (kind: PlaygroundMode, then?: () => void) =>
+    askFirst({ title: 'Start a blank page?', text: 'A blank ' + (kind === 'react' ? 'React' : 'HTML') + ' page takes the place of the code in the editor. ' + LOST, ok: 'Start blank' }, () => {
+      void blankPage(kind, kind === 'react' ? 'New blank React page' : 'New blank page', true);
+      then?.();
+    });
+
+  /**
+   * index.html with everything deleted from it (select all + Backspace): the page Clear all makes,
+   * Kbach's CDN setup and the script tag kept (or React's index.html with its #root). 2026-12-05.
+   */
+  const clearedIndex = () => (react ? REACT_INDEX_HTML : withScriptTag(withCdnSetup(EMPTY_DOCUMENT), lang));
+
+  /**
+   * A whole page pasted into index.html (2026-12-05, the user: "smart replace when … paste the code
+   * have html>head>body"): it becomes index.html, instead of landing inside <body> as a page in a
+   * page. Kbach keeps working: an HTML page that loaded Kbach's CDN setup (kbach.config.js, the CDN
+   * script) and its script file still does. null: not a whole page, paste it as usual.
+   */
+  const pasteDocument = (pasted: string): string | null => {
+    if (!/<html[\s>]/i.test(pasted) || !/<body[\s>]/i.test(pasted)) return null;
+    let doc = ensureDocument(pasted.trim() + '\n');
+    if (!react && hasCdnScript(html)) doc = withCdnSetup(doc);
+    if (!react && hasScriptTag(html)) doc = withScriptTag(doc, lang);
+    setNotice({ text: 'Pasted a whole page: it replaced index.html (Ctrl+Z brings the old one back)', kind: 'ok' });
+    return doc;
+  };
+
+  /**
+   * JavaScript or TypeScript. JS → TS keeps the code as it is (JavaScript is TypeScript already);
+   * TS → JS takes the types out (stripTypes, then Prettier lays it out), with an Undo. Before
+   * 2026-12-05 the types stayed, so the script stopped at the first one and a React page went blank.
+   */
+  const switchLang = async (next: ScriptLang) => {
+    if (next === lang) return;
+    // an HTML page loads script.js or script.ts: the tag follows the file
+    const followTag = () => {
+      if (!react) setHtml((h) => renameScriptTag(h, next));
+    };
+    if (next === 'ts' || !script.trim()) {
+      setLang(next);
+      followTag();
+      return;
+    }
+    const before = { script, lang, html };
+    const stripped = await stripTypes(script, react);
+    if (stripped === null) {
+      setNotice({ text: 'Fix the error in ' + scriptName + ' first: its types can only come out of code that parses', kind: 'error' });
+      return;
+    }
+    let js = stripped;
+    try {
+      js = (await formatCode(stripped, react ? 'jsx' : 'js')).code;
+    } catch {
+      // Prettier couldn't lay it out: the stripped code as it is
+    }
+    setScript(js);
+    setLang('js');
+    followTag();
+    setLoads((n) => n + 1);
+    if (js === before.script) return;
+    setNotice({
+      text: 'Now JavaScript: the types were taken out',
+      kind: 'ok',
+      action: {
+        label: 'Undo',
+        run: () => {
+          setScript(before.script);
+          setLang(before.lang);
+          setHtml(before.html);
+          setLoads((n) => n + 1);
+          setNotice({ text: 'TypeScript is back', kind: 'ok' });
+        },
+      },
+    });
+  };
   // the project's files, as the tabs list them (VS Code-style icons)
   const fileIcon = (text: string, color: string) => (
     <span className="w-4 shrink-0 text-center font-mono text-[10px] font-bold" style={{ color }} aria-hidden="true">
@@ -995,12 +1115,12 @@ export function Playground() {
     { id: 'autorun', label: autoRun ? 'Turn Auto-run off' : 'Turn Auto-run on', run: () => switchAutoRun(!autoRun) },
     { id: 'format', label: 'Format the file', hint: 'and sort the classes', keys: 'Shift+Alt+F', run: () => void activeEditor()?.format() },
     { id: 'line', label: 'Go to line…', keys: 'Ctrl+G', run: () => activeEditor()?.goToLineBox() },
-    { id: 'blank', label: 'New blank page', hint: mode === 'react' ? 'React' : 'HTML', run: () => void blankPage(mode, mode === 'react' ? 'New blank React page' : 'New blank page', true) },
+    { id: 'blank', label: 'New blank page', hint: mode === 'react' ? 'React' : 'HTML', run: () => askBlank(mode) },
     {
       id: 'mode',
       label: mode === 'react' ? 'Switch to HTML' : 'Switch to React',
       hint: example ? example.name : 'converts this page',
-      run: () => void switchMode(mode === 'react' ? 'html' : 'react'),
+      run: () => askSwitchMode(mode === 'react' ? 'html' : 'react'),
     },
     { id: 'gallery', label: 'Open the examples', run: () => setGallery(true) },
     { id: 'share', label: 'Share: copy a link to this page', run: share },
@@ -1148,7 +1268,7 @@ export function Playground() {
               key={m}
               type="button"
               aria-pressed={mode === m}
-              onClick={() => switchMode(m)}
+              onClick={() => askSwitchMode(m)}
               title={m === 'react' ? 'React: write App.jsx, a component with className, run with real React' : 'HTML: write index.html, with an optional script'}
               className={clsx('rounded-md px-2.5 py-1 transition-colors', mode === m ? 'bg-card text-ink shadow-xs' : 'text-muted hover:text-ink active:text-ink')}
             >
@@ -1163,16 +1283,13 @@ export function Playground() {
             <LayoutMenu layout={layout} shown={shownLayout} narrow={narrow} onChange={switchLayout} />
           </div>
           <MoreMenu
-            onBlank={() => {
-              blankPage(mode, mode === 'react' ? 'New blank React page' : 'New blank page', true);
-              setPhoneView('code');
-            }}
+            onBlank={() => askBlank(mode, () => setPhoneView('code'))}
             onOpenTab={openInTab}
             onDownload={download}
             onReset={example && edited ? { name: example.name, run: () => pickExample(example.id, mode) } : null}
             onRestore={lastCode ? restoreLastCode : null}
             layout={phone ? undefined : { shown: shownLayout, onChange: switchLayout }}
-            kind={{ mode, onChange: switchMode }}
+            kind={{ mode, onChange: askSwitchMode }}
           />
           <button
             type="button"
@@ -1227,11 +1344,7 @@ export function Playground() {
                           key={l}
                           type="button"
                           aria-pressed={lang === l}
-                          onClick={() => {
-                            setLang(l);
-                            // an HTML page loads script.js or script.ts: the tag follows the file
-                            if (!react) setHtml((h) => renameScriptTag(h, l));
-                          }}
+                          onClick={() => void switchLang(l)}
                           title={l === 'ts' ? 'TypeScript: types are stripped before it runs' : 'JavaScript'}
                           className={clsx(
                             'rounded px-1.5 py-0.5 transition-colors @min-[40rem]:px-2',
@@ -1278,6 +1391,8 @@ export function Playground() {
                   value={html}
                   onChange={setHtml}
                   lockSkeleton
+                  onPasteDocument={pasteDocument}
+                  onClearDocument={clearedIndex}
                   wrap={wrap}
                   docKey={loads}
                   hidden={file !== 'html'}
@@ -1624,22 +1739,22 @@ export function Playground() {
         <ExamplesGallery
           current={exampleId}
           mode={mode}
-          edited={edited || (!example && !nothingToClear)}
+          edited={hasEdits}
           onPick={(id, kind) => {
             setGallery(false);
-            if (id !== exampleId || kind !== mode || edited) pickExample(id, kind);
             // on a phone, see what was picked first
-            setPhoneView('preview');
+            if (id !== exampleId || kind !== mode || edited) askExample(id, kind, () => setPhoneView('preview'));
+            else setPhoneView('preview');
           }}
           onBlank={(kind) => {
             setGallery(false);
-            blankPage(kind, kind === 'react' ? 'New blank React page' : 'New blank page', true);
             // on a phone, straight to the code to write
-            setPhoneView('code');
+            askBlank(kind, () => setPhoneView('code'));
           }}
           onClose={() => setGallery(false)}
         />
       )}
+      {confirm && <ConfirmDialog ask={confirm} onClose={() => setConfirm(null)} />}
     </div>
   );
 }

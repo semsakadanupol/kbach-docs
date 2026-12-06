@@ -64,13 +64,32 @@ await p.mouse.up();
 await p.waitForTimeout(200);
 s = await bars();
 check(s.st > 200 && Math.abs(s.thumbTop - (tb.y + 150)) <= 3, 'dragging the thumb scrolls the code with it (scrollTop ' + s.st + ', thumb at ' + s.thumbTop + ')');
-// click the track below the thumb: a page down
-const before = s.st;
+// click the track: it jumps there, as VS Code does, the thumb's middle on the point clicked (2026-12-05,
+// the user: "the code view scroll like vscode, click go at the position clicked"; it used to page)
 const vb = await (await p.$(ed + ' .cm-kb-vbar')).boundingBox();
-await p.mouse.click(vb.x + vb.width / 2, vb.y + vb.height - 10);
-await p.waitForTimeout(600);
+const clickY = vb.y + vb.height * 0.75;
+await p.mouse.click(vb.x + vb.width / 2, clickY);
+await p.waitForTimeout(300);
 s = await bars();
-check(s.st > before + 150, 'clicking the track below the thumb pages down (' + before + ' → ' + s.st + ')');
+check(Math.abs((s.thumbTop + s.thumbBottom) / 2 - clickY) <= 3, 'clicking the track jumps there: the thumb’s middle on the click (' + Math.round(clickY) + ' vs ' + (s.thumbTop + s.thumbBottom) / 2 + ')');
+// pressed on the track and held: it jumps, then drags on from there
+const pressY = vb.y + vb.height * 0.4;
+await p.mouse.move(vb.x + vb.width / 2, pressY);
+await p.mouse.down();
+await p.mouse.move(vb.x + vb.width / 2, pressY + 60, { steps: 5 });
+await p.mouse.up();
+await p.waitForTimeout(300);
+s = await bars();
+check(Math.abs((s.thumbTop + s.thumbBottom) / 2 - (pressY + 60)) <= 3, 'pressed on the track and dragged: the thumb follows from where it jumped (' + Math.round(pressY + 60) + ' vs ' + (s.thumbTop + s.thumbBottom) / 2 + ')');
+// near the top: back to the start
+await p.mouse.click(vb.x + vb.width / 2, vb.y + 4);
+await p.waitForTimeout(300);
+const top = await bars();
+check(top.st === 0 && top.thumbTop === s.vTop, 'a click at the top of the track goes back to the first line (scrollTop ' + top.st + ')');
+// (back down, for the wheel check below)
+await p.mouse.click(vb.x + vb.width / 2, vb.y + vb.height * 0.75);
+await p.waitForTimeout(300);
+s = await bars();
 // wheel scrolling moves the thumb too
 await p.mouse.move(vb.x - 200, vb.y + 100);
 await p.mouse.wheel(0, -400);
