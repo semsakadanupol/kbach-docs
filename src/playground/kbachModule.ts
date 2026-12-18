@@ -14,7 +14,8 @@
 // It's a data: URL (the canvas is sandboxed with no origin of its own: a module from this site
 // would need CORS), added only when the code imports @kbach/react (usesKbach).
 
-import KBACH_REACT_CJS from '../../node_modules/@kbach/react/dist/index.js?raw';
+/** The package's bundle, fetched the first time a page needs it: most never do, and it's 90 KB (2026-12-18). */
+const loadPackage = () => import('../../node_modules/@kbach/react/dist/index.js?raw').then((m) => m.default);
 
 /** Whether code imports @kbach/react (its root: the build tools' subpaths don't run in a page). */
 export function usesKbach(code: string): boolean {
@@ -22,13 +23,14 @@ export function usesKbach(code: string): boolean {
 }
 
 /** The package's exports, from its bundle's export list. */
-const NAMES = (() => {
-  const list = /__export\(src_exports,\s*\{([\s\S]*?)\}\);/.exec(KBACH_REACT_CJS)?.[1] ?? '';
+function exportNames(bundle: string): string[] {
+  const list = /__export\(src_exports,\s*\{([\s\S]*?)\}\);/.exec(bundle)?.[1] ?? '';
   return [...list.matchAll(/^\s*([A-Za-z_$][\w$]*):/gm)].map((m) => m[1]);
-})();
+}
 
 /** @kbach/react for a canvas, with this kbach.config.js (its parsed object), as a data: URL. */
-export function kbachModuleUrl(config: object): string {
+export async function kbachModuleUrl(config: object): Promise<string> {
+  const bundle = await loadPackage();
   const source = [
     "import * as __react from 'react';",
     "import * as __jsx from 'react/jsx-runtime';",
@@ -40,7 +42,7 @@ export function kbachModuleUrl(config: object): string {
     "try { localStorage.setItem('kbach-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch {}",
     'const __module = { exports: {} };',
     '(function (exports, module, require) {',
-    KBACH_REACT_CJS,
+    bundle,
     "})(__module.exports, __module, (id) => ({ react: __react, 'react/jsx-runtime': __jsx, '@kbach/core-engine': __engine })[id]);",
     'const __kbach = __module.exports;',
     '__kbach.disableRuntimeCSS();',
@@ -48,7 +50,7 @@ export function kbachModuleUrl(config: object): string {
     '__kbach.initKbach();',
     // the moon button above the preview, pressed later: the store follows, so useTheme() does
     "addEventListener('kbach-preview-dark', (e) => __kbach.setGlobalThemeMode(e.detail ? 'dark' : 'light'));",
-    'export const { ' + NAMES.join(', ') + ' } = __kbach;',
+    'export const { ' + exportNames(bundle).join(', ') + ' } = __kbach;',
     'export default __kbach;',
   ].join('\n');
   return 'data:text/javascript;charset=utf-8,' + encodeURIComponent(source);

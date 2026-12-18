@@ -80,6 +80,37 @@ function rulesFor(cls: string): Rule[] {
   return rules;
 }
 
+/**
+ * Asks the engine for these classes' rules a few at a time, letting the page work in between, so a
+ * cssForClasses() after it has them all. A page's first stylesheet is about 400 classes: in one go
+ * a phone couldn't scroll or answer a tap meanwhile (2026-12-18).
+ */
+export async function warmRules(classes: Iterable<string>): Promise<void> {
+  // (a task of its own at each end: what's around it is work too)
+  await nextTask();
+  let from = performance.now();
+  for (const cls of classes) {
+    if (MARKER.test(cls)) continue;
+    rulesFor(cls);
+    if (performance.now() - from < 8) continue;
+    await nextTask();
+    from = performance.now();
+  }
+  await nextTask();
+}
+
+/** The next task, once the browser has seen to its own (a message: a timeout would wait 4 ms more each time). */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
+}
+
 export interface PlaygroundCss {
   /** The whole stylesheet for the canvas: kbach.css, then `base` (page basics). */
   stylesheet: string;
@@ -113,9 +144,15 @@ export function cssForClasses(classes: string[], usedTags: Set<string>, base = '
     byClass.set(cls, rules);
     ruleCount += rules.length;
   }
-  const css = formatKbachCSS(byClass, activeTheme(), usedTags);
+  // (the page asks again for the classes it found on itself, usually the same ones: same file)
+  const key = [...byClass.keys()].sort().join(' ') + '|' + [...usedTags].sort().join(' ');
+  if (lastFile?.theme !== activeTheme() || lastFile.key !== key) lastFile = { theme: activeTheme(), key, css: formatKbachCSS(byClass, activeTheme(), usedTags) };
+  const css = lastFile.css;
   return { stylesheet: [css, base].join('\n'), file: [KBACH_START, css, KBACH_END, ''].join('\n'), ruleCount, unknown };
 }
+
+/** The last file cssForClasses laid out, and what it was made from. */
+let lastFile: { theme: ThemeConfig; key: string; css: string } | null = null;
 
 let loaded = false;
 loadPlaygroundEngine().then(() => (loaded = true));

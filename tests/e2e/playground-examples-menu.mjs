@@ -30,7 +30,7 @@ const answer = async () => {
 };
 
 // 1. the header names the example; the gallery lists every one, with its pictures
-const ids = [...readFileSync(new URL('../../src/playground/examples.ts', import.meta.url), 'utf-8').matchAll(/\bid: '([\w-]+)'/g)].map((m) => m[1]);
+const ids = ['examples.ts', 'examplesMore.ts'].flatMap((f) => [...readFileSync(new URL('../../src/playground/' + f, import.meta.url), 'utf-8').matchAll(/\bid: '([\w-]+)'/g)].map((m) => m[1]));
 check((await label()) === 'Landing page', 'the header names the example the page starts from: ' + (await label()));
 const missing = ids.filter((id) => !existsSync(new URL('../../public/playground/' + id + '.jpg', import.meta.url)) || !existsSync(new URL('../../public/playground/' + id + '-dark.jpg', import.meta.url)));
 check(ids.length >= 10 && missing.length === 0, ids.length + ' examples, each with a light and a dark picture (scripts/example-thumbnails.mjs)' + (missing.length ? ', missing: ' + missing : ''));

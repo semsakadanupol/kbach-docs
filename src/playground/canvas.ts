@@ -43,6 +43,12 @@ export function canvasBase(): string {
 export function canvasDocument(opts: {
   html: string;
   css: string;
+  /**
+   * an HTML page: Kbach's CSS for its first moments (the playground's own), until its CDN script
+   * has loaded its engine and made the same rules. Without it the page was drawn unstyled, then
+   * jumped (PageSpeed: layout shift 0.105, 2026-12-18). The runtime takes it out (canvas-runtime.js).
+   */
+  first?: string;
   dark: boolean;
   script: string | null;
   gen: number;
@@ -77,7 +83,11 @@ export function canvasDocument(opts: {
     '"><style id="kb-css">' +
     opts.css.replace(/<\/style/gi, '<\\/style') +
     '</style>' +
-    page.head;
+    page.head +
+    // (after the page's own <style>s, where the CDN script puts its rules)
+    // (without --kb-dark-mode, the mark of a project's own kbach.css: with it the CDN script would
+    // leave every class here to this sheet, and the page would lose them when it goes)
+    (opts.first ? '<style id="kb-first">' + opts.first.replace(/--kb-dark-mode\s*:[^;}]*;?/g, '').replace(/<\/style/gi, '<\\/style') + '</style>' : '');
   const body = '</head>' + page.bodyTag + page.body;
   // The script goes where index.html loads it (SCRIPT_MARK, in place of its tag: an HTML page,
   // cdn.ts), else at the end of the body (React, which mounts App.jsx itself).

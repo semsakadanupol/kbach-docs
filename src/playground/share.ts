@@ -1,4 +1,4 @@
-import { EXAMPLES, exampleOf } from './examples';
+import { EXAMPLES, examplesLoaded, exampleOf } from './examples';
 import type { ScriptLang } from './script';
 import { DEFAULT_CONFIG } from './config';
 import { configAsScript, upgradeHtmlPage } from './cdn';
@@ -94,6 +94,20 @@ export function linkedExample(): (PlaygroundFiles & { id: string }) | null {
   const id = params.get('example');
   const ex = id ? EXAMPLES.find((e) => e.id === id) : null;
   return ex ? { id: ex.id, ...ex[params.get('mode') === 'react' ? 'react' : 'html'] } : null;
+}
+
+/**
+ * Whether the playground can only start with every example loaded (loadExamples): a link names one
+ * or holds code that may be one, or there's code from an earlier visit to tell from them.
+ */
+export function needsExamples(): boolean {
+  if (examplesLoaded()) return false;
+  if (/(?:code|example)=/.test(window.location.hash)) return true;
+  try {
+    return !!(window.localStorage.getItem(HTML_KEY) || window.localStorage.getItem(SCRIPT_KEY));
+  } catch {
+    return false; // storage blocked
+  }
 }
 
 /**

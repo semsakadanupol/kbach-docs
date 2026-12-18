@@ -215,8 +215,20 @@ function Header() {
         </button>
         {/* the Kbach logo: gold on cream in light mode, gold on slate in dark */}
         <a href="#" className="flex items-center gap-2 font-semibold">
-          <img src="/kbach-logo-light-64.png" alt="" className="size-7 rounded-lg dark:hidden" />
-          <img src="/kbach-logo-64.png" alt="" className="hidden size-7 rounded-lg dark:block" />
+          <img
+            src="/kbach-logo-light-64.png"
+            width="28"
+            height="28"
+            alt=""
+            className="size-7 rounded-lg dark:hidden"
+          />
+          <img
+            src="/kbach-logo-64.png"
+            width="28"
+            height="28"
+            alt=""
+            className="hidden size-7 rounded-lg dark:block"
+          />
           Kbach
         </a>
       </div>

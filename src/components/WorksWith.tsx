@@ -115,11 +115,10 @@ export function WorksWith({ className }: { className?: string }) {
       const next: Fit = { w, h, nudge };
       setFit((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     };
-    measure();
+    // (it reports each one's first size too: measuring here as well forced a layout as the page started)
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     el.querySelectorAll("[data-key]").forEach((n) => ro.observe(n));
-    document.fonts?.ready.then(measure);
     return () => ro.disconnect();
   }, []);
 

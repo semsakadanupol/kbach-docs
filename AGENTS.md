@@ -307,6 +307,24 @@ npm run lint       # ESLint
     `tests/e2e/playground-phone-load.mjs` covers all of it. A test on a
     phone's width can't wait for `.cm-content` to know the playground is
     ready: wait for "Loading the playground…" to go.
+  - The playground's first page, second round (2026-12-18; PageSpeed 95:
+    CLS 0.105, TBT 140ms). An HTML page starts with Kbach's CSS
+    (`canvasDocument`'s `first`, a `<style id="kb-first">`), so it isn't
+    drawn unstyled and then moved when the CDN's engine arrives; see "HTML
+    mode is a plain page". And less runs at the start: the examples after
+    the first are `examplesMore.ts`, loaded by `loadExamples()` (the gallery,
+    a link with `#code=`/`#example=`, saved code: `needsExamples()` in
+    share.ts, waited for by `Playground` around `PlaygroundPage`), so
+    **`EXAMPLES` holds only the first until then**. (`Playground` goes on calling
+    `use()` with the same promise after it's done: skipping it then is an
+    error React reports only in `next dev`, so no browser suite sees it); `@kbach/react`'s bundle
+    loads for React code that imports it (`kbachModuleUrl` is async); the
+    HTML parser behind the inspector loads when Inspect is first on
+    (`loadSourceParser`; `sourceTree` gives nothing before);
+    `warmRules()` asks the engine for the page's classes a few at a time;
+    and the panel's and the window's sizes come from their ResizeObservers
+    alone (reading them in the layout effect too drew everything twice).
+    `tests/e2e/playground-first-page.mjs` covers it.
   - The logo is WebP (`public/kbach-logo-*.webp`, made from the PNGs,
     which stay for the tab icons and share cards), `loading="lazy"`: React
     preloads every `<img>` otherwise, the hidden theme's one included.
@@ -651,6 +669,12 @@ npm run lint       # ESLint
   and console-error counts, and in Code a row of the keys a phone keyboard
   hides (Tab expands Emmet; buttons `preventDefault` on pointerdown so the
   editor keeps focus). No splitter or layouts there; Wrap defaults on.
+  A phone draws its keyboard over the page, window height unchanged, so
+  `useKeyboardRoom` (`src/lib/`, 2026-12-18) fits the playground into
+  `visualViewport` while it's up: the keys sit right above it, Code /
+  Preview hide (`typing`), and the editor shows its cursor
+  (`showCursor`). Playwright has no keyboard: the test gives the page a
+  `visualViewport` of its own.
   `tests/e2e/playground-phone-bar.mjs`, `playground-layout.mjs`,
   `playground-loading.mjs` and `playground-project.mjs` (the same-tab link
   and the logo button) check it.
@@ -664,7 +688,8 @@ npm run lint       # ESLint
   `index.html`'s `<title>` names the example ("Navbar: links fold into a menu
   below md" → name and hint); the React version's index.html is made from
   the HTML one's `<html>`, `<title>` and `<body>` tags (`reactIndexFor` in
-  `react.ts`). `src/playground/examples.ts` lists them (`Example.html` /
+  `react.ts`). `src/playground/examples.ts` has the first and
+  `examplesMore.ts` the rest, loaded when needed (`Example.html` /
   `Example.react`, `exampleOf`, `isExampleAsIs`); the header's HTML / React
   switch turns the open example into its other version (a page that isn't
   an example is converted, see "HTML ↔ React" below), the gallery (`components/ExamplesGallery.tsx`) has an
@@ -812,9 +837,14 @@ npm run lint       # ESLint
     runs it). `parseConfig` reads both kinds (its START regex takes
     `window.kbachConfig =`) for the playground's own features (kbach.css,
     checks, completions, the native tab).
-  - The canvas gets no Kbach CSS in HTML mode (`canvasSheet` in
+  - The canvas keeps no Kbach CSS in HTML mode (`canvasSheet` in
     Playground.tsx): only `canvasBase()`, the preview's page basics. The CDN
-    script styles the page, including classes a script adds later.
+    script styles the page, including classes a script adds later. For the
+    first moments only, `<style id="kb-first">` holds the playground's own
+    kbach.css for the page (2026-12-18); canvas-runtime.js removes it once
+    `Kbach.ready` settles, so a script or engine that can't load still
+    leaves the page unstyled. A page whose setup is wrong (`cdnProblems`)
+    never gets it.
     `canvasBase`'s colors are in `:where()` so any class on the body wins:
     `html.dark body` (0,1,2) beat the CDN's `.bg-surface` (0,1,0), its one
     class for a mode-aware color (a CSS variable), and a dark surface showed

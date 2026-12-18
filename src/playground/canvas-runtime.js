@@ -951,6 +951,22 @@
     post({ type: 'ready' });
   });
   window.addEventListener('load', grown);
+
+  // --- an HTML page's first CSS (canvas.ts, `first`): the CDN script's own rules take over ------
+  // At once when they're in (the same rules, so nothing changes on screen), and also when the
+  // script or its engine can't load: the page then looks as it would anywhere else, unstyled.
+  function ownCss() {
+    var first = document.getElementById('kb-first');
+    if (first) first.remove();
+  }
+  function whenStyled() {
+    if (window.Kbach && window.Kbach.ready) window.Kbach.ready.then(ownCss, ownCss);
+    else ownCss();
+  }
+  // (a script tag with defer, or at the end of the body, hasn't run yet)
+  if (window.Kbach) whenStyled();
+  else window.addEventListener('load', whenStyled);
+
   if (window.Kbach && window.Kbach.ready) {
     window.Kbach.ready.then(
       function () { requestAnimationFrame(grown); },

@@ -21,7 +21,7 @@ const server = await serve(join(root, 'out'), PORT);
 
 // the example ids, from the gallery's own list (the order doesn't matter here)
 const { readFileSync } = await import('fs');
-const ids = [...readFileSync(join(root, 'src', 'playground', 'examples.ts'), 'utf8').matchAll(/\bid: '([\w-]+)'/g)].map((m) => m[1]);
+const ids = ['examples.ts', 'examplesMore.ts'].flatMap((f) => [...readFileSync(join(root, 'src', 'playground', f), 'utf8').matchAll(/\bid: '([\w-]+)'/g)].map((m) => m[1]));
 
 const browser = await chromium.launch();
 // wide and tall enough that the preview shows a 1280×800 desktop at full size; half-size pictures

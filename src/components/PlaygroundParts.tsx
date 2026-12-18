@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { clsx, useTheme, type ThemeMode } from '@kbach/react';
 import { preloadEditor } from './CodeEditor';
 import type { EditorHandle, EditorStatus } from './KbachEditor';
@@ -70,7 +70,8 @@ export function ConsolePanel({
   const history = useRef<string[]>([]);
   const back = useRef(-1);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'nearest' });
+    // (an empty console has no end to show, and finding it makes the browser lay the page out)
+    if (logs.length > 0) end.current?.scrollIntoView({ block: 'nearest' });
   }, [logs]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -708,13 +709,17 @@ export function Switch({ on, onChange, label, title }: { on: boolean; onChange: 
   );
 }
 
-/** Keys a phone's keyboard keeps a tap or two away, for HTML, JSX and classes. */
-const PHONE_KEYS = ['<', '>', '/', '"', '=', '-', ':', '{', '}', '(', ')', '.'];
+/**
+ * Keys a phone's keyboard keeps a tap or two away, for HTML, JSX and classes. The first eight (the
+ * user's, 2026-12-18) are on screen beside Tab on a 360px phone; the rest are a swipe away.
+ */
+const PHONE_KEYS = ['<', '>', '/', '[', ']', '|', '\\', ':', '"', '=', '-', '{', '}', '(', ')', '.'];
 
 /**
  * The playground on a phone (added 2026-11-26): Code or Preview fill the screen, picked
  * here; while the code shows, a row of keys a phone keyboard hides (Tab expands Emmet). The
- * keys keep the editor's focus (pointerdown is cancelled), so the keyboard stays up.
+ * keys keep the editor's focus (pointerdown is cancelled), so the keyboard stays up. While it's up
+ * the bar is just the keys, right above it (useKeyboardRoom).
  */
 export function PhoneBar({
   view,
@@ -722,6 +727,7 @@ export function PhoneBar({
   problems,
   errors,
   editor,
+  typing,
 }: {
   view: 'code' | 'preview';
   onView: (v: 'code' | 'preview') => void;
@@ -731,9 +737,11 @@ export function PhoneBar({
   errors: number;
   /** the editor the keys type into, or null to hide them */
   editor: (() => EditorHandle | null | undefined) | null;
+  /** the phone's keyboard is up: the keys alone, and the room of Code / Preview for the code */
+  typing: boolean;
 }) {
-  const keep = (e: ReactPointerEvent) => e.preventDefault();
-  const key = 'h-10 min-w-10 shrink-0 rounded-lg bg-card px-2 font-mono text-[15px] text-ink shadow-xs ring-1 ring-line active:bg-raised';
+  const keep = (e: ReactPointerEvent | ReactMouseEvent) => e.preventDefault();
+  const key = 'h-10 min-w-8 shrink-0 rounded-lg bg-card px-2 font-mono text-[15px] text-ink shadow-xs ring-1 ring-line active:bg-raised';
   const tab = (on: boolean) =>
     clsx(
       'flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors',
@@ -742,20 +750,21 @@ export function PhoneBar({
   const badge = (n: number, danger: boolean) =>
     n > 0 && <span className={clsx('min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5', danger ? 'bg-red-6 text-white' : 'bg-amber-6/20 text-amber-9 dark:text-amber-3')}>{n}</span>;
   return (
-    <div className="shrink-0 pt-2 pb-[env(safe-area-inset-bottom)]">
+    // (the safe area is the phone's own strip at the bottom: behind the keyboard while that's up)
+    <div className={clsx('shrink-0 pt-2', !typing && 'pb-[env(safe-area-inset-bottom)]')}>
       {editor && (
-        <div role="toolbar" aria-label="Keys" className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-          <button type="button" onPointerDown={keep} onClick={() => editor()?.tab()} className={clsx(key, 'font-sans text-[13px] font-semibold')} aria-label="Tab (expands Emmet)">
+        <div role="toolbar" aria-label="Keys" className={clsx('flex gap-1 overflow-x-auto px-px pb-0.5 [scrollbar-width:none]', !typing && 'mb-2')}>
+          <button type="button" onPointerDown={keep} onMouseDown={keep} onClick={() => editor()?.tab()} className={clsx(key, 'font-sans text-[13px] font-semibold')} aria-label="Tab (expands Emmet)">
             Tab
           </button>
           {PHONE_KEYS.map((k) => (
-            <button key={k} type="button" onPointerDown={keep} onClick={() => editor()?.insert(k)} className={key} aria-label={'Type ' + k}>
+            <button key={k} type="button" onPointerDown={keep} onMouseDown={keep} onClick={() => editor()?.insert(k)} className={key} aria-label={'Type ' + k}>
               {k}
             </button>
           ))}
         </div>
       )}
-      <nav aria-label="Playground view" className="grid grid-cols-2 gap-1 rounded-2xl bg-raised p-1">
+      <nav aria-label="Playground view" className={clsx('grid-cols-2 gap-1 rounded-2xl bg-raised p-1', typing && editor ? 'hidden' : 'grid')}>
         <button type="button" aria-pressed={view === 'code'} onPointerDown={preloadEditor} onClick={() => onView('code')} className={tab(view === 'code')}>
           <CodeIcon /> Code {badge(problems, false)}
         </button>

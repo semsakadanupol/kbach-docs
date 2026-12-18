@@ -1661,7 +1661,9 @@ export interface EditorHandle {
   openProblems(): void;
   format(): Promise<void>;
   focus(): void;
-  /** Types text at the cursor (the phone's key row: < > / " and so on). */
+  /** While it's typed in: scrolls just enough to show the cursor (a phone's keyboard took half the editor's height). */
+  showCursor(): void;
+  /** Types text at the cursor (the phone's key row: < > / [ ] and so on). */
   insert(text: string): void;
   /** What Tab does: expands an Emmet abbreviation in HTML, else indents. */
   tab(): void;
@@ -1846,6 +1848,10 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
       format: () => formatRef.current(),
       focus() {
         view.current?.focus();
+      },
+      showCursor() {
+        const v = view.current;
+        if (v?.hasFocus) v.dispatch({ effects: EditorView.scrollIntoView(v.state.selection.main.head, { y: "nearest", yMargin: 40 }) });
       },
       insert(text) {
         const v = view.current;

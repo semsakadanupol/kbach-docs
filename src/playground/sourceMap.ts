@@ -1,4 +1,3 @@
-import { parser } from '@lezer/html';
 import type { SyntaxNode } from '@lezer/common';
 
 // Maps an element in the canvas to its tag in index.html, and back.
@@ -8,6 +7,15 @@ import type { SyntaxNode } from '@lezer/common';
 // ({ tag: 'li', n: 2 } is the third <li>). Counting per tag, not per child,
 // means an element the script added elsewhere in the parent doesn't throw
 // the count off. Elements the script created have no trail in the source.
+
+// The parser loads with the inspector, the one thing that needs it (2026-12-18): starting it and
+// reading index.html as the playground opened was half of its first render on a phone.
+let parser: typeof import('@lezer/html').parser | null = null;
+
+/** Loads the HTML parser; sourceTree reads nothing before that. */
+export async function loadSourceParser(): Promise<void> {
+  parser ??= (await import('@lezer/html')).parser;
+}
 
 export interface TrailStep {
   tag: string;
@@ -50,8 +58,9 @@ function classValue(open: SyntaxNode, src: string): { from: number; to: number }
   return null;
 }
 
-/** The elements of an HTML fragment, or of a whole document's <body>, as a tree with source positions. */
+/** The elements of an HTML fragment, or of a whole document's <body>, as a tree with source positions (none until loadSourceParser). */
 export function sourceTree(src: string): SourceElement[] {
+  if (!parser) return [];
   const roots: SourceElement[] = [];
   const walk = (node: SyntaxNode, parent: SourceElement | null, into: SourceElement[]) => {
     for (let c = node.firstChild; c; c = c.nextSibling) {

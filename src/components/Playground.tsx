@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clsx, useTheme } from '@kbach/react';
 import { CopyButton } from './CodeBlock';
 import { CodeEditor } from './CodeEditor';
@@ -10,12 +10,13 @@ import { Logo } from './Logo';
 import { ThemeSwitch } from './ThemeSwitch';
 import { PHONE_MAX, SIDE_BY_SIDE_MIN } from '../playground/panes';
 import { ConfirmDialog, ConsolePanel, FileTab, LayoutMenu, MoreMenu, PhoneBar, ShortcutSheet, Splitter, StatusBar, Switch, type Confirm, type LogLine, type Notice, type PaneLayout } from './PlaygroundParts';
-import { cssForClasses, loadPlaygroundEngine, setPlaygroundTheme, setProjectClasses, suggestFor, type PlaygroundCss } from '../playground/engine';
+import { cssForClasses, loadPlaygroundEngine, setPlaygroundTheme, setProjectClasses, suggestFor, warmRules, type PlaygroundCss } from '../playground/engine';
 import { DEFAULT_CONFIG, parseConfig, themeFromConfig } from '../playground/config';
 import { useRouter } from 'next/navigation';
 import { previousSitePage } from '../lib/location';
+import { useKeyboardRoom } from '../lib/useKeyboardRoom';
 import type { ThemeConfig } from '@kbach/react';
-import { exampleById, exampleOf, isExampleAsIs } from '../playground/examples';
+import { exampleById, exampleOf, isExampleAsIs, loadExamples } from '../playground/examples';
 import { EMPTY_DOCUMENT, STARTER_DOCUMENT, STARTER_TEXT, ensureDocument, pageParts } from '../playground/document';
 import { REACT_NOTE, hasCode, htmlToReact, renderedToHtml } from '../playground/convert';
 import { kbachModuleUrl, usesKbach } from '../playground/kbachModule';
@@ -28,10 +29,10 @@ import { CANVAS_SANDBOX, canvasBase, canvasDocument, classesInHtml, type CanvasD
 import { fixInGroups, flatClasses, flatHtml } from '../playground/groups';
 import { compileScript, stripTypes, type ScriptLang } from '../playground/script';
 import { formatCode } from '../playground/format';
-import { defaultConfigFor, initialFiles, isPristineExample, saveFiles, savedFiles, shareHash, type PlaygroundFiles, type PlaygroundMode } from '../playground/share';
+import { defaultConfigFor, initialFiles, isPristineExample, needsExamples, saveFiles, savedFiles, shareHash, type PlaygroundFiles, type PlaygroundMode } from '../playground/share';
 import { REACT_INDEX_HTML, classLiteralFor, jsxClassMarkup, reactIndexFor, withMount } from '../playground/react';
 import { applyChange } from '../playground/design';
-import { elementAt, elementForTrail, setClassesInSource, sourceTree, trailForElement, type Trail } from '../playground/sourceMap';
+import { elementAt, elementForTrail, loadSourceParser, setClassesInSource, sourceTree, trailForElement, type Trail } from '../playground/sourceMap';
 import { nativeStylesFile } from '../playground/nativeStyles';
 import {
   ArrowLeftIcon,
@@ -130,13 +131,17 @@ function canvasCss(html: string, script: string, added: Set<string>): Playground
   const inHtml = classesInHtml(html);
   const inline = inlineParts(html);
   setProjectClasses(inline.styleClasses);
-  const candidates = [...scriptCandidates(script), ...scriptCandidates(inline.scripts)];
   // the tags in use: index.html's, and the ones the script writes (JSX, markup in strings)
   const tags = new Set([...inline.tags, ...tagsInCode(script), ...tagsInCode(inline.scripts)]);
-  const result = cssForClasses([...new Set([...inHtml, ...added, ...candidates])], tags, canvasBase());
+  const result = cssForClasses([...new Set([...inHtml, ...added, ...scriptCandidates(script), ...scriptCandidates(inline.scripts)])], tags, canvasBase());
   // only a class really on the page is "unknown"; a word in the script that isn't a class is just a word
   const real = new Set([...inHtml, ...added]);
   return { ...result, unknown: result.unknown.filter((c) => real.has(c)) };
+}
+
+/** Every class the page's first stylesheet has rules for, to have the engine make them ahead (warmRules). */
+function canvasClasses(html: string, script: string): Set<string> {
+  return new Set([...classesInHtml(html), ...scriptCandidates(script), ...scriptCandidates(inlineParts(html).scripts)]);
 }
 
 /**
@@ -190,7 +195,24 @@ function withEditor(editor: () => EditorHandle | null, act: (e: EditorHandle) =>
  *
  * `onShown`: the preview has its first page (the loading words over it can go).
  */
-export function Playground({ onShown }: { onShown?: () => void } = {}) {
+export function Playground(props: { onShown?: () => void }) {
+  // a link to an example, or code from an earlier visit: every example first (the outline stays
+  // until then, registry.tsx's Suspense). If they can't load, the playground opens without them.
+  // (the same promise again once it's done, though nothing is missing then: React wants a render that
+  // waited with use() to call it when it goes on too)
+  const [examples] = useState(() => waiting ?? (needsExamples() ? examplesOrNot() : null));
+  if (examples) use(examples);
+  return <PlaygroundPage {...props} />;
+}
+
+/** One promise for every render that waits on it, as use() wants. */
+let waiting: Promise<void> | null = null;
+function examplesOrNot(): Promise<void> {
+  waiting ??= loadExamples().catch(() => {});
+  return waiting;
+}
+
+function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   const site = useTheme();
   const router = useRouter();
   const [initial] = useState(initialFiles);
@@ -366,7 +388,17 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
   const snapshotWait = useRef<((markup: string | null) => void) | null>(null);
   const post = (msg: Record<string, unknown>) => frame.current?.contentWindow?.postMessage({ ...msg, kb: TAG }, '*');
 
-  const tree = useMemo(() => sourceTree(html), [html]);
+  // index.html's elements, for the inspector: read once it's been opened (its parser loads then)
+  const [canReadSource, setCanReadSource] = useState(false);
+  useEffect(() => {
+    if (!inspecting || canReadSource) return;
+    let left = false;
+    void loadSourceParser().then(() => !left && setCanReadSource(true));
+    return () => {
+      left = true;
+    };
+  }, [inspecting, canReadSource]);
+  const tree = useMemo(() => (canReadSource ? sourceTree(html) : []), [html, canReadSource]);
   const pickedSource = picked?.trail ? elementForTrail(tree, picked.trail) : null;
 
   useEffect(() => {
@@ -430,6 +462,9 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
         const mounted = withMount(compiled.code);
         compiled = mounted.error ? { code: null, error: { message: mounted.error, line: null } } : { code: mounted.code };
       }
+      // (React only: a plain HTML page has no packages, it has window.Kbach from the CDN script)
+      const kbach = react && usesKbach(script) ? await kbachModuleUrl(parsedConfig.config ?? {}) : undefined;
+      if (!cancelled) await warmRules(canvasClasses(html, script));
       if (cancelled) return;
       const result = canvasCss(html, script, new Set());
       canvas.current = { gen: c.gen + 1, ready: false, hasScript, html, script, lang, mode, run, loads, config, added: new Set(), theme };
@@ -441,11 +476,12 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
       setCanvasKey((k) => k + 1);
       setSrcDoc(
         canvasDocument({
-          // (an HTML page: its kbach.config.js in place of the tag that loads it, the srcdoc has no folder)
           // (an HTML page: its kbach.config.js in place of the tag that loads it, the srcdoc has no
           // folder; its script where index.html's tag is, and with no tag it doesn't run)
           html: react ? html : withScriptMark(withConfigInline(html, config)),
           css: latest.current.stylesheet,
+          // (only when the page's Kbach setup works: with none, it stays unstyled, as anywhere)
+          first: react || cdnProblems(html).length > 0 ? undefined : result.stylesheet,
           dark: latest.current.dark,
           script: react || hasScriptTag(html) ? compiled.code : null,
           gen: c.gen + 1,
@@ -453,8 +489,7 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
           scroll: latest.current.scroll,
           device: latest.current.device,
           react,
-          // (React only: a plain HTML page has no packages, it has window.Kbach from the CDN script)
-          kbach: react && usesKbach(script) ? kbachModuleUrl(parsedConfig.config ?? {}) : undefined,
+          kbach,
         }),
       );
     }, delay);
@@ -540,11 +575,11 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // the space the canvas has, to fit a device into it
+  // the space the canvas has, to fit a device into it (the observer gives the first size too:
+  // reading it here as well drew the whole playground twice as it opened, 2026-12-18)
   useLayoutEffect(() => {
     const el = panelRef.current;
     if (!el) return;
-    setPanel({ w: el.clientWidth, h: el.clientHeight });
     const ro = new ResizeObserver(() => setPanel({ w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
     return () => ro.disconnect();
@@ -641,14 +676,15 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
     file === 'html' ? htmlEditor.current : file === 'script' ? scriptEditor.current : file === 'config' ? configEditor.current : file === 'css' ? cssEditor.current : nativeEditor.current;
   const runAgain = useCallback(() => setRun((r) => r + 1), []);
 
-  // (before the first paint: measured after it, a phone was drawn one frame in the wide layout and
-  // everything moved, PageSpeed's "layout shift culprits", 2026-12-18)
+  // a phone's keyboard: the playground takes the room above it, the cursor still in view
+  const typing = useKeyboardRoom(rootRef, () => activeEditor()?.showCursor());
+
+  // (the first render knows the window's width already, or a phone was drawn one frame in the wide
+  // layout and everything moved, PageSpeed's "layout shift culprits", 2026-12-18)
   useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    // the inside of the box (not its padding): the panes share this width
-    const { paddingLeft, paddingRight } = getComputedStyle(el);
-    setRootWidth(el.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight));
+    // (contentRect: the inside of the box, not its padding: the panes share this width)
     const ro = new ResizeObserver(([entry]) => setRootWidth(entry.contentRect.width));
     ro.observe(el);
     return () => ro.disconnect();
@@ -772,6 +808,13 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
     // the address no longer holds this code: a reload starts from the first example
     if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
   };
+  /** The gallery, once the examples it shows have loaded. */
+  const openGallery = () =>
+    void loadExamples().then(
+      () => setGallery(true),
+      () => setNotice({ text: 'The examples didn’t load. Check your connection and try again', kind: 'error' }),
+    );
+  const preloadExamples = () => void loadExamples().catch(() => {});
   /** An example, in the kind of page asked for (HTML or React). */
   const pickExample = (id: string, kind: PlaygroundMode) => {
     const ex = exampleById(id);
@@ -840,7 +883,7 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
       }
       code = mounted.code;
     }
-    const kbach = react && usesKbach(script) ? kbachModuleUrl(parsedConfig.config ?? {}) : undefined;
+    const kbach = react && usesKbach(script) ? await kbachModuleUrl(parsedConfig.config ?? {}) : undefined;
     // (one file: an HTML page's kbach.config.js and its script go in where their tags were)
     return exportDocument({
       html: react ? html : withScriptMark(withConfigInline(html, config)),
@@ -1229,7 +1272,7 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
       hint: example ? example.name : 'converts this page',
       run: () => askSwitchMode(mode === 'react' ? 'html' : 'react'),
     },
-    { id: 'gallery', label: 'Open the examples', run: () => setGallery(true) },
+    { id: 'gallery', label: 'Open the examples', run: openGallery },
     { id: 'share', label: 'Share: copy a link to this page', run: share },
     { id: 'download', label: 'Download as a .zip (each file on its own)', run: () => void download() },
     { id: 'tab', label: 'Open the page in a new tab', run: () => void openInTab() },
@@ -1360,7 +1403,10 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
           {/* the example the code came from (a dot once it's edited): opens the examples gallery */}
           <button
             type="button"
-            onClick={() => setGallery(true)}
+            onClick={openGallery}
+            // (they're a file of their own: on the way before the click)
+            onPointerEnter={preloadExamples}
+            onFocus={preloadExamples}
             aria-haspopup="dialog"
             title="Examples: open another page made with Kbach"
             className="flex h-8 max-w-full min-w-0 items-center gap-2 rounded-lg px-2 text-[13px] transition-colors hover:bg-raised active:bg-raised"
@@ -1850,6 +1896,7 @@ export function Playground({ onShown }: { onShown?: () => void } = {}) {
           problems={(css?.unknown.length ?? 0) + configErrors.length + htmlSetupErrors.length + importErrors.length}
           errors={problems}
           editor={phoneView === 'code' && file !== 'css' && file !== 'native' ? activeEditor : null}
+          typing={typing}
         />
       )}
       {palette && <CommandPalette start={palette} commands={paletteCommands} files={paletteFiles} onClose={() => setPalette(null)} />}
