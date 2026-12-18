@@ -24,8 +24,8 @@ function read(key: string): string | null {
   }
 }
 
-/** `phone`: the preview alone, with the Code / Preview bar under it */
-type Layout = { code: 'left' | 'right' | 'top' | 'bottom' | 'phone'; split: number };
+/** `phone`: the preview alone, with the Code / Preview bar under it. `auto`: the built page, which doesn't know the window: CSS picks (below). */
+type Layout = { code: 'left' | 'right' | 'top' | 'bottom' | 'phone' | 'auto'; split: number };
 
 /** Where the code sits and how much room it takes, as the playground will lay it out. */
 function layout(): Layout {
@@ -41,14 +41,53 @@ function layout(): Layout {
 
 // as text, so the store hands React the same value until it really changes
 const savedLayout = () => JSON.stringify(layout());
-const DEFAULT = JSON.stringify({ code: 'left', split: 45 } satisfies Layout);
+const DEFAULT = JSON.stringify({ code: 'auto', split: 45 } satisfies Layout);
 const noSubscription = () => () => {};
 
+/** An editor's lines while its code loads: here, and in the playground until CodeEditor.tsx has it. */
+export function EditorLines() {
+  return (
+    <div className="min-h-0 flex-1 animate-pulse space-y-3 overflow-hidden px-4 py-3">
+      {LINES.map((width, i) => (
+        <div key={i} className="flex items-center gap-4">
+          <span className="h-2 w-4 shrink-0 rounded bg-(--ed-skeleton)" />
+          <span style={{ width: width + '%' }} className="h-2 rounded-full bg-(--ed-skeleton)" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The words over the preview's place, from the built page's first frame until the preview shows its
+ * page. One element the whole time, beside the outline and not in it (2026-12-18): drawn again with
+ * the outline, then the playground, it was gone before it had really shown, and the first text a
+ * phone got was the toolbar's, seconds later (PageSpeed: largest paint).
+ */
+export function PlaygroundLoadingText() {
+  const { code, split } = JSON.parse(useSyncExternalStore(noSubscription, savedLayout, () => DEFAULT)) as Layout;
+  return (
+    <p
+      aria-hidden="true"
+      style={code === 'auto' || code === 'phone' ? undefined : { [code]: split + '%' }}
+      className={clsx(
+        'pointer-events-none fixed inset-0 z-[51] grid place-items-center px-6 text-center text-lg font-medium text-muted',
+        code === 'auto' && 'left-[45%] max-[783px]:top-[45%] max-[783px]:left-0 max-[655px]:top-0',
+      )}
+    >
+      Loading the playground…
+    </p>
+  );
+}
+
 export function PlaygroundLoading() {
-  // the built page has no window or storage: it shows the default layout, the browser the reader's
+  // The built page has no window or storage: it shows the default layout, the browser the reader's.
+  // A phone and a narrow window get theirs from CSS there, so nothing jumps when the page starts
+  // (655px and 783px: PHONE_MAX and SIDE_BY_SIDE_MIN, plus the padding).
   const { code, split } = JSON.parse(useSyncExternalStore(noSubscription, savedLayout, () => DEFAULT)) as Layout;
   const horizontal = code === 'left' || code === 'right';
   const phone = code === 'phone';
+  const auto = code === 'auto';
   return (
     <div role="status" aria-label="Loading the playground" className="fixed inset-0 z-50 flex flex-col bg-page p-2 md:p-3">
       {/* the header: the logo, the example, then HTML/React (from 40rem), Layout, ⋯, Share */}
@@ -68,14 +107,14 @@ export function PlaygroundLoading() {
       <div
         className={clsx(
           'flex min-h-0 flex-1',
-          horizontal ? (code === 'right' ? 'flex-row-reverse' : 'flex-row') : code === 'bottom' ? 'flex-col-reverse' : 'flex-col',
+          auto ? 'flex-row max-[783px]:flex-col' : horizontal ? (code === 'right' ? 'flex-row-reverse' : 'flex-row') : code === 'bottom' ? 'flex-col-reverse' : 'flex-col',
         )}
       >
         {/* the editor: its tabs, lines and gold status bar (a phone opens on the preview) */}
         <div
           data-pane="code"
-          style={horizontal ? { width: split + '%' } : { height: split + '%' }}
-          className={clsx('min-h-0 shrink-0 flex-col overflow-hidden rounded-md border border-(--ed-border) bg-(--ed-bg)', phone ? 'hidden' : 'flex')}
+          style={auto ? undefined : horizontal ? { width: split + '%' } : { height: split + '%' }}
+          className={clsx('min-h-0 shrink-0 flex-col overflow-hidden rounded-md border border-(--ed-border) bg-(--ed-bg)', phone ? 'hidden' : 'flex', auto && 'w-[45%] max-[783px]:h-[45%] max-[783px]:w-auto max-[655px]:hidden')}
         >
           <div className="flex h-[35px] shrink-0 items-center bg-(--ed-tabs) px-3">
             <span className="flex animate-pulse items-center gap-5">
@@ -85,19 +124,12 @@ export function PlaygroundLoading() {
               <span className="h-2 w-10 rounded-full bg-(--ed-skeleton)" />
             </span>
           </div>
-          <div className="min-h-0 flex-1 animate-pulse space-y-3 overflow-hidden px-4 py-3">
-            {LINES.map((width, i) => (
-              <div key={i} className="flex items-center gap-4">
-                <span className="h-2 w-4 shrink-0 rounded bg-(--ed-skeleton)" />
-                <span style={{ width: width + '%' }} className="h-2 rounded-full bg-(--ed-skeleton)" />
-              </div>
-            ))}
-          </div>
+          <EditorLines />
           <div className="h-6 shrink-0 bg-gold" />
         </div>
 
         {/* the drag bar's room (as PlaygroundParts' Splitter: w-3 beside, h-4 between) */}
-        {!phone && <span className={horizontal ? 'w-3 shrink-0' : 'h-4 shrink-0'} />}
+        {!phone && <span className={clsx('shrink-0', auto ? 'w-3 max-[783px]:h-4 max-[783px]:w-auto max-[655px]:hidden' : horizontal ? 'w-3' : 'h-4')} />}
 
         {/* the preview: its toolbar, and the page area */}
         <div data-pane="output" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-card">
@@ -120,8 +152,8 @@ export function PlaygroundLoading() {
       </div>
 
       {/* a phone's Code / Preview bar (as PlaygroundParts' PhoneBar: pt-2, an h-11 button in p-1) */}
-      {phone && (
-        <div data-pane="phone-bar" className="shrink-0 pt-2">
+      {(phone || auto) && (
+        <div data-pane="phone-bar" className={clsx('shrink-0 pt-2', auto && 'min-[656px]:hidden')}>
           <div className="h-[52px] animate-pulse rounded-2xl bg-raised" />
         </div>
       )}

@@ -1,3 +1,7 @@
+// The headings' font, then the reader's own fonts sized to match it (src/styles/fonts.css).
+const FRAUNCES =
+  '"Fraunces", "Fraunces Fallback", "Fraunces Fallback Android", "Fraunces Fallback Times", "Fraunces Fallback Linux", "Noto Serif Khmer", "Kantumruy Pro", ui-serif, Georgia, serif';
+
 // Colors come from the Kbach logo: the gold of the letter and the
 // blue-gray slate behind it.
 /** @type {import('@kbach/react').KbachConfig} */
@@ -7,9 +11,12 @@ module.exports = {
     fontFamily: {
       // Khmer (the /km pages; Geist and Fraunces have no Khmer letters): Kantumruy Pro for
       // text, Noto Serif Khmer for headings (a serif beside Fraunces). src/khmer.css
-      sans: '"Geist", "Kantumruy Pro", ui-sans-serif, system-ui, sans-serif',
-      display: '"Fraunces", "Noto Serif Khmer", "Kantumruy Pro", ui-serif, Georgia, serif',
-      mono: '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+      // The "… Fallback" ones are the reader's own fonts, sized to match (src/styles/fonts.css).
+      sans: '"Geist", "Geist Fallback", "Geist Fallback Android", "Geist Fallback Linux", "Kantumruy Pro", ui-sans-serif, system-ui, sans-serif',
+      display: FRAUNCES,
+      // the home page's headline: its letters come inside the CSS (src/styles/hero-font.css)
+      hero: '"Fraunces Hero", ' + FRAUNCES,
+      mono: '"Geist Mono", "Geist Mono Fallback", "Geist Mono Fallback Windows", ui-monospace, SFMono-Regular, Menlo, monospace',
     },
     colors: {
       // Always the same, whatever the mode.

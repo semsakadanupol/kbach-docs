@@ -334,7 +334,13 @@ function WorksWith() {
       <ul className="flex w-max motion-safe:animate-marquee gap-12 pr-12 text-sm font-semibold text-muted group-hover:[animation-play-state:paused] *:flex *:items-center *:gap-2">
         {[...LOGOS, ...LOGOS].map((logo, i) => (
           <li key={i} aria-hidden={i >= LOGOS.length || undefined}>
-            <img src={logo.src} alt="" className={logo.invert ? 'size-5 dark:invert' : 'size-5'} />
+            <img
+              src={logo.src}
+              width="20"
+              height="20"
+              alt=""
+              className={logo.invert ? 'size-5 dark:invert' : 'size-5'}
+            />
             {logo.name}
           </li>
         ))}

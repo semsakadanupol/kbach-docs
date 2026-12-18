@@ -27,6 +27,8 @@ async function compare(viewport, saved) {
   });
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.waitForSelector('[role="status"][aria-label="Loading the playground"]', { timeout: 10000 });
+  // (started: the built page has the default layout, sized by classes; the reader's own is a style)
+  await p.waitForFunction(() => document.querySelector('[aria-label="Loading the playground"] [data-pane="code"]')?.hasAttribute('style'));
   const boxes = (sel) =>
     p.$$eval(sel, (els) =>
       els.map((e) => {
@@ -46,7 +48,8 @@ async function compare(viewport, saved) {
     return { header: r(header), code: r(code), output: r(root.querySelector('[data-pane="output"]')), bar: bar && r(bar), status: getComputedStyle(code.lastElementChild).backgroundColor, lines: [...code.children[1].children].map((l) => Math.round(l.lastElementChild.getBoundingClientRect().width)) };
   });
   release();
-  await p.waitForSelector('section[aria-label="Code"]', { timeout: 15000 });
+  // (there, not visible: a phone opens on the preview, and the code pane is hidden from the first frame)
+  await p.waitForSelector('section[aria-label="Code"]', { state: 'attached', timeout: 15000 });
   await p.waitForTimeout(800);
   const [code] = await boxes('section[aria-label="Code"]');
   const [output] = await boxes('section[aria-label="Output"]');

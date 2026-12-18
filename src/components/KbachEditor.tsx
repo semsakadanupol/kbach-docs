@@ -1671,7 +1671,7 @@ export interface EditorHandle {
   goToLineBox(): void;
 }
 
-interface KbachEditorProps {
+export interface KbachEditorProps {
   value: string;
   onChange: (v: string) => void;
   mode?: EditorMode;

@@ -11,13 +11,16 @@ for (const [w, h] of [[320, 700], [360, 740], [390, 844], [768, 1024], [1440, 90
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
   const p = await ctx.newPage();
   await p.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
-  await p.waitForSelector('.cm-content', { state: 'attached' });
+  // (the preview is up; a phone has no editor until Code is opened)
+  await p.getByText('Loading the playground…').waitFor({ state: 'detached' });
+  if (!phone) await p.waitForSelector('.cm-content', { state: 'attached' });
   await p.waitForTimeout(800);
   const shown = (label) => p.isVisible('section[aria-label="' + label + '"]');
   const nav = await p.$('nav[aria-label="Playground view"]');
   if (phone) {
     check(!!nav && (await shown('Output')) && !(await shown('Code')), w + 'px: opens on the preview alone, with the Code / Preview bar');
     await p.click('nav[aria-label="Playground view"] button:has-text("Code")');
+    await p.waitForSelector('.cm-content:visible');
     await p.waitForTimeout(300);
     check((await shown('Code')) && !(await shown('Output')), w + 'px: Code shows the editor alone');
   } else {

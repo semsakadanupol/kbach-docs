@@ -2,7 +2,8 @@
  * The site's fonts, served from this site (public/fonts/), under the names the rest of the CSS
  * uses: Geist (text), Fraunces (headings), Geist Mono (code). Each file is a variable font, so one
  * file covers every weight; latin-ext loads only on a page that has one of its letters. The files
- * and unicode ranges are Google Fonts' own (OFL, licences beside them).
+ * are Google Fonts' own (OFL, licences beside them), cut to the weights declared here
+ * (scripts/fonts.py --files), with its unicode ranges.
  *
  * 2026-12-17: until then fonts.googleapis.com served them. Its stylesheet blocked the first paint
  * and needed two more connections (PageSpeed: render-blocking request, ~0.9s on a phone).
@@ -66,5 +67,146 @@
   font-weight: 400 500;
   font-display: swap;
   src: url("/fonts/geist-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * The reader's own fonts, shown until the files above arrive (2026-12-18). Each is sized so a line
+ * of text takes the same room as in the site's font, so nothing moves when that comes in (PageSpeed:
+ * "layout shift culprits"). size-adjust is the two fonts' average letter width, one over the other,
+ * in this site's text (Fraunces at 40px); ascent and descent are the site font's, over size-adjust.
+ * One family per set of fonts with the same widths, since each needs its own numbers: Windows and
+ * Apple's, Android's, Linux's. kbach.config.js lists them after the real font.
+ */
+
+@font-face {
+  font-family: "Fraunces Fallback";
+  font-weight: 500 600;
+  src: local("Georgia Bold"), local("Georgia-Bold");
+  size-adjust: 91.05%;
+  ascent-override: 107.42%;
+  descent-override: 28.01%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Fraunces Fallback Android";
+  font-weight: 500 600;
+  src: local("Noto Serif Bold"), local("NotoSerif-Bold");
+  size-adjust: 92.65%;
+  ascent-override: 105.56%;
+  descent-override: 27.52%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Fraunces Fallback Times";
+  font-weight: 500 600;
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold"), local("LiberationSerif-Bold");
+  size-adjust: 108.89%;
+  ascent-override: 89.82%;
+  descent-override: 23.42%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Fraunces Fallback Linux";
+  font-weight: 500 600;
+  src: local("DejaVu Serif Bold"), local("DejaVuSerif-Bold");
+  size-adjust: 82.74%;
+  ascent-override: 118.2%;
+  descent-override: 30.82%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Fallback";
+  font-weight: 400 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 103.38%;
+  ascent-override: 97.21%;
+  descent-override: 28.53%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Fallback";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  size-adjust: 100.81%;
+  ascent-override: 99.69%;
+  descent-override: 29.26%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Fallback Android";
+  font-weight: 400 500;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 104.37%;
+  ascent-override: 96.29%;
+  descent-override: 28.27%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Fallback Android";
+  font-weight: 600 700;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 107.38%;
+  ascent-override: 93.59%;
+  descent-override: 27.47%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Fallback Linux";
+  font-weight: 400 500;
+  src: local("DejaVu Sans"), local("DejaVuSans");
+  size-adjust: 91.58%;
+  ascent-override: 109.74%;
+  descent-override: 32.21%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Fallback Linux";
+  font-weight: 600 700;
+  src: local("DejaVu Sans Bold"), local("DejaVuSans-Bold");
+  size-adjust: 84.86%;
+  ascent-override: 118.44%;
+  descent-override: 34.76%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback";
+  font-weight: 400 500;
+  src: local("Menlo Regular"), local("Menlo-Regular"), local("DejaVu Sans Mono"), local("DejaVuSansMono"), local("Liberation Mono"), local("LiberationMono"), local("Droid Sans Mono"), local("DroidSansMono");
+  size-adjust: 100%;
+  ascent-override: 100.5%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback Windows";
+  font-weight: 400 500;
+  src: local("Consolas");
+  size-adjust: 109.13%;
+  ascent-override: 92.09%;
+  descent-override: 27.03%;
+  line-gap-override: 0%;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }

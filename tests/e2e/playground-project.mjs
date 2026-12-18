@@ -218,8 +218,11 @@ check(!(await lintFlags()).includes('mine'), 'a class an inline <style> defines 
 // --- Share (2026-11-27): a new link, copied, and the browser goes to it (the page opens from the
 // link, one step in the history); it carries kbach.config.js (an HTML page's, then React's)
 const notices = () => p.$$eval('[role="status"]', (els) => els.map((e) => e.textContent).join(' | '));
+let said = ''; // (read as it shows: it goes after 2.5s, the editor may take longer)
 const sharing = async () => {
   await Promise.all([p.waitForEvent('load'), p.click('button[aria-label="Share"]')]);
+  await p.locator('[role="status"]', { hasText: 'Link copied' }).first().waitFor({ timeout: 10000 }).catch(() => {});
+  said = await notices();
   await p.waitForSelector('.cm-editor:visible .cm-content');
   await p.waitForTimeout(800);
 };
@@ -231,7 +234,7 @@ const afterShare = await p.evaluate(() => ({ url: location.href, steps: history.
 let hash = new URL(afterShare.url).hash;
 const copied = await p.evaluate(() => navigator.clipboard.readText());
 check(hash.includes('&config=') && afterShare.url !== beforeShare.url && afterShare.steps === beforeShare.steps + 1 && copied === afterShare.url, 'Share makes a new link with kbach.config.js in it, copies it, and goes to it: one new step in the history ' + JSON.stringify({ steps: [beforeShare.steps, afterShare.steps], copied: copied === afterShare.url }));
-check(/Link copied/.test(await notices()), 'opened from the link, the page says the link was copied: ' + (await notices()));
+check(/Link copied/.test(said), 'opened from the link, the page says the link was copied: ' + said);
 await openFile('kbach.config.js');
 check((await editorText()).includes('#123456'), 'the page the link opens has the config');
 // unchanged code: the same link, copied again, nowhere new to go

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { clsx, useTheme, type ThemeMode } from '@kbach/react';
+import { preloadEditor } from './CodeEditor';
 import type { EditorHandle, EditorStatus } from './KbachEditor';
 import type { PlaygroundMode } from '../playground/share';
 import { AlertIcon, CheckIcon, CodeIcon, DotsIcon, DownloadIcon, ExternalIcon, FileIcon, HistoryIcon, KeyboardIcon, MonitorIcon, MoonIcon, PanesIcon, PlayIcon, ResetIcon, SparklesIcon, SunIcon } from './icons';
@@ -755,7 +756,7 @@ export function PhoneBar({
         </div>
       )}
       <nav aria-label="Playground view" className="grid grid-cols-2 gap-1 rounded-2xl bg-raised p-1">
-        <button type="button" aria-pressed={view === 'code'} onClick={() => onView('code')} className={tab(view === 'code')}>
+        <button type="button" aria-pressed={view === 'code'} onPointerDown={preloadEditor} onClick={() => onView('code')} className={tab(view === 'code')}>
           <CodeIcon /> Code {badge(problems, false)}
         </button>
         <button type="button" aria-pressed={view === 'preview'} onClick={() => onView('preview')} className={tab(view === 'preview')}>

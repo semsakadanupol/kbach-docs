@@ -138,6 +138,9 @@ function Section({ title, intro, aside, staggered, last, children }: { title?: R
   );
 }
 
+/** The headline, in two colors. New words need a new `python scripts/fonts.py`: its letters have a font of their own. */
+const HEADLINE = ["Write a class once.", "Style web, iOS, Android and HTML."];
+
 function Hero() {
   const rise = `animate-[kbd-fade-up_800ms_cubic-bezier(0.22,1,0.36,1)_both]`;
   return (
@@ -149,10 +152,10 @@ function Hero() {
             <span className="size-1.5 rounded-full bg-gold" aria-hidden="true" />
             Open source · v{KBACH_VERSION}
           </p>
-          <h1 className={clsx("mt-5 font-display text-[2.6rem] leading-[1.03] font-semibold tracking-tight text-balance text-ink sm:text-6xl xl:text-7xl [animation-delay:80ms]", rise)}>
-            Write a class once.{" "}
+          <h1 className={clsx("mt-5 font-hero text-[2.6rem] leading-[1.03] font-semibold tracking-tight text-balance text-ink sm:text-6xl xl:text-7xl [animation-delay:80ms]", rise)}>
+            {HEADLINE[0]}{" "}
             <span className="bg-linear-to-r from-bronze via-gold to-ember bg-clip-text text-transparent dark:from-gold dark:via-ember dark:to-[#f3e2b8]">
-              Style web, iOS, Android and HTML.
+              {HEADLINE[1]}
             </span>
           </h1>
           <p className={clsx("mt-6 max-w-2xl text-lg leading-8 text-pretty text-muted [animation-delay:160ms]", rise)}>

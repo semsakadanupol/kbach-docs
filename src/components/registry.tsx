@@ -1,13 +1,13 @@
 'use client';
 
-import { lazy, Suspense, type ComponentType } from 'react';
+import { lazy, Suspense, useCallback, useState, type ComponentType } from 'react';
 import { ClientOnly } from './ClientOnly';
 import { SiteLink } from './SiteLink';
 import { Palette } from './Palette';
 import { ClassTableFrame } from './ClassTableFrame';
 import { expandClasses } from '../reference/expand';
 import { Logo } from './Logo';
-import { PlaygroundLoading } from './PlaygroundLoading';
+import { PlaygroundLoading, PlaygroundLoadingText } from './PlaygroundLoading';
 // The playground brings a whole code editor (CodeMirror), so it loads only
 // on the page that uses it.
 const LazyPlayground = lazy(() => import('./Playground').then((m) => ({ default: m.Playground })));
@@ -29,12 +29,17 @@ function Classes({ args }: { args: string }) {
 
 /** The playground, with its outline while CodeMirror and the engine load (it runs in the browser only). */
 export function Playground() {
+  const [shown, setShown] = useState(false);
+  const onShown = useCallback(() => setShown(true), []);
   return (
-    <ClientOnly fallback={<PlaygroundLoading />}>
-      <Suspense fallback={<PlaygroundLoading />}>
-        <LazyPlayground />
-      </Suspense>
-    </ClientOnly>
+    <>
+      <ClientOnly fallback={<PlaygroundLoading />}>
+        <Suspense fallback={<PlaygroundLoading />}>
+          <LazyPlayground onShown={onShown} />
+        </Suspense>
+      </ClientOnly>
+      {!shown && <PlaygroundLoadingText />}
+    </>
   );
 }
 import { ArrowRightIcon, CodeIcon, ExternalIcon, GlobeIcon, LayersIcon, PaletteIcon, PhoneIcon, TerminalIcon } from './icons';

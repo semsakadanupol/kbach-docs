@@ -18,7 +18,8 @@ let ready: Promise<void> | null = null;
 
 /** Loads the engine (the same WASM build @kbach/react uses). */
 export function loadPlaygroundEngine(): Promise<void> {
-  ready ??= Promise.all([init(), initKbach()]).then(() => undefined);
+  // (one after the other: started together, each fetched the engine's file before the other had it)
+  ready ??= initKbach().then(() => init()).then(() => undefined);
   return ready;
 }
 

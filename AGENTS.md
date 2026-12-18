@@ -278,6 +278,35 @@ npm run lint       # ESLint
     `src/styles/fonts.css`), and `RootDocument.tsx` preloads the three
     latin ones. The Google stylesheet was a blocking request to two more
     servers.
+    Cut to the weights `fonts.css` declares by `scripts/fonts.py --files`
+    (Python, fonttools; run by hand, not in the build).
+  - Nothing moves when those fonts arrive (2026-12-18; PageSpeed's
+    "layout shift culprits", 0.105 for the home headline). `fonts.css`
+    also declares the reader's own fonts (Georgia, Arial, Roboto, Noto
+    Serif, DejaVu…) as "… Fallback" families with `size-adjust` and
+    `ascent`/`descent-override`, so a line takes the same room in them;
+    `kbach.config.js` lists them after the real font. And the headline has
+    its own little font inside the CSS, `src/styles/hero-font.css`
+    (`font-hero`): **after changing `HEADLINE` in `Landing.tsx`, run
+    `python scripts/fonts.py`**. `tests/e2e/layout-shift.mjs` holds the
+    fonts back, checks the shift on five pages, and that no letter of the
+    headline is missing.
+  - The playground on a phone (2026-12-18; PageSpeed 56: LCP 4.7s, CLS
+    0.418, 2.9 MB). `KbachEditor` is a chunk of its own (`CodeEditor.tsx`),
+    and the editors and the TypeScript service start when the code is first
+    on screen (`editorsOn` in `Playground.tsx`): on a phone, when Code is
+    opened (`PhoneBar` fetches the editor as the finger lands). So an
+    editor's ref can be null: reach one with `withEditor()`, which waits for
+    it. `rootWidth` is known in the first render. `PlaygroundLoadingText` is
+    one element from the built page until the preview's first page
+    (`onShown`; or until Code or Console covers the preview), beside the
+    outline on purpose: redrawn with it, it never counted as painted.
+    `projectZip.ts` loads at the first Download. The built page's outline picks its layout with CSS
+    (`auto` in `PlaygroundLoading.tsx`). `loadPlaygroundEngine()` runs its
+    two `init`s one after the other, or each fetches the 184 KB engine.
+    `tests/e2e/playground-phone-load.mjs` covers all of it. A test on a
+    phone's width can't wait for `.cm-content` to know the playground is
+    ready: wait for "Loading the playground…" to go.
   - The logo is WebP (`public/kbach-logo-*.webp`, made from the PNGs,
     which stay for the tab icons and share cards), `loading="lazy"`: React
     preloads every `<img>` otherwise, the hidden theme's one included.

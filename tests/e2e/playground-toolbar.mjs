@@ -5,7 +5,10 @@ const b = await chromium.launch();
 for (const w of [320, 360, 480, 640, 768, 1024, 1280, 1440]) {
   const p = await b.newPage({ viewport: { width: w, height: 900 } });
   await p.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
-  await p.waitForSelector('.cm-content', { state: 'attached' }); await p.waitForTimeout(600);
+  // (the preview is up; a phone has no editor until Code is opened)
+  await p.getByText('Loading the playground…').waitFor({ state: 'detached' });
+  if (w >= 656) await p.waitForSelector('.cm-content', { state: 'attached' });
+  await p.waitForTimeout(600);
   const r = await p.evaluate(() => {
     const bar = document.querySelector('section:has(iframe) > div:first-child');
     const br = bar.getBoundingClientRect();

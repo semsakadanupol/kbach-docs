@@ -1,5 +1,6 @@
 'use client';
 
+import '../../styles/hero-font.css';
 import { HeroBackdrop, Landing } from '../Landing';
 import { BackToTop } from './BackToTop';
 import { Footer } from './Footer';

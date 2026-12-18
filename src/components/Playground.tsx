@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clsx, useTheme } from '@kbach/react';
 import { CopyButton } from './CodeBlock';
-import { KbachEditor, type EditorHandle, type EditorStatus, type RunError } from './KbachEditor';
+import { CodeEditor } from './CodeEditor';
+import type { EditorHandle, EditorStatus, RunError } from './KbachEditor';
 import { Inspector, type InspectInfo } from './Inspector';
 import { ExamplesGallery } from './ExamplesGallery';
 import { CommandPalette, type PaletteItem } from './CommandPalette';
@@ -20,7 +21,6 @@ import { REACT_NOTE, hasCode, htmlToReact, renderedToHtml } from '../playground/
 import { kbachModuleUrl, usesKbach } from '../playground/kbachModule';
 import { cdnProblems, configAsScript, hasCdnScript, hasConfigScript, hasScriptTag, packageImports, renameScriptTag, scriptAsConfig, scriptProblems, withCdnSetup, withConfigInline, withoutCdnSetup, withoutScriptTag, withScriptMark, withScriptTag } from '../playground/cdn';
 import { BROWSER_TYPES, BROWSER_TYPES_PATH } from '../playground/ts/browserTypes';
-import { projectZip } from '../playground/projectZip';
 import { KBACH_VERSION } from '../lib/docs';
 import { PATHS } from '../playground/ts/options';
 import { dropFile, syncFile, warmUp } from '../playground/ts/client';
@@ -68,11 +68,14 @@ const BLANK_APP = `export default function App() {
 /** The editor's tabs: the reader's three files, then Kbach's two outputs. */
 type FileId = 'html' | 'script' | 'config' | 'css' | 'native';
 
-/** Opened again by Share (it went to its new link, SHARED_KEY): the notice that says so, once. */
+/**
+ * Opened again by Share (it went to its new link, SHARED_KEY): the notice that says so. Only read
+ * here, and cleared once the playground is on screen: React may throw a first render away and do it
+ * again (it does since the editor loads on its own), and the notice went with the first one.
+ */
 function sharedNotice(): Notice | null {
   try {
     if (!window.sessionStorage.getItem(SHARED_KEY)) return null;
-    window.sessionStorage.removeItem(SHARED_KEY);
   } catch {
     return null;
   }
@@ -150,6 +153,22 @@ function filesKey(f: Pick<PlaygroundFiles, 'html' | 'script' | 'lang' | 'config'
   return [f.mode, f.lang, f.html, f.script, f.config].join('\u0000');
 }
 
+/**
+ * Calls `act` with an editor on the next frame it's there and holds its code (`when`): its own code
+ * may still be loading, the first time a phone opens Code. Gives up after ten seconds. Returns how
+ * to stop waiting.
+ */
+function withEditor(editor: () => EditorHandle | null, act: (e: EditorHandle) => void, when: (e: EditorHandle) => boolean = (e) => e.text() !== ''): () => void {
+  const until = Date.now() + 10_000;
+  const attempt = () => {
+    const e = editor();
+    if (e && when(e)) act(e);
+    else if (Date.now() < until) frame = requestAnimationFrame(attempt);
+  };
+  let frame = requestAnimationFrame(attempt);
+  return () => cancelAnimationFrame(frame);
+}
+
 // --- the playground --------------------------------------------------------
 /**
  * A free-form Kbach playground, CodePen style: HTML with Kbach classes, and
@@ -168,8 +187,10 @@ function filesKey(f: Pick<PlaygroundFiles, 'html' | 'script' | 'lang' | 'config'
  *
  * Every visit starts from the first example. A shared link (#code=) opens its
  * code instead; the reader's last edited code can be brought back (Restore).
+ *
+ * `onShown`: the preview has its first page (the loading words over it can go).
  */
-export function Playground() {
+export function Playground({ onShown }: { onShown?: () => void } = {}) {
   const site = useTheme();
   const router = useRouter();
   const [initial] = useState(initialFiles);
@@ -253,6 +274,13 @@ export function Playground() {
   const [status, setStatus] = useState<EditorStatus | null>(null);
   // (opened again by Share: it says what happened)
   const [notice, setNotice] = useState<Notice | null>(sharedNotice);
+  useEffect(() => {
+    try {
+      window.sessionStorage.removeItem(SHARED_KEY);
+    } catch {
+      // storage blocked
+    }
+  }, []);
   const [shortcuts, setShortcuts] = useState(false);
   // the command palette (Ctrl+Shift+P, F1) or the file list (Ctrl+P), as in VS Code
   const [palette, setPalette] = useState<'commands' | 'files' | null>(null);
@@ -271,7 +299,20 @@ export function Playground() {
     const saved = read(LAYOUT_KEY);
     return saved === 'right' || saved === 'top' || saved === 'bottom' ? saved : 'left';
   });
-  const [rootWidth, setRootWidth] = useState(0);
+  // (full screen: the window less the padding, p-2 or md:p-3, so the first render already knows a phone)
+  const [rootWidth, setRootWidth] = useState(() => (typeof window === 'undefined' ? 0 : window.innerWidth - (window.innerWidth >= 768 ? 24 : 16)));
+  // The editors (and the TypeScript service) load once the code is first on screen, then stay: on a
+  // phone that's when Code is opened (2026-12-18, see CodeEditor.tsx)
+  const onPhone = rootWidth > 0 && rootWidth < PHONE_MAX;
+  const codeOnly = onPhone && phoneView === 'code';
+  const codeShown = !onPhone || codeOnly;
+  const [editorsOn, setEditorsOn] = useState(codeShown);
+  if (codeShown && !editorsOn) setEditorsOn(true);
+  // the loading words are the preview's: not over the code or the console, opened before it's ready
+  const previewHidden = codeOnly || tab === 'console';
+  useEffect(() => {
+    if (previewHidden) onShown?.();
+  }, [previewHidden, onShown]);
   // off: changes wait for Run (a heavy script, or a page you want to look at while you type)
   const [autoRun, setAutoRun] = useState(() => read(AUTORUN_KEY) !== '0');
   const [pending, setPending] = useState(false);
@@ -447,6 +488,7 @@ export function Playground() {
         snapshotWait.current = null;
       } else if (d.type === 'ready') {
         c.ready = true;
+        onShown?.();
         const now = latest.current;
         // edits made while it loaded (not with Auto-run off: those wait for Run, Reload included)
         if (!c.hasScript && now.autoRun && now.html !== c.html) {
@@ -499,9 +541,10 @@ export function Playground() {
   }, []);
 
   // the space the canvas has, to fit a device into it
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = panelRef.current;
     if (!el) return;
+    setPanel({ w: el.clientWidth, h: el.clientHeight });
     const ro = new ResizeObserver(() => setPanel({ w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
     return () => ro.disconnect();
@@ -518,8 +561,9 @@ export function Playground() {
 
   // the picked element's tag, marked in the code
   useEffect(() => {
-    htmlEditor.current?.mark(pickedSource ? { from: pickedSource.openFrom, to: pickedSource.openTo } : null);
-  }, [pickedSource?.openFrom, pickedSource?.openTo, pickedSource]);
+    if (!editorsOn) return;
+    return withEditor(() => htmlEditor.current, (e) => e.mark(pickedSource ? { from: pickedSource.openFrom, to: pickedSource.openTo } : null));
+  }, [pickedSource?.openFrom, pickedSource?.openTo, pickedSource, editorsOn]);
 
   // While inspecting, the element the cursor is in lights up in the canvas:
   // only while someone is actually in the HTML editor (the cursor sitting at
@@ -555,12 +599,12 @@ export function Playground() {
     setPhoneView('code');
     if (reactLiteral) {
       setFile('script');
-      requestAnimationFrame(() => scriptEditor.current?.select(reactLiteral.from, reactLiteral.to));
+      withEditor(() => scriptEditor.current, (e) => e.select(reactLiteral.from, reactLiteral.to));
       return;
     }
     if (!pickedSource) return;
     setFile('html');
-    requestAnimationFrame(() => htmlEditor.current?.select(pickedSource.openFrom, pickedSource.openTo));
+    withEditor(() => htmlEditor.current, (e) => e.select(pickedSource.openFrom, pickedSource.openTo));
   };
   /** The picked element's classes changed in the code: its class attribute in index.html, or its className in App.jsx. One edit. */
   // (a class list with a variant group is edited as its flat classes, the ones the inspector
@@ -597,10 +641,14 @@ export function Playground() {
     file === 'html' ? htmlEditor.current : file === 'script' ? scriptEditor.current : file === 'config' ? configEditor.current : file === 'css' ? cssEditor.current : nativeEditor.current;
   const runAgain = useCallback(() => setRun((r) => r + 1), []);
 
-  useEffect(() => {
+  // (before the first paint: measured after it, a phone was drawn one frame in the wide layout and
+  // everything moved, PageSpeed's "layout shift culprits", 2026-12-18)
+  useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el) return;
     // the inside of the box (not its padding): the panes share this width
+    const { paddingLeft, paddingRight } = getComputedStyle(el);
+    setRootWidth(el.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight));
     const ro = new ResizeObserver(([entry]) => setRootWidth(entry.contentRect.width));
     ro.observe(el);
     return () => ro.disconnect();
@@ -827,6 +875,8 @@ export function Playground() {
     }
     const name = example && !edited ? example.id.replace(/^\d+-/, '') : 'kbach-playground';
     // (site addresses made full, src="/kbach-logo-64.png": the folder isn't this site; withFullUrls)
+    // (loaded here: only a download needs the zip code)
+    const { projectZip } = await import('../playground/projectZip');
     const zip = projectZip({
       mode,
       name,
@@ -906,26 +956,23 @@ export function Playground() {
   const openFileAt = (path: string, from: number, to: number) => {
     const target = path === PATHS.config ? 'config' : 'script';
     setFile(target);
-    requestAnimationFrame(() => (target === 'config' ? configEditor : scriptEditor).current?.select(from, to));
+    withEditor(() => (target === 'config' ? configEditor : scriptEditor).current, (e) => e.select(from, to));
   };
 
-  // the TypeScript service starts with the playground, so the first suggestion is quick
-  useEffect(() => warmUp(), []);
+  // the TypeScript service starts with the editors, so the first suggestion is quick
+  useEffect(() => {
+    if (editorsOn) warmUp();
+  }, [editorsOn]);
   // an HTML page's script has window.Kbach (the CDN script's API); a React page doesn't
   useEffect(() => {
+    if (!editorsOn) return;
     if (mode === 'html') void syncFile(BROWSER_TYPES_PATH, BROWSER_TYPES);
     else void dropFile(BROWSER_TYPES_PATH);
-  }, [mode]);
+  }, [mode, editorsOn]);
 
-  /** Selects a range once the editor holds `code` (it takes new code an effect after the render; tries for about a second). */
+  /** Selects a range once the editor holds `code` (it takes new code an effect after the render). */
   const selectWhenShown = (editor: () => EditorHandle | null, code: string, from: number, to: number) => {
-    let frames = 0;
-    const attempt = () => {
-      const e = editor();
-      if (e && e.text() === code) e.select(from, to);
-      else if (++frames < 60) requestAnimationFrame(attempt);
-    };
-    requestAnimationFrame(attempt);
+    withEditor(editor, (e) => e.select(from, to), (e) => e.text() === code);
   };
 
   /** What React drew into #root, from the canvas (null: nothing running, or no answer in time). */
@@ -1273,7 +1320,7 @@ export function Playground() {
   // side by side needs room: in a narrow window it shows stacked (the choice is kept for a wider one)
   const narrow = rootWidth > 0 && rootWidth < SIDE_BY_SIDE_MIN;
   // A phone: the code and the preview each get the whole screen, switched from a bar at the bottom
-  const phone = rootWidth > 0 && rootWidth < PHONE_MAX;
+  const phone = onPhone;
   const shownLayout: PaneLayout = narrow ? (layout === 'left' ? 'top' : layout === 'right' ? 'bottom' : layout) : layout;
   /** the editor and the preview sit next to each other (not one above the other) */
   const horizontal = shownLayout === 'left' || shownLayout === 'right';
@@ -1453,78 +1500,82 @@ export function Playground() {
               {/* isolate: CodeMirror's gutter is z-index 200; this keeps it (and the
                 other editor layers) under the menus */}
               <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden">
-                <KbachEditor
-                  ref={htmlEditor}
-                  label="HTML with Kbach classes"
-                  value={html}
-                  onChange={setHtml}
-                  lockSkeleton
-                  onPasteDocument={pasteDocument}
-                  onClearDocument={clearedIndex}
-                  wrap={wrap}
-                  docKey={loads}
-                  hidden={file !== 'html'}
-                  onStatus={file === 'html' ? setStatus : undefined}
-                  onRun={runAgain}
-                  onNotice={showNotice}
-                  recheck={recheckKey}
-                  errors={htmlSetupErrors}
-                />
-                <KbachEditor
-                  ref={scriptEditor}
-                  label={scriptName}
-                  tsPath={PATHS.script(react, lang === 'ts')}
-                  onOpenFile={openFileAt}
-                  mode={react ? (lang === 'ts' ? 'tsx' : 'jsx') : lang}
-                  value={script}
-                  onChange={setScript}
-                  wrap={wrap}
-                  docKey={loads}
-                  hidden={file !== 'script'}
-                  errors={runErrors}
-                  onStatus={file === 'script' ? setStatus : undefined}
-                  onRun={runAgain}
-                  onNotice={showNotice}
-                  recheck={recheckKey}
-                />
-                <KbachEditor
-                  ref={configEditor}
-                  label="kbach.config.js"
-                  tsPath={PATHS.config}
-                  onOpenFile={openFileAt}
-                  mode="js"
-                  value={config}
-                  onChange={setConfig}
-                  wrap={wrap}
-                  docKey={loads}
-                  hidden={file !== 'config'}
-                  errors={configErrors}
-                  onStatus={file === 'config' ? setStatus : undefined}
-                  onRun={runAgain}
-                  onNotice={showNotice}
-                />
-                <KbachEditor
-                  ref={cssEditor}
-                  label="kbach.css, generated by Kbach (read-only)"
-                  mode="css"
-                  value={cssText}
-                  onChange={() => {}}
-                  wrap={wrap}
-                  hidden={file !== 'css'}
-                  onStatus={file === 'css' ? setStatus : undefined}
-                  onRun={runAgain}
-                />
-                <KbachEditor
-                  ref={nativeEditor}
-                  label="native-styles.js, the React Native styles Kbach makes (read-only)"
-                  mode="native"
-                  value={nativeText}
-                  onChange={() => {}}
-                  wrap={wrap}
-                  hidden={file !== 'native'}
-                  onStatus={file === 'native' ? setStatus : undefined}
-                  onRun={runAgain}
-                />
+                {editorsOn && (
+                  <>
+                    <CodeEditor
+                      ref={htmlEditor}
+                      label="HTML with Kbach classes"
+                      value={html}
+                      onChange={setHtml}
+                      lockSkeleton
+                      onPasteDocument={pasteDocument}
+                      onClearDocument={clearedIndex}
+                      wrap={wrap}
+                      docKey={loads}
+                      hidden={file !== 'html'}
+                      onStatus={file === 'html' ? setStatus : undefined}
+                      onRun={runAgain}
+                      onNotice={showNotice}
+                      recheck={recheckKey}
+                      errors={htmlSetupErrors}
+                    />
+                    <CodeEditor
+                      ref={scriptEditor}
+                      label={scriptName}
+                      tsPath={PATHS.script(react, lang === 'ts')}
+                      onOpenFile={openFileAt}
+                      mode={react ? (lang === 'ts' ? 'tsx' : 'jsx') : lang}
+                      value={script}
+                      onChange={setScript}
+                      wrap={wrap}
+                      docKey={loads}
+                      hidden={file !== 'script'}
+                      errors={runErrors}
+                      onStatus={file === 'script' ? setStatus : undefined}
+                      onRun={runAgain}
+                      onNotice={showNotice}
+                      recheck={recheckKey}
+                    />
+                    <CodeEditor
+                      ref={configEditor}
+                      label="kbach.config.js"
+                      tsPath={PATHS.config}
+                      onOpenFile={openFileAt}
+                      mode="js"
+                      value={config}
+                      onChange={setConfig}
+                      wrap={wrap}
+                      docKey={loads}
+                      hidden={file !== 'config'}
+                      errors={configErrors}
+                      onStatus={file === 'config' ? setStatus : undefined}
+                      onRun={runAgain}
+                      onNotice={showNotice}
+                    />
+                    <CodeEditor
+                      ref={cssEditor}
+                      label="kbach.css, generated by Kbach (read-only)"
+                      mode="css"
+                      value={cssText}
+                      onChange={() => {}}
+                      wrap={wrap}
+                      hidden={file !== 'css'}
+                      onStatus={file === 'css' ? setStatus : undefined}
+                      onRun={runAgain}
+                    />
+                    <CodeEditor
+                      ref={nativeEditor}
+                      label="native-styles.js, the React Native styles Kbach makes (read-only)"
+                      mode="native"
+                      value={nativeText}
+                      onChange={() => {}}
+                      wrap={wrap}
+                      hidden={file !== 'native'}
+                      onStatus={file === 'native' ? setStatus : undefined}
+                      onRun={runAgain}
+                    />
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -1739,7 +1790,6 @@ export function Playground() {
                   />
                 </div>
               </div>
-              {!engineReady && <div className="absolute inset-0 grid place-items-center text-sm text-faint">Loading the engine…</div>}
               {(gone || (inspecting && !picked)) && (
                 <p role="status" className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-scrim/80 px-3 py-1 text-xs whitespace-nowrap text-white shadow-lg">
                   {gone ? 'The element you picked left the page' : 'Click an element to inspect it · Esc to stop'}
@@ -1787,7 +1837,7 @@ export function Playground() {
               onJump={(line) => {
                 setFile('script');
                 setPhoneView('code');
-                requestAnimationFrame(() => scriptEditor.current?.goToLine(line));
+                withEditor(() => scriptEditor.current, (e) => e.goToLine(line));
               }}
             />
           </div>
