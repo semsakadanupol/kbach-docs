@@ -160,7 +160,7 @@ export function ExamplesGallery({
                       <span className="line-clamp-2 min-h-10 text-[13px] leading-5 text-muted">{ex.hint}</span>
                       <span className="mt-auto flex flex-wrap gap-1 pt-2">
                         {ex.tags.map((t) => (
-                          <span key={t} className="rounded-md bg-raised px-1.5 py-0.5 text-[11px] font-medium text-faint">
+                          <span key={t} className="rounded-md bg-raised px-1.5 py-0.5 text-[11px] font-medium text-muted">
                             {TAGS.find((x) => x.id === t)?.label}
                           </span>
                         ))}

@@ -11,6 +11,16 @@ import { classesWithOffsets } from '@kbach/react/tools';
 /** Whether a class string has a group in it (a variant's `:` right before a `(`). */
 export const hasGroup = (s: string): boolean => s.includes(':(');
 
+/**
+ * A class list's text, as the source of a capturing group: no quote in it, except the other kind
+ * inside an arbitrary value's brackets (class="before:content-['hi'] p-4"). Only there: in
+ * '<p class="' + name + '">' the quote after class=" ends the string, and what's joined on isn't
+ * classes. `quote` is the number of the group that captured the opening quote. Until 2026-12-18 any
+ * quote ended the list, so nothing in it was checked, colored, completed, sorted or ungrouped.
+ */
+export const classListText = (quote: number): string => '((?:[^"\'`]|(?!\\' + quote + ')(?<=\\[[^\\s\\]]*)["\'])*)';
+const GROUPED = new RegExp('(\\sclass\\s*=\\s*)(["\'])' + classListText(2) + '\\2', 'gi');
+
 /** The flat classes a class string stands for, joined by spaces. */
 export function flatClasses(str: string): string {
   return hasGroup(str) ? classesWithOffsets(str).map((c) => c.cls).join(' ') : str;
@@ -19,7 +29,7 @@ export function flatClasses(str: string): string {
 /** HTML with every `class="…"` holding a group written as its flat classes (what the canvas renders). */
 export function flatHtml(html: string): string {
   if (!hasGroup(html)) return html;
-  return html.replace(/(\sclass\s*=\s*)(["'])([^"']*)\2/gi, (whole, attr: string, q: string, cls: string) => (hasGroup(cls) ? attr + q + flatClasses(cls) + q : whole));
+  return html.replace(GROUPED, (whole, attr: string, q: string, cls: string) => (hasGroup(cls) ? attr + q + flatClasses(cls) + q : whole));
 }
 
 /**

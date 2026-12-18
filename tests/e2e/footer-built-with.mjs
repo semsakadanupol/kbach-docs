@@ -12,7 +12,7 @@ const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 const row = () =>
   p.$$eval('footer ul[aria-label="Built with"] li a', (as) =>
-    as.map((a) => ({ name: a.textContent.trim(), title: a.title, href: a.getAttribute('href'), icon: !!a.querySelector('svg, img'), newTab: a.target === '_blank' })),
+    as.map((a) => ({ name: a.textContent.trim(), title: a.title, href: a.getAttribute('href'), icon: !!a.querySelector('svg, img, span[aria-hidden]'), newTab: a.target === '_blank' })),
   );
 
 await p.goto(U + '/introduction', { waitUntil: 'networkidle' });

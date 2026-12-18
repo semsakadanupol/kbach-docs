@@ -132,7 +132,7 @@ export function pageParts(html: string): { htmlTag: string; headTag: string; bod
 
 /** The <html> tag with `dark` added to its classes (and data-theme="dark"), for a page shown dark. */
 export function darkHtmlTag(htmlTag: string): string {
-  const cls = /(\sclass\s*=\s*)(["'])([^"']*)\2/i.exec(htmlTag);
+  const cls = /(\sclass\s*=\s*)(["'])((?:(?!\2)[^])*)\2/i.exec(htmlTag);
   let tag = cls
     ? htmlTag.slice(0, cls.index) + cls[1] + cls[2] + ('dark ' + cls[3]).trim() + cls[2] + htmlTag.slice(cls.index + cls[0].length)
     : htmlTag.replace(/^<html/i, '<html class="dark"');

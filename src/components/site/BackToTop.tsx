@@ -35,7 +35,13 @@ export function BackToTop() {
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
+    // the page's height changes without a scroll too: the home page's sections take their real
+    // height once they're near the screen (content-visibility), so after a jump to the end the
+    // ring was left short of full (tests/e2e/back-to-top.mjs)
+    const grows = new ResizeObserver(onScroll);
+    grows.observe(document.body);
     return () => {
+      grows.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);

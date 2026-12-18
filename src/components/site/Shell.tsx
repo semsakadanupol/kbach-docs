@@ -4,6 +4,7 @@ import { createContext, Suspense, useContext, useEffect, useRef, useState, type 
 import { usePathname, useSearchParams } from 'next/navigation';
 import { applyKbachConfig, useTheme } from '@kbach/react';
 import config from '../../../kbach.config.js';
+import { loadFullCssOnFirstUse } from '../../lib/fullCss';
 import { notifyLocation, rememberPreviousPage, scrollToHashTarget } from '../../lib/location';
 import { SearchDialog } from '../Search';
 import { Header } from './Header';
@@ -43,6 +44,9 @@ export function Shell({ children }: { children: ReactNode }) {
     document.addEventListener('touchstart', none, { passive: true });
     return () => document.removeEventListener('touchstart', none);
   }, []);
+
+  // the whole stylesheet, once the reader does anything (fullCss.ts)
+  useEffect(() => loadFullCssOnFirstUse(), []);
 
   // the scroll reveal (scrollReveal.ts), again for each page
   useEffect(() => startScrollReveal(), [path]);

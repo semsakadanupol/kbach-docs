@@ -5,7 +5,7 @@ import { clsx, defaultTheme } from "@kbach/react";
 import { KBACH_VERSION, NAV } from "../lib/docs";
 import { SiteLink } from "./SiteLink";
 import { usePageInfo } from "./site/SiteData";
-import { CopyButton } from "./CodeBlock";
+import { CopyButton } from "./CopyButton";
 import { BrandIcon, type Brand } from "./BrandIcon";
 import { Reveal } from "./Motion";
 import { WorksWith } from "./WorksWith";
@@ -109,10 +109,21 @@ export const INIT_COMMAND = "npx @kbach/cli init";
  * above, 96px above and below, the same heading and intro, then 48px to the
  * content. Optional: something at the heading's right (a link).
  */
-/** A home page section: its title rises in as it scrolls into view, then its content (unless the content reveals its own parts: `staggered`). */
-function Section({ title, intro, aside, staggered, children }: { title?: ReactNode; intro?: ReactNode; aside?: ReactNode; staggered?: boolean; children: ReactNode }) {
+/**
+ * A home page section: its title rises in as it scrolls into view, then its content (unless the
+ * content reveals its own parts: `staggered`).
+ *
+ * Every section after the hero has content-visibility: auto, so the browser lays it out only
+ * when it comes near the screen; until then it counts as 900px tall (600px from lg), about its
+ * real height, and keeps its real one once it's been drawn. (2026-12-17, PageSpeed on a phone:
+ * laying out the whole page before anything could be tapped was most of the blocking time.)
+ * Not the last one (`last`), nor the footer: what's on screen at the end of the page has to be
+ * its real height from the start, or a jump to the end (End, the scrollbar) grows the page as
+ * they're drawn and leaves the reader short of the bottom (tests/e2e/back-to-top.mjs).
+ */
+function Section({ title, intro, aside, staggered, last, children }: { title?: ReactNode; intro?: ReactNode; aside?: ReactNode; staggered?: boolean; last?: boolean; children: ReactNode }) {
   return (
-    <section className="border-t border-line py-24">
+    <section className={clsx('border-t border-line py-24', !last && '[content-visibility:auto] [contain-intrinsic-size:auto_900px] lg:[contain-intrinsic-size:auto_600px]')}>
       {title && (
         <div data-reveal="" className="mb-12 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="max-w-2xl">
@@ -233,7 +244,7 @@ function PaletteStrip() {
 /** Where a mistake gets its name, beside the terminal saying it. */
 function Mistakes() {
   return (
-    <section className="grid items-center gap-12 border-t border-line py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <section className="grid items-center gap-12 border-t border-line py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] [content-visibility:auto] [contain-intrinsic-size:auto_900px] lg:[contain-intrinsic-size:auto_600px]">
       <div data-reveal="">
         <h2 className="font-display text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">A wrong class gets a name, not a blank space</h2>
         <p className="mt-4 text-base leading-7 text-pretty text-muted">
@@ -377,7 +388,7 @@ function Part({ number, title, pages }: { number: number; title: string; pages: 
 
 function Closing() {
   return (
-    <Section>
+    <Section last>
       {/* one large link, on a panel of its own with a gold glow; its arrow keeps nudging while the link is hovered */}
       <div data-closing="" className="relative isolate overflow-hidden rounded-3xl border border-line bg-card px-6 py-14 sm:px-14 sm:py-20">
         <div aria-hidden="true" className="pointer-events-none absolute -top-40 -right-32 -z-10 size-[30rem] rounded-full bg-gold/15 blur-3xl" />

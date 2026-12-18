@@ -354,9 +354,9 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
       bar: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
     }));
   const want = {
-    header: [pick === 'Dark' ? '/kbach-logo-64.png' : '/kbach-logo-light-64.png'],
+    header: [pick === 'Dark' ? '/kbach-logo-64.webp' : '/kbach-logo-light-64.webp'],
     // the brand's logo, then the small one in the "Built with" row (2026-11-27): both follow the pick
-    footer: pick === 'Dark' ? ['/kbach-logo-64.png', '/kbach-logo-32.png'] : ['/kbach-logo-light-64.png', '/kbach-logo-light-32.png'],
+    footer: pick === 'Dark' ? ['/kbach-logo-64.webp', '/kbach-logo-32.webp'] : ['/kbach-logo-light-64.webp', '/kbach-logo-light-32.webp'],
     icons: 1,
     icon: system === 'dark' ? '/kbach-icon-192.png' : '/kbach-icon-light-192.png',
     bar: pick === 'Dark' ? '#1a2125' : '#faf7f0',
@@ -401,7 +401,7 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   await t.waitForTimeout(200);
   const inLight = await both();
   check(
-    inDark.navbar === '/kbach-logo-light-64.png' && inLight.navbar === '/kbach-logo-light-64.png' && inDark.tab === '/kbach-icon-192.png' && inLight.tab === '/kbach-icon-light-192.png',
+    inDark.navbar === '/kbach-logo-light-64.webp' && inLight.navbar === '/kbach-logo-light-64.webp' && inDark.tab === '/kbach-icon-192.png' && inLight.tab === '/kbach-icon-light-192.png',
     'a browser switch changes the tab icon live; the navbar logo stays with the site (Light) ' + JSON.stringify({ inDark, inLight }),
   );
   await t.close();
@@ -672,7 +672,7 @@ for (const motion of ['no-preference', 'reduce']) {
     const extras = await t.$$eval('[data-closing] a', (as) => as.map((a) => a.textContent.trim()));
     check(extras.includes('Try the playground') && extras.includes('Source on GitHub'), 'the closing panel offers the playground and GitHub ' + JSON.stringify(extras));
     // the footer's GitHub button has company: npm, an issue, the playground, each a button of the same size
-    const row = await t.$$eval('footer ul[aria-label="Kbach elsewhere"] a', (as) => as.map((a) => ({ label: a.getAttribute('aria-label'), w: a.getBoundingClientRect().width, svg: !!a.querySelector('svg') })));
+    const row = await t.$$eval('footer ul[aria-label="Kbach elsewhere"] a', (as) => as.map((a) => ({ label: a.getAttribute('aria-label'), w: a.getBoundingClientRect().width, svg: !!a.querySelector('svg, span[aria-hidden]') })));
     check(
       JSON.stringify(row.map((r) => r.label)) === JSON.stringify(['Kbach on GitHub', 'Kbach on npm', 'Report an issue', 'Playground']) && row.every((r) => r.w === row[0].w && r.svg),
       'the footer’s GitHub button sits in a row with npm, Report an issue and Playground ' + JSON.stringify(row),

@@ -51,6 +51,8 @@ const BUILT_WITH: { name: string; does: string; href: string; icon?: Brand | Too
 
 export function Footer() {
   return (
+    // no content-visibility, unlike the home page's sections: it's what a jump to the end lands
+    // on, so it needs its real height from the start (Landing.tsx Section)
     <footer className="mt-24 border-t border-line pt-12 pb-12 text-[13px] leading-6 text-faint">
       <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
         <div className="col-span-2 lg:col-span-1">

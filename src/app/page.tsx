@@ -1,4 +1,4 @@
-import { HomeRoute, homeMetadata } from './_site/pages';
+import { HomeRoute, homeMetadata } from './_site/home';
 
 export const metadata = homeMetadata();
 

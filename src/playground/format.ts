@@ -1,4 +1,5 @@
 import { classSortKey } from './engine';
+import { classListText } from './groups';
 import type { EditorMode } from '../components/KbachEditor';
 
 // Format document (Shift+Alt+F): Prettier for the layout, and a fixed order
@@ -7,9 +8,11 @@ import type { EditorMode } from '../components/KbachEditor';
 // see classOrder.ts). Unknown classes go first, as the Tailwind CSS class
 // sorter does. Prettier is big, so it loads the first time someone formats.
 
+const CLASS_LIST = new RegExp('(\\bclass\\s*=\\s*)(["\'])' + classListText(2) + '\\2', 'g');
+
 /** Sorts the classes in every class="…" attribute; leaves a list with a template (`${…}`, `{{…}}`) alone. */
 export function sortClasses(html: string): string {
-  return html.replace(/(\bclass\s*=\s*)(["'])([^"']*)\2/g, (whole, head: string, q: string, value: string) => {
+  return html.replace(CLASS_LIST, (whole, head: string, q: string, value: string) => {
     if (/[{}$]/.test(value)) return whole;
     const list = value.split(/\s+/).filter(Boolean);
     const sorted = list

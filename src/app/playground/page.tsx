@@ -1,4 +1,4 @@
-import { PlaygroundRoute, playgroundMetadata } from '../_site/pages';
+import { PlaygroundRoute, playgroundMetadata } from '../_site/playground';
 
 export const metadata = playgroundMetadata();
 

@@ -1,29 +1,15 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { REDIRECTS, hrefFor } from '../../lib/docs';
-import { allSlugs, getPage, redirectSlugs, searchEntries } from '../../lib/content';
-import { HOME_META, docTitle, pageMetadata } from '../../lib/metadata';
+import { allSlugs, getPage, redirectSlugs } from '../../lib/content';
+import { docTitle, pageMetadata } from '../../lib/metadata';
 import { DocPageView } from '../../components/site/DocPageView';
-import { HomePage } from '../../components/site/HomePage';
-import { PlaygroundPage } from '../../components/site/PlaygroundPage';
-import { JsonLd, docJsonLd, siteJsonLd } from '../../lib/structuredData';
+import { JsonLd, docJsonLd } from '../../lib/structuredData';
 
-// What each kind of page is. The files in app/ are small: each is one of these.
-
-// --- the home page: / ---
-
-export function homeMetadata(): Metadata {
-  return pageMetadata({ ...HOME_META, path: '/' });
-}
-
-export function HomeRoute() {
-  return (
-    <>
-      <JsonLd data={siteJsonLd()} />
-      <HomePage />
-    </>
-  );
-}
+// What one kind of page is (the files in app/ are small: each is one of these). One file per kind
+// of page, on purpose: Next.js loads the code of every client component a route's server files
+// import, shown or not, so while one file held all three the home page downloaded the docs
+// pages' markdown and highlighter code and the playground's (2026-12-17, PageSpeed).
 
 // --- a docs page: /<slug>, one for every file in content/ ---
 
@@ -50,21 +36,4 @@ export function DocRoute({ slug }: { slug: string }) {
       <DocPageView page={page} movedFrom={target !== slug ? slug : undefined} />
     </>
   );
-}
-
-// --- the playground: /playground ---
-
-export function playgroundMetadata(): Metadata {
-  const page = getPage('playground')!;
-  return pageMetadata({ title: docTitle(page.title), description: page.description, path: '/playground' });
-}
-
-export function PlaygroundRoute() {
-  return <PlaygroundPage title={getPage('playground')?.title ?? 'Playground'} />;
-}
-
-// --- what search looks through: /search.json ---
-
-export function searchJson(): Response {
-  return Response.json(searchEntries());
 }

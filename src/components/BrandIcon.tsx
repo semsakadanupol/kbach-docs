@@ -1,21 +1,6 @@
+import type { CSSProperties } from 'react';
 import { clsx } from '@kbach/react';
-import {
-  siBun,
-  siCodemirror,
-  siExpo,
-  siHtml5,
-  siNextdotjs,
-  siNpm,
-  siPnpm,
-  siPostcss,
-  siPrettier,
-  siReact,
-  siTypescript,
-  siVercel,
-  siVite,
-  siYarn,
-  type SimpleIcon,
-} from 'simple-icons';
+import { MARK_COLORS } from './brandMarks.generated';
 
 // The official marks of what Kbach works with (Simple Icons, CC0), in each
 // brand's own color. The site uses them in the home page's "Works with" row,
@@ -23,35 +8,22 @@ import {
 // Expo / React Native CLI) tabs of its code blocks. TOOLS are what the site
 // itself is built with (the footer's "Built with" row): not a tab's brand, so
 // a code tab named "TypeScript" doesn't take an icon from them.
+//
+// Each mark's shape is a file (public/brand/<name>.svg) used as a CSS mask, painted in its color:
+// the page carries a color and a file name, not the path. Until 2026-12-17 each path was drawn
+// inline, so it was in the HTML and again in the JavaScript (PageSpeed). scripts/brand-marks.mjs
+// writes the files and the colors.
 
-export const BRANDS = {
-  react: siReact,
-  nextjs: siNextdotjs,
-  vite: siVite,
-  postcss: siPostcss,
-  expo: siExpo,
-  html5: siHtml5,
-  npm: siNpm,
-  pnpm: siPnpm,
-  yarn: siYarn,
-  bun: siBun,
-} satisfies Record<string, SimpleIcon>;
+const BRAND_NAMES = ['react', 'nextjs', 'vite', 'postcss', 'expo', 'html5', 'npm', 'pnpm', 'yarn', 'bun'] as const;
 
-export type Brand = keyof typeof BRANDS;
+export type Brand = (typeof BRAND_NAMES)[number];
 
-const TOOLS = {
-  typescript: siTypescript,
-  codemirror: siCodemirror,
-  prettier: siPrettier,
-  vercel: siVercel,
-} satisfies Record<string, SimpleIcon>;
+export type Tool = 'typescript' | 'codemirror' | 'prettier' | 'vercel';
 
-const ICONS: Record<Brand | Tool, SimpleIcon> = { ...BRANDS, ...TOOLS };
-
-export type Tool = keyof typeof TOOLS;
+const BRANDS = new Set<string>(BRAND_NAMES);
 
 export function isBrand(name: string | undefined): name is Brand {
-  return !!name && name in BRANDS;
+  return !!name && BRANDS.has(name);
 }
 
 /** The brand a code-block tab names ("npm", "Expo", "React Native CLI"), if it's one of ours. */
@@ -69,15 +41,8 @@ function isInk(hex: string): boolean {
 
 /** A brand's official mark, 1em square by default (className sizes it). */
 export function BrandIcon({ brand, className }: { brand: Brand | Tool; className?: string }) {
-  const icon: SimpleIcon = ICONS[brand];
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={clsx('size-[1em] shrink-0', className)}
-      style={{ fill: isInk(icon.hex) ? 'currentColor' : '#' + icon.hex }}
-    >
-      <path d={icon.path} />
-    </svg>
-  );
+  const hex = MARK_COLORS[brand];
+  const mask = 'url(/brand/' + brand + '.svg) center / contain no-repeat';
+  const style: CSSProperties = { backgroundColor: isInk(hex) ? 'currentColor' : '#' + hex, mask, WebkitMask: mask };
+  return <span aria-hidden="true" className={clsx('inline-block size-[1em] shrink-0', className)} style={style} />;
 }

@@ -99,7 +99,7 @@ await page.waitForLoadState('networkidle');
 // code tabs (inside the setup panel)
 const codeTabs = page.locator('main [role="tabpanel"] [role="tablist"]').first().locator('[role="tab"]');
 await codeTabs.nth(1).click();
-const code = await page.locator('main [role="tabpanel"] [role="tablist"]').first().locator('xpath=..').locator('pre').textContent();
+const code = await page.locator('main [role="tabpanel"] [role="tablist"]').first().locator('xpath=../..').locator('pre').textContent();
 check((await codeTabs.nth(1).getAttribute('aria-selected')) === 'true' && code.includes('pnpm add'), 'code tabs switch (pnpm)');
 
 // copy button

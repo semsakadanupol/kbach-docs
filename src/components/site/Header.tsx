@@ -99,12 +99,16 @@ export function Header({ onMenu, onSearch, at }: { onMenu: () => void; onSearch:
                 type="button"
                 onClick={onSearch}
                 aria-label="Search the docs"
+                aria-keyshortcuts={mod === '⌘' ? 'Meta+K' : 'Control+K'}
                 title={'Search the docs' + ' (' + mod + ' K)'}
                 className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg px-2 whitespace-nowrap text-muted transition-colors hover:bg-raised hover:text-ink xl:border xl:border-line xl:pr-1.5 xl:pl-2.5 active:bg-raised active:text-ink"
               >
                 <SearchIcon className="text-lg xl:text-base" />
                 <span className="hidden text-sm xl:inline">Search</span>
-                <kbd className="hidden rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted xl:inline">{mod} K</kbd>
+                {/* The keys are drawn by CSS (content: attr()), not written as text: the button's
+                    name ("Search the docs") must contain every word it shows, and "Ctrl K" made
+                    it fail that (PageSpeed, 2026-12-17). aria-keyshortcuts says it instead. */}
+                <kbd aria-hidden="true" data-keys={mod + ' K'} className="hidden rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted after:content-[attr(data-keys)] xl:inline" />
               </button>
               <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
               <div className="hidden sm:block">

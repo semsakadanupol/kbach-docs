@@ -1,4 +1,4 @@
-// The Installation page's setup tabs: each with its logo; when the bar is too
+// The Installation page's setup tabs: each with its logo (a masked span, BrandIcon.tsx); when the bar is too
 // narrow for every name, the others show just their logo, and nothing is cut off.
 import { chromium } from 'playwright';
 let failures = 0;
@@ -16,8 +16,8 @@ const state = (p) =>
     tabs: [...t.querySelectorAll('[role="tab"]')].map((tab) => ({
       label: tab.textContent.trim(),
       on: tab.getAttribute('aria-selected') === 'true',
-      named: getComputedStyle(tab.querySelector('span')).position !== 'absolute',
-      logo: !!tab.querySelector('svg'),
+      named: getComputedStyle(tab.querySelector('span:not([aria-hidden])')).position !== 'absolute',
+      logo: !!tab.querySelector('svg, span[aria-hidden]'),
       title: tab.title,
     })),
   }));
@@ -76,14 +76,16 @@ for (const [w, logos] of [[320, false], [360, true], [390, true]]) {
   const phone = await b.newPage({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true });
   await phone.goto(URL, { waitUntil: 'networkidle' });
   await phone.waitForTimeout(500);
+  // a code block's bar: its tablist (the tabs' row) and the copy button beside it
   const rows = await phone.$$eval('main [role="tabpanel"]:not([hidden]) [role="tablist"]', (lists) =>
     lists
+      .map((t) => t.parentElement)
       .filter((l) => l.querySelector('button[aria-label*="opy"]'))
       .map((l) => {
         const box = l.getBoundingClientRect();
-        const row = l.firstElementChild;
+        const row = l.querySelector('[role="tablist"]');
         const copy = l.querySelector('button[aria-label*="opy"]').getBoundingClientRect();
-        const icons = [...l.querySelectorAll('[role="tab"] svg')].filter((svg) => svg.getBoundingClientRect().width > 0).length;
+        const icons = [...l.querySelectorAll('[role="tab"] svg, [role="tab"] span[aria-hidden]')].filter((svg) => svg.getBoundingClientRect().width > 0).length;
         return { tabs: l.querySelectorAll('[role="tab"]').length, fits: row.scrollWidth <= row.clientWidth, copyIn: copy.left >= box.left && copy.right <= box.right + 0.5, icons };
       }),
   );

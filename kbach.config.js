@@ -29,7 +29,9 @@ module.exports = {
       // Text
       ink: { light: '#1f272b', dark: '#ece6d8' },
       muted: { light: '#5b676d', dark: '#9aa8ae' },
-      faint: { light: '#727c82', dark: '#6f7f86' },
+      // AA (4.5:1) on page, panel and card in both themes; until 2026-12-17 #727c82 / #6f7f86,
+      // 3.7–4.3 / 3.3–3.9 (PageSpeed flagged the footer). Not on bg-raised: muted there.
+      faint: { light: '#626d73', dark: '#8a999f' },
 
       // Gold accent: deeper on light pages so text stays readable.
       accent: { light: '#87642f', dark: '#d6b46f' },

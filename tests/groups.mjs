@@ -67,6 +67,15 @@ check(
   flatHtml('<p class="p-4 hover:(bg-blue-7 underline)">a</p><i class=\'x\'>b</i>') === '<p class="p-4 hover:bg-blue-7 hover:underline">a</p><i class=\'x\'>b</i>',
   'flatHtml writes a grouped class attribute as its flat classes',
 );
+// regression (2026-12-18): a quote in an arbitrary value ended the class list
+check(
+  flatHtml('<p class="before:content-[\'hi\'] hover:(p-4 underline)">a</p>') === '<p class="before:content-[\'hi\'] hover:p-4 hover:underline">a</p>',
+  "flatHtml: a list with content-['hi'] in it is read whole",
+);
+{
+  const joined = 'const a = \'<p class="\' + on(\'hover:(p-4 m-2)\') + \'">\';';
+  check(flatHtml(joined) === joined, 'flatHtml: a class attribute joined from strings is left alone');
+}
 
 // --- a fix lands inside its group
 check(writtenFix('hover:bg-blue-500', 'bg-blue-500', 'hover:bg-blue-6') === 'bg-blue-6', 'writtenFix: inside hover:(…), bg-blue-500 becomes bg-blue-6');

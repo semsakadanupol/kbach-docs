@@ -1,4 +1,4 @@
-import { DocRoute, docMetadata, docParams } from '../_site/pages';
+import { DocRoute, docMetadata, docParams } from '../_site/doc';
 
 // One page per file in content/, at /<slug>. Built ahead of time; any other
 // address is the 404 page. (The static routes beside it, /playground,

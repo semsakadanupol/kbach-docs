@@ -98,7 +98,9 @@ npm run lint       # ESLint
 | A docs page's layout (sidebar, title, "On this page") | `src/components/site/DocPageView.tsx` |
 | A code block, and its npm / pnpm / yarn / bun tabs | `src/components/CodeBlock.tsx` (`CodeTabs`: the tabs scroll in a row of their own beside the pinned copy button, and their logos show only when the row has room, `@container` + `@min-[14.5rem]:`; on a phone they ran past the edge, 2026-11-28; `tests/e2e/install-tabs.mjs` checks 320, 360 and 390px) |
 | The 404 page | `src/components/site/NotFound.tsx` |
-| `<html>`, fonts, tab icon, the no-flash theme script | `src/components/site/RootDocument.tsx` |
+| `<html>`, font preloads, tab icon, the no-flash theme script | `src/components/site/RootDocument.tsx` |
+| The font files (served by the site, not Google) | `public/fonts/` (with their OFL licenses), `src/styles/fonts.css` |
+| A brand mark (React, npm, …) | `scripts/brand-marks.mjs`, then run it (writes `public/brand/*.svg` and `src/components/brandMarks.generated.ts`) |
 | Page titles, descriptions, share tags | `src/lib/metadata.ts` |
 | How a Markdown block looks | `src/markdown/render.tsx` (reading it: `src/markdown/parse.ts`) |
 | A `::name` component in a page | `src/components/registry.tsx` |
@@ -150,8 +152,12 @@ npm run lint       # ESLint
 
   The route files are a few lines each: they call the shared code in
   `src/app/_site/` (a `_` folder is not a route).
-  `pages.tsx` there says what each kind of page is; `layout.tsx` wraps
-  every page.
+  `home.tsx`, `doc.tsx` and `playground.tsx` there say what each kind of
+  page is (`search.ts` the search index); `layout.tsx` wraps every page.
+  They're separate files on purpose: Next.js loads the code of every
+  client component a route's server files import, shown or not, so while
+  one `pages.tsx` held all three (until 2026-12-17) the home page
+  downloaded the docs pages' and the playground's code.
 - **Server and browser.** `src/lib/content.ts` reads `content/` from disk
   at build time (server only). The browser never reads files: each page
   gets its own parsed Markdown as a prop, every page gets the docs' page
@@ -161,7 +167,12 @@ npm run lint       # ESLint
   reads `window` or `localStorage` does so in an effect, after the page
   starts, so the built HTML and the browser's first render agree.
 - **Links.** Links inside the site are `<SiteLink href="/installation">`
-  (`components/SiteLink.tsx`, a Next.js `Link`); a page's address is
+  (`components/SiteLink.tsx`, a Next.js `Link`). A link fetches its page
+  when the pointer comes over it, it gets the focus or a finger touches
+  it, not when it scrolls into view (`prefetch={false}` plus
+  `router.prefetch`, 2026-12-17): Next.js's default fetched every page
+  linked on the screen as the page loaded, on the home page about 30
+  requests and three scripts. A page's address is
   `hrefFor(slug)` in `src/lib/docs.ts` (`/` + slug). The interface's words are plain English in the components: the
   translation layer (`useT()`, `src/lib/km.ts`, `locale.ts`, `i18n.tsx`)
   went with Khmer. To bring a language back, git history has it all (the
@@ -237,6 +248,96 @@ npm run lint       # ESLint
   gives them their flat names; on macOS and Linux it does nothing. Check
   after a Next.js upgrade whether it's still needed (`collectSegmentPaths`
   in `next/dist/export/index.js`).
+- **`scripts/inline-css.mjs`** runs after that (2026-12-17). Each built
+  page gets its CSS in a `<style>` tag instead of waiting for the
+  stylesheets, and only the rules it can use: a rule stays when every
+  class in its selector (outside `:not()`/`:is()`/`[…]`) is written in the
+  page's HTML or in a script it loads, now or later (lazy chunks are named
+  inside other chunks as `"static/chunks/….js"`; the class table's copy
+  button is in one). About 95 KB a page of the 141 KB
+  sheet. The `<link>`s stay, because React looks for them when it starts
+  and would add its own; they're `disabled` (not applied, not counted as
+  unused) and `media="print"` (Chrome's preload scanner fetched a merely
+  disabled sheet at top priority; for print it doesn't);
+  `src/lib/fullCss.ts` (from `Shell.tsx`) turns them on at the first
+  scroll, touch, key or mouse movement, so a page opened from a link (no
+  new HTML) has every rule. Next.js's `experimental.inlineCss` was tried
+  and dropped: it copied the whole CSS twice more into the page data
+  (120 KB of HTML became 560 KB) and the page was busy far longer. A
+  class the purge can't see (built from pieces at run time, `'bg-' +
+  color`) gets no rule until the full sheet is on; write whole class
+  names. Only `npm run build` runs it: `next dev` serves plain links.
+  It was checked (2026-12-17) by comparing every element's computed style,
+  `::before` and `::after` included, with the purged CSS and with the full
+  sheet, on all 59 pages, light and dark, 1350 and 412px wide: no
+  difference.
+- **Speed (PageSpeed, 2026-12-17; the user: "fix all red and yellow").**
+  Besides the two scripts above:
+  - Fonts are files of the site (`public/fonts/*.woff2`, Google Fonts'
+    latin and latin-ext cuts of Geist, Geist Mono and Fraunces, OFL;
+    `src/styles/fonts.css`), and `RootDocument.tsx` preloads the three
+    latin ones. The Google stylesheet was a blocking request to two more
+    servers.
+  - The logo is WebP (`public/kbach-logo-*.webp`, made from the PNGs,
+    which stay for the tab icons and share cards), `loading="lazy"`: React
+    preloads every `<img>` otherwise, the hidden theme's one included.
+  - Brand marks are a CSS mask over `/brand/<name>.svg` (`BrandIcon.tsx`),
+    not inline paths from simple-icons in both the HTML and the JS.
+  - `CopyButton` is its own client file, so the home page doesn't load
+    `CodeBlock.tsx`'s highlighter.
+  - The home page's sections have `[content-visibility:auto]` with
+    `contain-intrinsic-size`, so the browser lays out only what's near the
+    screen; it saved 100–300ms of blocking time on a throttled phone. Not
+    the last section (`<Section last>`) nor the footer: a jump to the end
+    drew them at their real height and left the reader about 700px short
+    of the bottom. `BackToTop.tsx`'s ring also follows the page's height
+    (a ResizeObserver), not only scrolling.
+  - The scroll reveal uses one IntersectionObserver, no
+    `getBoundingClientRect` (each call forced a layout while the page
+    started). A waiting block before one that comes on screen, in the
+    page's order, is just shown: after a jump over sections the browser
+    hasn't laid out, the observer never reports their blocks. The first
+    screen is played by `RootDocument.tsx`'s before-paint script as soon
+    as the HTML is read (DOMContentLoaded, one IntersectionObserver
+    report), not after React starts: the same rise as `scrollReveal.ts`
+    (keep the two alike), which then skips what it revealed.
+  - A code block's package-manager tabs: `role="tablist"` is on the tabs'
+    row, not the bar that also holds the copy button (a tablist may hold
+    only tabs; PageSpeed's accessibility check).
+  - `next.config.ts` points Next.js's legacy polyfills
+    (`../build/polyfills/polyfill-module`) at an empty file
+    (`src/lib/no-legacy-polyfills.js`): every browser the site supports
+    has them. And `KBACH_VERSION` comes in as an `env` value read from
+    `node_modules/@kbach/react/package.json` at build, rather than by
+    importing that package.json into the browser code.
+  - `vercel.json` sends long cache headers for `/_next/static/`,
+    `/fonts/`, the logos and `/brand/`.
+  - The `faint` text color is darker (`#626d73` light, `#8a999f` dark) so
+    it passes AA contrast on page, panel and card; the search button
+    names its shortcut with `aria-keyshortcuts` and shows the keys with
+    CSS (`after:content-[attr(data-keys)]`), so its label and visible
+    text agree.
+  Measured locally with Lighthouse 13.9: the home page mobile 96–98,
+  desktop 99; accessibility, best practices and SEO 100 on the pages
+  checked. What's left in a PageSpeed run:
+  - "Reduce unused JavaScript", about 47 KB inside React DOM and Next.js's
+    router, which every page needs.
+  - "Missing source maps" on pages with the live engine: the flagged file
+    is `@kbach/core-engine`'s WebAssembly, which can't have one (JS source
+    maps were tried, `productionBrowserSourceMaps`, and dropped: they
+    cleared only the JS lines).
+  - A docs page on a phone scores about 73, with LCP about 5s in the lab:
+    its first screen rises in (the reveal), and Lighthouse's phone estimate
+    counts a block that starts at opacity 0 only once it shows, after the
+    scripts. Without the opening animation (reduced motion) the same page
+    scores 94–95, LCP 0.8s. Kept as it is unless the user decides
+    otherwise.
+  - Keep `@kbach/core-engine` at the exact version `@kbach/react` depends
+    on (`npm ls @kbach/core-engine` says "deduped"): with only
+    `@kbach/react` on a beta, its own engine came in beside the site's,
+    and docs pages loaded the 558 KB engine twice. Both are on the 1.1.2
+    betas since 2026-12-18 (the user's choice), so the header shows a beta
+    version until 1.1.2 is released.
 
 ## Pages
 
@@ -640,6 +741,13 @@ npm run lint       # ESLint
   next), Alt+click adds a cursor. An arbitrary hex color's swatch
   (`bg-[#ff6600]`) opens the native color picker (one shared input on the
   page, so redrawn swatches don't close it) and writes the color back.
+  Its checks and swatches run again without typing when `kbach.config.js`
+  changes or the engine loads late (the `classesChanged` effect in
+  KbachEditor.tsx; CodeMirror's `forceLinting` can't start a check, only
+  hurry one). What counts as a class list's text, a quote inside
+  `content-['x']` included, is `classListText` in `groups.ts`, shared by
+  the checks, Format and groups (`playground-editor-refresh.mjs`,
+  2026-12-18).
   The editor draws its own scrollbars (`scrollbars` in KbachEditor.tsx,
   always there, the vertical one an overview ruler of warnings, errors,
   the inspector's pick and the cursor). A click on the track jumps there,
