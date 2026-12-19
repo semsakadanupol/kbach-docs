@@ -122,4 +122,4 @@ Some classes look like they'd replace each other, but add up instead. You don't 
 
 ## Finding the class you need {#finding-the-class-you-need}
 
-The [Utilities](/layout) pages list every class by topic, with the CSS it makes and a live preview. Search (<kbd>Ctrl</kbd> <kbd>K</kbd>) finds a page by any word, and the [VS Code extension](/editor-setup) suggests classes as you type.
+The [Utilities](/layout) pages list every class by topic, with the CSS it makes and a live preview. **Search**, at the top of every page, finds a page by any word, and the [VS Code extension](/editor-setup) suggests classes as you type.

@@ -12,9 +12,11 @@ import { PHONE_MAX, SIDE_BY_SIDE_MIN } from '../playground/panes';
 import { ConfirmDialog, ConsolePanel, FileTab, LayoutMenu, MoreMenu, PhoneBar, ShortcutSheet, Splitter, StatusBar, Switch, type Confirm, type LogLine, type Notice, type PaneLayout } from './PlaygroundParts';
 import { cssForClasses, loadPlaygroundEngine, setPlaygroundTheme, setProjectClasses, suggestFor, warmRules, type PlaygroundCss } from '../playground/engine';
 import { DEFAULT_CONFIG, parseConfig, themeFromConfig } from '../playground/config';
+import { pastedConfig } from '../playground/configFile';
 import { useRouter } from 'next/navigation';
 import { previousSitePage } from '../lib/location';
 import { useKeyboardRoom } from '../lib/useKeyboardRoom';
+import { useTouch } from '../lib/browser';
 import type { ThemeConfig } from '@kbach/react';
 import { exampleById, exampleOf, isExampleAsIs, loadExamples } from '../playground/examples';
 import { EMPTY_DOCUMENT, STARTER_DOCUMENT, STARTER_TEXT, ensureDocument, pageParts } from '../playground/document';
@@ -304,6 +306,9 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     }
   }, []);
   const [shortcuts, setShortcuts] = useState(false);
+  // on a phone or tablet no text names a key to press
+  const touch = useTouch();
+  const runKeys = touch ? '' : ' (Ctrl+Enter)';
   // the command palette (Ctrl+Shift+P, F1) or the file list (Ctrl+P), as in VS Code
   const [palette, setPalette] = useState<'commands' | 'files' | null>(null);
   const [gallery, setGallery] = useState(false);
@@ -944,7 +949,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   const switchAutoRun = (on: boolean) => {
     setAutoRun(on);
     write(AUTORUN_KEY, on ? '1' : '0');
-    setNotice({ text: on ? 'Auto-run on: the preview updates as you type' : 'Auto-run off: the preview updates on Run (Ctrl+Enter)', kind: 'ok' });
+    setNotice({ text: on ? 'Auto-run on: the preview updates as you type' : 'Auto-run off: the preview updates on Run' + runKeys, kind: 'ok' });
   };
   /**
    * Reload, as a browser does: the page as it last ran, fresh (its script from the top), on a
@@ -1174,7 +1179,16 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     let doc = ensureDocument(pasted.trim() + '\n');
     if (!react && hasCdnScript(html)) doc = withCdnSetup(doc);
     if (!react && hasScriptTag(html)) doc = withScriptTag(doc, lang);
-    setNotice({ text: 'Pasted a whole page: it replaced index.html (Ctrl+Z brings the old one back)', kind: 'ok' });
+    const before = html;
+    setNotice({ text: 'Pasted a whole page: it replaced index.html', kind: 'ok', action: { label: 'Undo', run: () => setHtml(before) } });
+    return doc;
+  };
+  /** The same for a whole config pasted into kbach.config.js, in this kind of page's form (module.exports, window.kbachConfig). */
+  const pasteConfig = (pasted: string): string | null => {
+    const doc = pastedConfig(react ? 'plugin' : 'page', pasted);
+    if (doc === null) return null;
+    const before = config;
+    setNotice({ text: 'Pasted a whole config: it replaced kbach.config.js', kind: 'ok', action: { label: 'Undo', run: () => setConfig(before) } });
     return doc;
   };
 
@@ -1590,6 +1604,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                       mode="js"
                       value={config}
                       onChange={setConfig}
+                      configKind={react ? 'plugin' : 'page'}
+                      onPasteDocument={pasteConfig}
                       wrap={wrap}
                       docKey={loads}
                       hidden={file !== 'config'}
@@ -1717,7 +1733,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                 }}
                 aria-pressed={inspecting}
                 aria-label="Inspect"
-                title={inspecting ? 'Stop inspecting (Esc)' : 'Inspect: point at the preview, click an element'}
+                title={inspecting ? (touch ? 'Stop inspecting' : 'Stop inspecting (Esc)') : 'Inspect: point at the preview, click an element'}
                 className={clsx('grid size-7 place-items-center rounded-md text-[15px] transition-colors', inspecting ? 'bg-gold/15 text-accent' : 'text-faint hover:text-ink active:text-ink')}
               >
                 <InspectIcon />
@@ -1773,7 +1789,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                   type="button"
                   onClick={runAgain}
                   aria-label={pending ? 'Run (there are changes)' : 'Run'}
-                  title={pending ? 'Run your changes (Ctrl+Enter)' : 'Run: a fresh page with your code (Ctrl+Enter)'}
+                  title={(pending ? 'Run your changes' : 'Run: a fresh page with your code') + runKeys}
                   className={clsx(
                     'relative flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold transition-colors',
                     pending ? 'bg-gold/15 text-accent ring-1 ring-gold/40' : 'text-ink hover:bg-raised active:bg-raised',
@@ -1790,8 +1806,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                 label="Auto-run"
                 title={
                   autoRun
-                    ? 'Auto-run is on: the preview updates as you type. Turn it off to update only when you press Run (Ctrl+Enter)'
-                    : 'Auto-run is off: the preview updates when you press Run (Ctrl+Enter). Turn it on to update as you type'
+                    ? 'Auto-run is on: the preview updates as you type. Turn it off to update only when you press Run' + runKeys
+                    : 'Auto-run is off: the preview updates when you press Run' + runKeys + '. Turn it on to update as you type'
                 }
               />
               <button
@@ -1838,7 +1854,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
               </div>
               {(gone || (inspecting && !picked)) && (
                 <p role="status" className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-scrim/80 px-3 py-1 text-xs whitespace-nowrap text-white shadow-lg">
-                  {gone ? 'The element you picked left the page' : 'Click an element to inspect it · Esc to stop'}
+                  {gone ? 'The element you picked left the page' : touch ? 'Tap an element to inspect it' : 'Click an element to inspect it · Esc to stop'}
                 </p>
               )}
               <span className="pointer-events-none absolute right-3 bottom-2 rounded-md bg-scrim/60 px-2 py-0.5 font-mono text-[11px] text-white/80">

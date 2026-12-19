@@ -14,7 +14,6 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import {
-  Annotation,
   ChangeSet,
   Compartment,
   EditorSelection,
@@ -86,6 +85,13 @@ import {
 } from "../playground/ts/codemirror";
 import { dropFile } from "../playground/ts/client";
 import { formatCode } from "../playground/format";
+import {
+  configLock,
+  dimmed,
+  fromOutside,
+  isOwnEdit,
+} from "../playground/configLock";
+import type { ConfigKind } from "../playground/configFile";
 import {
   documentParts,
   editableParts,
@@ -640,9 +646,6 @@ export interface RunError {
 const setRunErrors = StateEffect.define<RunError[]>();
 // --- index.html's skeleton: <!doctype html>, <html>, <head>, <body> stay; what's inside them is the reader's
 
-/** A change the playground made (a loaded example, the inspector's edit), not the reader's typing. */
-const fromOutside = Annotation.define<boolean>();
-
 /**
  * What index.html starts from when everything in it is replaced (select all, then Backspace,
  * Delete, Cut, typing or pasting a snippet): the page the playground's Clear all makes, with
@@ -668,13 +671,7 @@ const clearedDocument = Facet.define<
 const skeletonFilter = EditorState.transactionFilter.of((tr) => {
   // Undo and Redo go back to a document the editor already had, so they pass too: Ctrl+Z after a
   // pasted page (which skipped the lock) didn't bring the old one back while the lock stood in between
-  if (
-    !tr.docChanged ||
-    tr.annotation(fromOutside) ||
-    tr.isUserEvent("undo") ||
-    tr.isUserEvent("redo")
-  )
-    return tr;
+  if (!isOwnEdit(tr)) return tr;
   const before = tr.startState.doc.toString();
   const parts = documentParts(before);
   if (!parts) return tr; // not a whole document: nothing to keep
@@ -804,33 +801,10 @@ const skeletonFilter = EditorState.transactionFilter.of((tr) => {
 });
 
 /** The skeleton's fixed text, dimmed: it's on every page. The code goes inside it, attributes in its tags. */
-const lockedMark = Decoration.mark({
-  class: "cm-kb-locked",
-  attributes: {
-    title:
-      "Every page has this. Write inside <head> and <body>, or add attributes to their tags.",
-  },
-});
-function lockedTags(state: EditorState): DecorationSet {
-  const doc = state.doc.toString();
-  const parts = documentParts(doc);
-  if (!parts) return Decoration.none;
-  const builder = new RangeSetBuilder<Decoration>();
-  for (const r of parts.locked) {
-    for (const m of doc.slice(r.from, r.to).matchAll(/\S+/g))
-      builder.add(
-        r.from + m.index!,
-        r.from + m.index! + m[0].length,
-        lockedMark,
-      );
-  }
-  return builder.finish();
-}
-const lockedField = StateField.define<DecorationSet>({
-  create: lockedTags,
-  update: (deco, tr) => (tr.docChanged ? lockedTags(tr.state) : deco),
-  provide: (f) => EditorView.decorations.from(f),
-});
+const lockedField = dimmed(
+  "Every page has this. Write inside <head> and <body>, or add attributes to their tags.",
+  (doc) => documentParts(doc)?.locked ?? [],
+);
 
 const skeletonLock: Extension = [skeletonFilter, lockedField];
 
@@ -1696,13 +1670,15 @@ export interface KbachEditorProps {
   recheck?: string | number;
   /** index.html: its <!doctype html>, <html>, <head> and <body> can't be deleted, only what's inside them. */
   lockSkeleton?: boolean;
+  /** kbach.config.js, and whose: the line that opens the config and the }; that closes it can't be deleted. */
+  configKind?: ConfigKind;
   /** This file's name for the TypeScript service (/App.jsx, /script.ts, /kbach.config.js); none: no TypeScript features. */
   tsPath?: string | null;
   /** F12 / Ctrl+click found a definition in another of the reader's files. */
   onOpenFile?: (path: string, from: number, to: number) => void;
   /**
    * Pasted text: the whole file to put in its place (a pasted page with <html>, <head> and
-   * <body> replaces index.html), or null to paste it as usual.
+   * <body> replaces index.html, a pasted config kbach.config.js), or null to paste it as usual.
    */
   onPasteDocument?: (pasted: string) => string | null;
   /** With lockSkeleton: what the file becomes when everything in it is deleted (Clear all's page). */
@@ -1726,6 +1702,7 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
       errors,
       recheck,
       lockSkeleton = false,
+      configKind,
       tsPath = null,
       onOpenFile,
       onPasteDocument,
@@ -1749,6 +1726,7 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
       onOpenFile,
       onPasteDocument,
       onClearDocument,
+      configKind,
     });
     cb.current = {
       onStatus,
@@ -1758,6 +1736,7 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
       onOpenFile,
       onPasteDocument,
       onClearDocument,
+      configKind,
     };
     const tsCompartment = useRef(new Compartment());
     /** The TypeScript features for a file (none for HTML and Kbach's outputs). */
@@ -1967,6 +1946,7 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
                   ),
                 ]
               : [],
+            configKind ? configLock(() => cb.current.configKind ?? "page") : [],
             // a whole page pasted (2026-12-05): it takes the file's place, as one step Ctrl+Z undoes.
             // Before, the skeleton lock put it inside <body>, a page inside a page. Runs before
             // CodeMirror's own paste (an extension's handlers go first).

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { clsx } from '@kbach/react';
 import { KBACH_VERSION } from '../../lib/docs';
 import { GITHUB } from '../../lib/site';
-import { useModKey } from '../../lib/browser';
+import { useModKey, useTouch } from '../../lib/browser';
 import { Logo } from '../Logo';
 import { SearchButton } from '../Search';
 import { SiteLink } from '../SiteLink';
@@ -62,6 +62,7 @@ export function GitHubLink() {
 export function Header({ onMenu, onSearch, at }: { onMenu: () => void; onSearch: () => void; at: Place }) {
   const home = at === 'home';
   const mod = useModKey();
+  const touch = useTouch();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
@@ -100,7 +101,7 @@ export function Header({ onMenu, onSearch, at }: { onMenu: () => void; onSearch:
                 onClick={onSearch}
                 aria-label="Search the docs"
                 aria-keyshortcuts={mod === '⌘' ? 'Meta+K' : 'Control+K'}
-                title={'Search the docs' + ' (' + mod + ' K)'}
+                title={touch ? 'Search the docs' : 'Search the docs (' + mod + ' K)'}
                 className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg px-2 whitespace-nowrap text-muted transition-colors hover:bg-raised hover:text-ink xl:border xl:border-line xl:pr-1.5 xl:pl-2.5 active:bg-raised active:text-ink"
               >
                 <SearchIcon className="text-lg xl:text-base" />
@@ -108,7 +109,7 @@ export function Header({ onMenu, onSearch, at }: { onMenu: () => void; onSearch:
                 {/* The keys are drawn by CSS (content: attr()), not written as text: the button's
                     name ("Search the docs") must contain every word it shows, and "Ctrl K" made
                     it fail that (PageSpeed, 2026-12-17). aria-keyshortcuts says it instead. */}
-                <kbd aria-hidden="true" data-keys={mod + ' K'} className="hidden rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted after:content-[attr(data-keys)] xl:inline" />
+                <kbd aria-hidden="true" data-keys={mod + ' K'} className="hidden rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted after:content-[attr(data-keys)] xl:pointer-fine:inline" />
               </button>
               <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
               <div className="hidden sm:block">

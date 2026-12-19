@@ -727,6 +727,15 @@ npm run lint       # ESLint
   right after (true: every case that asks gets the status bar's Undo),
   "Keep editing" and a plain ink button, no red; the buttons stack
   full-width on a phone.
+  No keyboard shortcut shows on a phone or tablet (2026-12-19, "hide all
+  keyboard shortcut on mobile"): there's no Ctrl to press. Hide a `<kbd>` or
+  a button about keys with `pointer-coarse:hidden`; where a text or title
+  names a key, word it without one when `useTouch()` (`src/lib/browser.ts`)
+  is true. It goes by the pointer, not the width: a narrow window on a
+  computer keeps them. A key that was the only way to do something needs a
+  button there (the search box's Close, Undo after pasting a whole page).
+  The command palette and the rename box keep theirs: only a key opens them.
+  `touch-no-shortcuts.mjs` looks for leftovers.
   Select all + Backspace (or Delete, or Cut) in index.html leaves the page
   Clear all makes (2026-12-05, "make the ctrl + a and backspace like clear
   all button keep the script"): the editor's `onClearDocument` (the
@@ -748,7 +757,22 @@ npm run lint       # ESLint
   paste handler that runs before CodeMirror's and bypasses the skeleton
   lock (`fromOutside`), as one step Ctrl+Z undoes. Before, the lock put the
   page inside `<body>`. A snippet pastes as usual.
-  `tests/e2e/playground-switch.mjs` checks all of it. The
+  kbach.config.js keeps its frame the same way (2026-12-19, "make kbach
+  config js like html tag in playground delete, replace, etc"): the line
+  that opens the config (`window.kbachConfig = {`, React's
+  `module.exports = {`) and its `};` stay, dimmed; comments around them are
+  the reader's. The rules are plain functions in
+  `src/playground/configFile.ts` (no imports, so Node's tests read it):
+  `configEdit` says what an edit may do, `configWith` what select all +
+  Backspace or typing leaves (a working config: the @type line, darkMode
+  unless the new text has its own, the text inside), `pastedConfig` turns a
+  pasted whole config into this kind of page's form; it replaces the file,
+  with Undo in the status bar. `src/playground/configLock.ts` puts them on
+  the editor (`configKind`), and holds what both locks share
+  (`fromOutside`, `isOwnEdit`, `dimmed`). The frame ends at the file's LAST
+  `}`, not the matching one, so an extra `}` typed inside can be deleted.
+  `tests/config-file.mjs` and `tests/e2e/playground-config-file.mjs` check it.
+  `tests/e2e/playground-switch.mjs` checks index.html's side. The
   gallery's grid sits in a scrolling wrapper so `sm:auto-rows-fr` gives every
   row the tallest card's height (on the scrolling element itself, fr rows
   shared out the dialog's height and one row of results stretched). Each config defines the same mode-following names (surface,

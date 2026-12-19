@@ -3,6 +3,7 @@ import { clsx, useTheme, type ThemeMode } from '@kbach/react';
 import { preloadEditor } from './CodeEditor';
 import type { EditorHandle, EditorStatus } from './KbachEditor';
 import type { PlaygroundMode } from '../playground/share';
+import { useTouch } from '../lib/browser';
 import { AlertIcon, CheckIcon, CodeIcon, DotsIcon, DownloadIcon, ExternalIcon, FileIcon, HistoryIcon, KeyboardIcon, MonitorIcon, MoonIcon, PanesIcon, PlayIcon, ResetIcon, SparklesIcon, SunIcon } from './icons';
 
 // The playground's smaller pieces: file tabs, the console, the examples
@@ -66,6 +67,7 @@ export function ConsolePanel({
   onJump: (line: number) => void;
 }) {
   const end = useRef<HTMLDivElement>(null);
+  const touch = useTouch();
   const [input, setInput] = useState('');
   const history = useRef<string[]>([]);
   const back = useRef(-1);
@@ -131,7 +133,7 @@ export function ConsolePanel({
           autoComplete="off"
           className="h-9 min-w-0 flex-1 bg-transparent font-mono text-[12.5px] text-[#e3ded1] outline-none placeholder:text-[#5f7077]"
         />
-        <button type="button" onClick={onClear} title="Clear (Ctrl+L)" className="rounded px-2 py-0.5 text-xs text-[#9aa8ae] hover:bg-white/10 hover:text-[#ece6d8] active:bg-white/10 active:text-[#ece6d8]">
+        <button type="button" onClick={onClear} title={touch ? 'Clear' : 'Clear (Ctrl+L)'} className="rounded px-2 py-0.5 text-xs text-[#9aa8ae] hover:bg-white/10 hover:text-[#ece6d8] active:bg-white/10 active:text-[#ece6d8]">
           Clear
         </button>
       </div>
@@ -168,6 +170,7 @@ export function StatusBar({
   onFormat?: () => void;
   onShortcuts: () => void;
 }) {
+  const touch = useTouch();
   const problems = status ? status.errors + status.warnings : 0;
   return (
     // the status bar, as VS Code lays it out, in Kbach's gold (dark text: white on gold is too faint)
@@ -220,13 +223,13 @@ export function StatusBar({
       <button
         type="button"
         onClick={onFormat}
-        title="Format, and sort the classes (Shift+Alt+F)"
+        title={touch ? 'Format, and sort the classes' : 'Format, and sort the classes (Shift+Alt+F)'}
         className={clsx('flex items-center gap-1 rounded px-1 font-sans transition-colors hover:bg-black/10 @max-[40rem]:ml-auto active:bg-black/10', notice?.action && '@max-[40rem]:hidden')}
       >
         <SparklesIcon className="text-[12px]" /> Format
       </button>
       )}
-      <button type="button" onClick={onShortcuts} aria-label="Keyboard shortcuts" title="Keyboard shortcuts" className="grid size-5 place-items-center rounded transition-colors hover:bg-black/10 active:bg-black/10">
+      <button type="button" onClick={onShortcuts} aria-label="Keyboard shortcuts" title="Keyboard shortcuts" className="pointer-coarse:hidden grid size-5 place-items-center rounded transition-colors hover:bg-black/10 active:bg-black/10">
         <KeyboardIcon className="text-[13px]" />
       </button>
     </div>

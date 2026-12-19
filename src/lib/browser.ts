@@ -21,3 +21,11 @@ export function useStarted(): boolean {
 export function useModKey(): string {
   return useBrowserValue(() => (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'), 'Ctrl');
 }
+
+/**
+ * True on a phone or tablet (a finger is its main pointer): keyboard shortcuts aren't shown there,
+ * there is no Ctrl to press. In CSS alone, `pointer-coarse:hidden` does the same.
+ */
+export function useTouch(): boolean {
+  return useBrowserValue(() => window.matchMedia('(pointer: coarse)').matches, false);
+}

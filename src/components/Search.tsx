@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clsx } from '@kbach/react';
 import type { SearchEntry } from '../lib/content';
-import { FileIcon, HashIcon, SearchIcon } from './icons';
+import { CloseIcon, FileIcon, HashIcon, SearchIcon } from './icons';
 import { usePageInfo } from './site/SiteData';
 import { useModKey } from '../lib/browser';
 
@@ -82,7 +82,7 @@ export function SearchButton({ onOpen }: { onOpen: () => void }) {
     >
       <SearchIcon className="text-base" />
       <span className="min-w-0 flex-1 truncate text-left">Search the docs…</span>
-      <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted">
+      <kbd className="hidden sm:pointer-fine:inline-flex items-center gap-0.5 rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted">
         {mod} K
       </kbd>
     </button>
@@ -143,7 +143,11 @@ function SearchBox({ onClose }: { onClose: () => void }) {
             aria-label="Search"
             className="h-14 flex-1 bg-transparent text-base text-ink placeholder:text-faint outline-none"
           />
-          <kbd className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-faint">Esc</kbd>
+          <kbd className="pointer-coarse:hidden rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-faint">Esc</kbd>
+          {/* a phone has no Esc key: a button closes it there */}
+          <button type="button" onClick={onClose} aria-label="Close search" className="hidden pointer-coarse:grid size-11 -mr-3 shrink-0 place-items-center rounded-lg text-lg text-faint transition-colors active:bg-raised active:text-ink">
+            <CloseIcon />
+          </button>
         </div>
         {q && (
           <ul ref={list} className="max-h-[60vh] overflow-y-auto p-2" role="listbox">

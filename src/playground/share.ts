@@ -51,6 +51,11 @@ export function defaultConfigFor(mode: PlaygroundMode): string {
   return mode === 'react' ? DEFAULT_CONFIG : configAsScript(DEFAULT_CONFIG);
 }
 
+/** A saved or shared kbach.config.js; none, or an empty one (it could be deleted whole before 2026-12-19): the default. */
+function configOrDefault(text: string | null, mode: PlaygroundMode): string {
+  return text?.trim() ? text : defaultConfigFor(mode);
+}
+
 /** The URL fragment for these files. */
 export function shareHash(files: PlaygroundFiles): string {
   let hash = '#code=' + encode(files.html);
@@ -83,7 +88,7 @@ export function sharedFiles(): PlaygroundFiles | null {
     html: ensureDocument(html),
     script: (js && decode(js)) ?? '',
     lang: params.get('lang') === 'ts' ? 'ts' : 'js',
-    config: (config && decode(config)) ?? defaultConfigFor(mode),
+    config: configOrDefault(config && decode(config), mode),
     mode,
   });
 }
@@ -130,7 +135,7 @@ export function savedFiles(): (PlaygroundFiles & { example: string | null }) | n
       html: html ? ensureDocument(html) : '',
       script,
       lang: window.localStorage.getItem(LANG_KEY) === 'ts' ? 'ts' : 'js',
-      config: window.localStorage.getItem(CONFIG_KEY) ?? defaultConfigFor(window.localStorage.getItem(MODE_KEY) === 'react' ? 'react' : 'html'),
+      config: configOrDefault(window.localStorage.getItem(CONFIG_KEY), window.localStorage.getItem(MODE_KEY) === 'react' ? 'react' : 'html'),
       mode: window.localStorage.getItem(MODE_KEY) === 'react' ? 'react' : 'html',
       example: EXAMPLES.some((e) => e.id === example) ? example : null,
     });

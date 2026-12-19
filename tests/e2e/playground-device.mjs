@@ -129,14 +129,25 @@ check((await flick(140)).left === 0, 'Phone: a flick back returns to the first c
     await p.waitForTimeout(16);
   }
   await p.waitForTimeout(400);
-  const read = () => inCanvas(() => document.getElementById('snap').scrollLeft);
-  const held = await read();
+  // every frame from the release until it's back (one reading 40ms after it was a race: a smooth
+  // scroll starts slowly, so it had sometimes not moved a pixel yet, 2026-12-19)
+  const held = await inCanvas(() => {
+    const box = document.getElementById('snap');
+    window.glide = [];
+    (function frame() {
+      window.glide.push(Math.round(box.scrollLeft));
+      if (box.scrollLeft > 0) requestAnimationFrame(frame);
+    })();
+    return box.scrollLeft;
+  });
   await p.mouse.up();
-  await p.waitForTimeout(40);
-  const soon = await read();
-  await p.waitForTimeout(1000);
-  const end = await read();
-  check(held > 30 && soon > 2 && soon < held && end === 0, 'Phone: let go after a slow, held drag, the carousel glides back to the card, no jump (' + JSON.stringify({ held, soon, end }) + ')');
+  let glide = [];
+  for (let i = 0; i < 60 && glide.at(-1) !== 0; i++) {
+    await p.waitForTimeout(50);
+    glide = await inCanvas(() => window.glide);
+  }
+  const between = new Set(glide.filter((left) => left > 2 && left < held)).size;
+  check(held > 30 && between >= 3 && glide.at(-1) === 0, 'Phone: let go after a slow, held drag, the carousel glides back to the card, no jump (' + JSON.stringify({ held, between, end: glide.at(-1) }) + ')');
 }
 
 // --- Rotate
