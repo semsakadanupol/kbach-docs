@@ -28,10 +28,9 @@ function pageFiles(id) {
 }
 
 /**
- * A whole page as HTML mode has one (2026-11-27): it loads kbach.config.js (the playground's
- * Config tab, window.kbachConfig), then Kbach's CDN script, and its script (script.js, or
- * script.ts with lang 'ts') before </body>; `body` is its body. For a test that types a page in:
- * a snippet alone has no Kbach and runs no script, as a plain page without the tags.
+ * A whole page as HTML mode has one: it loads kbach.config.js (window.kbachConfig), then Kbach's
+ * CDN script, and its script (script.js, or script.ts with lang 'ts') before </body>; `body` is its
+ * body. A snippet alone has no Kbach and runs no script.
  */
 export function cdnPage(body, lang = 'js') {
   return [

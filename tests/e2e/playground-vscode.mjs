@@ -1,7 +1,7 @@
-// The playground's editor works like VS Code (2026-11-27): the command palette (Ctrl+Shift+P, F1)
-// and the file list (Ctrl+P, ">" to switch), Alt+Z word wrap, Ctrl+G go to line, the shortcut
-// sheet listing them, and the color picker on an arbitrary color's swatch (bg-[#ff6600]), which
-// writes the picked color into the code. TypeScript's own features are playground-typescript.mjs.
+// The playground's editor works like VS Code: the command palette (Ctrl+Shift+P, F1) and the file
+// list (Ctrl+P, ">" to switch), Alt+Z word wrap, Ctrl+G go to line, the shortcut sheet, and the
+// color picker on an arbitrary color's swatch (bg-[#ff6600]). TypeScript's own features are
+// playground-typescript.mjs.
 import { chromium } from 'playwright';
 
 let failures = 0;

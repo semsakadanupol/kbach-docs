@@ -4,12 +4,10 @@ import { DEFAULT_CONFIG } from './config';
 import { configAsScript, upgradeHtmlPage } from './cdn';
 import { ensureDocument } from './document';
 
-// The playground's code travels in the URL (#code=…&js=…&lang=ts, &mode=react for a React
-// page, and &config=… once kbach.config.js differs from the default for its kind of page). #example=<id> opens
-// one of the examples (a link from the docs, the gallery's thumbnails), its React version
-// with &mode=react.
-// Otherwise every visit starts from the first example; the reader's last
-// edited code is kept in localStorage, to bring back with Restore.
+// The playground's code travels in the URL (#code=…&js=…&lang=ts, &mode=react for a React page, and
+// &config=… when kbach.config.js differs from the default). #example=<id> opens an example (with
+// &mode=react for its React version). Otherwise every visit starts from the first example; the
+// reader's last code is kept in localStorage for Restore.
 
 /** html: index.html and a script; react: index.html and App.jsx (react.ts). */
 export type PlaygroundMode = 'html' | 'react';
@@ -51,7 +49,7 @@ export function defaultConfigFor(mode: PlaygroundMode): string {
   return mode === 'react' ? DEFAULT_CONFIG : configAsScript(DEFAULT_CONFIG);
 }
 
-/** A saved or shared kbach.config.js; none, or an empty one (it could be deleted whole before 2026-12-19): the default. */
+/** A saved or shared kbach.config.js; none, or an empty one: the default. */
 function configOrDefault(text: string | null, mode: PlaygroundMode): string {
   return text?.trim() ? text : defaultConfigFor(mode);
 }
@@ -80,10 +78,10 @@ export function sharedFiles(): PlaygroundFiles | null {
   const js = params.get('js');
   const config = params.get('config');
   const mode: PlaygroundMode = params.get('mode') === 'react' ? 'react' : 'html';
-  // An HTML link from before 2026-11-27 had the build plugin's config and no CDN script: its
-  // config becomes a plain page's, and the page loads it and the script. (A newer link whose
-  // reader deleted the script gets it back too: old links are far more common.)
-  // (a whole document first: an older link may hold only the body's markup, with no <head> to put the setup in)
+  // An older HTML link had the build plugin's config and no CDN script: its config becomes a plain
+  // page's, and the page loads it and the script. (A newer link whose reader deleted the script
+  // gets it back too.) (a whole document first: an older link may hold only the body's markup, with
+  // no <head>)
   return upgradeHtmlPage<PlaygroundFiles>({
     html: ensureDocument(html),
     script: (js && decode(js)) ?? '',
@@ -130,7 +128,7 @@ export function savedFiles(): (PlaygroundFiles & { example: string | null }) | n
     const script = window.localStorage.getItem(SCRIPT_KEY) ?? '';
     if (!html && !script) return null;
     const example = window.localStorage.getItem(EXAMPLE_KEY);
-    // (HTML code saved before 2026-11-27 had the build plugin's config and no CDN script: upgraded)
+    // (older HTML code had the build plugin's config and no CDN script: upgraded)
     return upgradeHtmlPage<PlaygroundFiles & { example: string | null }>({
       html: html ? ensureDocument(html) : '',
       script,

@@ -5,10 +5,9 @@ const KEYBOARD_MIN = 120;
 
 /**
  * Fits a full-screen box into what a phone's on-screen keyboard leaves visible, and says whether
- * the keyboard is up. A phone draws its keyboard OVER the page: the window keeps its height, so
- * whatever sits at the bottom (the playground's key row) was behind it just when it was needed
- * (2026-12-18, the user). Only `visualViewport` tells what is still seen, on iOS and Android both.
- * `onUp` runs once the box has its new size.
+ * the keyboard is up. The keyboard is drawn over the page and the window keeps its height, so only
+ * `visualViewport` tells what's visible (iOS and Android). `onUp` runs once the box has its new
+ * size.
  */
 export function useKeyboardRoom(box: RefObject<HTMLElement | null>, onUp: () => void): boolean {
   const [up, setUp] = useState(false);

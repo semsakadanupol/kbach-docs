@@ -13,16 +13,15 @@ import { useOpenSearch } from './Shell';
 const POPULAR = ['installation', 'utility-classes', 'colors', 'dark-mode', 'configuration', 'troubleshooting'];
 
 /**
- * The site's 404 page (app/not-found.tsx): 404.html, for every address that has no page. It's
- * inside the root layout, which brings <html>, the header, menu and search (2026-12-01: before it
- * was app/global-not-found.tsx, with its own <html>, under the experimental globalNotFound; in
- * `next dev` that page reloaded itself without end, "HMR hash mismatch", on every unknown address).
+ * The site's 404 page (app/not-found.tsx), for every address with no page. It's inside the root
+ * layout, so it has the header, menu and search. Not global-not-found: in `next dev` that page
+ * reloaded itself without end.
  */
 export function NotFoundPage() {
   return (
-    // a page of its own under the header, no docs sidebar (2026-12-01, the user: "why 404 show
-    // with sidebar?"): someone who's lost gets the robot, search and a few pages, centered.
-    // The same main#content as every page (the skip link), and the soft gold light behind the title.
+    // a page of its own under the header, without the docs sidebar: the robot, search and a few
+    // pages, centered. The same main#content as every page (the skip link), and the soft gold
+    // light.
     <main id="content" className="relative isolate mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
       <div className="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-[24rem] bg-[radial-gradient(45%_80%_at_50%_0%,rgb(199_162_93/0.14),transparent)]" aria-hidden="true" />
       <article className="mx-auto max-w-3xl">
@@ -37,14 +36,10 @@ export function NotFoundPage() {
 const ZERO_DROP = 66;
 
 /**
- * The 404 scene (2026-12-01, the user: "bring it to live like cartoon animation of 404 try to fix
- * the page"): "4", a dashed place where the 0 belongs, "4", and a small robot holding the gold 0
- * over its head. It jumps to push the 0 back in, nearly makes it, wobbles at the top and drops
- * back down (a sweat drop flies off, its shadow shrinks while it's in the air). A click helps: the
- * 0 slides home and stays there, and the robot keeps celebrating, hopping for joy while stars pop
- * (2026-12-06, the user: "make it keep celebrating", not drop the 0 and start over). The motion is
- * Kbach's own classes (motion-safe:animate-nf-…, keyframes in kbach.config.js); with less motion
- * asked for, it's a still picture, and the click still puts the 0 back.
+ * The 404 scene: "4", a dashed gap where the 0 belongs, "4", and a robot holding the gold 0. It
+ * jumps to push the 0 back in, nearly makes it and drops back down. A click helps: the 0 slides
+ * home and the robot keeps celebrating. The motion is Kbach classes (keyframes in kbach.config.js);
+ * with reduced motion it's a still picture, and the click still works.
  */
 function RobotScene() {
   // once it's in, it stays in
@@ -170,9 +165,8 @@ function NotFound() {
           Go to the home page
         </SiteLink>
       </div>
-      {/* A few places to go, as one light row of chips under the buttons (2026-12-01, the user:
-          "remove or improve the layout and design the Popular pages": six big cards with arrows
-          outweighed the page). Each with its section's sidebar icon; the playground last. */}
+      {/* a few places to go, as one light row of chips under the buttons, each with its section's
+          sidebar icon; the playground last. */}
       <nav aria-label="Pages to try" className="mx-auto mt-12 max-w-2xl">
         <p className="text-sm text-faint">Or jump to</p>
         <ul className="mt-3 flex flex-wrap justify-center gap-2">

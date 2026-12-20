@@ -81,9 +81,8 @@ function rulesFor(cls: string): Rule[] {
 }
 
 /**
- * Asks the engine for these classes' rules a few at a time, letting the page work in between, so a
- * cssForClasses() after it has them all. A page's first stylesheet is about 400 classes: in one go
- * a phone couldn't scroll or answer a tap meanwhile (2026-12-18).
+ * Asks the engine for these classes' rules a few at a time, yielding in between, so a phone stays
+ * responsive. A cssForClasses() after it has them all.
  */
 export async function warmRules(classes: Iterable<string>): Promise<void> {
   // (a task of its own at each end: what's around it is work too)

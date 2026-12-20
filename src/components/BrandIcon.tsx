@@ -2,17 +2,12 @@ import type { CSSProperties } from 'react';
 import { clsx } from '@kbach/react';
 import { MARK_COLORS } from './brandMarks.generated';
 
-// The official marks of what Kbach works with (Simple Icons, CC0), in each
-// brand's own color. The site uses them in the home page's "Works with" row,
-// the Installation page's setup tabs, and the npm / pnpm / yarn / bun (and
-// Expo / React Native CLI) tabs of its code blocks. TOOLS are what the site
-// itself is built with (the footer's "Built with" row): not a tab's brand, so
-// a code tab named "TypeScript" doesn't take an icon from them.
+// The brand marks of what Kbach works with (Simple Icons, CC0), in each brand's color: the home
+// page's "Works with" row, the Installation tabs and the npm / pnpm / yarn / bun tabs. TOOLS are
+// what the site is built with (the footer), so a code tab named "TypeScript" doesn't take one.
 //
-// Each mark's shape is a file (public/brand/<name>.svg) used as a CSS mask, painted in its color:
-// the page carries a color and a file name, not the path. Until 2026-12-17 each path was drawn
-// inline, so it was in the HTML and again in the JavaScript (PageSpeed). scripts/brand-marks.mjs
-// writes the files and the colors.
+// Each shape is a file (public/brand/<name>.svg) used as a CSS mask. scripts/brand-marks.mjs writes
+// the files and the colors.
 
 const BRAND_NAMES = ['react', 'nextjs', 'vite', 'postcss', 'expo', 'html5', 'npm', 'pnpm', 'yarn', 'bun'] as const;
 

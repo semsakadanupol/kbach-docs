@@ -1,8 +1,7 @@
-// `import … from '@kbach/react'` in the playground (2026-11-27): in React mode the canvas gets the
-// package's own code (src/playground/kbachModule.ts) through its import map, with the playground's
-// kbach.config.js applied. An HTML page is a plain page: no packages (an import is flagged), Kbach is
-// its CDN script's window.Kbach. A sandboxed page gets an in-memory localStorage (canvas-storage.js),
-// which Kbach's dark mode store uses.
+// `import … from '@kbach/react'` in the playground: in React mode the canvas gets the package's own
+// code (src/playground/kbachModule.ts) with the playground's kbach.config.js applied. An HTML page
+// is a plain page: no packages (an import is flagged), Kbach is window.Kbach. A sandboxed page gets
+// an in-memory localStorage (canvas-storage.js), which the dark mode store uses.
 import { chromium } from 'playwright';
 
 let failures = 0;
@@ -64,8 +63,8 @@ await p.waitForTimeout(400);
 const dark = await canvas().evaluate(() => ({ mode: document.getElementById('mode').textContent, html: document.documentElement.classList.contains('dark'), saved: localStorage.getItem('kbach-theme') }));
 check(dark.mode === 'dark' && dark.html && dark.saved !== null, "useTheme().toggle() turns the page dark (the dark class on <html>), and the store saves it in the canvas's localStorage " + JSON.stringify(dark));
 
-// --- the moon button above the preview and the package's dark mode store agree (regression: the
-// store applied the system's mode as it loaded, so the moon button stopped working on React pages)
+// --- the moon button above the preview and the package's dark mode store agree (left alone, the
+// store would apply the system's mode as it loads)
 await open('#code=' + encode(reactPage) + '&js=' + encode(app) + '&config=' + encode(config) + '&mode=react');
 await p.click('button[aria-label="Preview in dark mode"]');
 await p.waitForTimeout(500);
@@ -76,9 +75,9 @@ const reloaded = await canvas().evaluate(() => ({ mode: document.getElementById(
 check(moon.mode === 'dark' && moon.html && reloaded.mode === 'dark' && reloaded.html, 'the moon button turns the page dark and useTheme() follows; a reload stays dark ' + JSON.stringify({ moon, reloaded }));
 await p.click('button[aria-label="Preview in light mode"]');
 
-// --- an HTML page is a plain page (2026-11-27): no packages, Kbach from its CDN script as
-// window.Kbach. An import is flagged on its line (and gets no @kbach/react); window.Kbach works.
-// (An older link: its &config= goes into the page's <head>, before the CDN script.)
+// --- an HTML page is a plain page: no packages, Kbach from its CDN script as window.Kbach. An
+// import is flagged on its line; window.Kbach works. (An older link: its &config= goes into the
+// page's <head>, before the CDN script.)
 const htmlPage = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>Page</title>\n  </head>\n  <body>\n    <p id="x">…</p>\n  </body>\n</html>\n';
 const importing = "import { clsx } from '@kbach/react';\n\ndocument.getElementById('x').className = clsx('text-rose-6');\n";
 await open('#code=' + encode(htmlPage) + '&js=' + encode(importing) + '&config=' + encode(config));

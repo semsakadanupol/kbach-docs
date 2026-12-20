@@ -1,15 +1,11 @@
-// A manual deploy, for when a change has to go up without a push: uploads
-// the site built here (out/) to Vercel as plain static files.
+// A manual deploy: uploads out/ to Vercel as static files. Normally not needed, since Vercel builds
+// every push to main.
 //
 //   KBACH_DOCS_URL=https://kbach.vercel.app npm run build
 //   node scripts/deploy-vercel.mjs            (a preview address)
 //   node scripts/deploy-vercel.mjs --prod     (https://kbach.vercel.app)
 //
-// Normally there's nothing to run: the Vercel project "kbach" (cyclone-studio
-// team) is connected to this repository and builds every push to main with
-// vercel.json. This folder must be linked to the project once
-// (`npx vercel link --project kbach --scope cyclone-studio`, which writes the
-// git-ignored .vercel/).
+// Link the folder once first: `npx vercel link --project kbach --scope cyclone-studio`.
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -28,9 +24,8 @@ if (!existsSync(join(out, 'robots.txt')) || !readFileSync(join(out, 'robots.txt'
   process.exit(1);
 }
 
-// The CLI deploys the project folder it finds by walking up from where it
-// runs: run in out/, it uploads the whole repository and builds it. So out/
-// is copied to a folder outside the repository first and deployed from there.
+// The CLI walks up to the project folder and would upload the whole repo. So out/ is copied outside
+// the repo and deployed from there.
 const stage = mkdtempSync(join(tmpdir(), 'kbach-docs-deploy-'));
 cpSync(out, stage, { recursive: true });
 cpSync(join(root, '.vercel'), join(stage, '.vercel'), { recursive: true });

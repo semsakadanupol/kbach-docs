@@ -3,11 +3,8 @@ import { clsx } from '@kbach/react';
 import { PHONE_MAX, SIDE_BY_SIDE_MIN } from '../playground/panes';
 import { Logo } from './Logo';
 
-// What shows while the playground's code (CodeMirror and all) loads: the
-// playground's own outline, laid out as it will be (the reader's layout and
-// split, kept in localStorage by Playground.tsx), so nothing moves when it
-// arrives. Kept in step with Playground.tsx: the header, the editor with its
-// tabs and gold status bar, the preview with its toolbar.
+// What shows while the playground's code loads: its outline, in the reader's saved layout and
+// split, so nothing moves when it arrives. Keep in step with Playground.tsx.
 
 const LAYOUT_KEY = 'kbach-playground-panes';
 const SPLIT_KEY = 'kbach-playground-split';
@@ -59,10 +56,8 @@ export function EditorLines() {
 }
 
 /**
- * The words over the preview's place, from the built page's first frame until the preview shows its
- * page. One element the whole time, beside the outline and not in it (2026-12-18): drawn again with
- * the outline, then the playground, it was gone before it had really shown, and the first text a
- * phone got was the toolbar's, seconds later (PageSpeed: largest paint).
+ * The loading words over the preview, from the first frame until the preview shows its page. One
+ * element the whole time, beside the outline, so it's the first text a phone paints.
  */
 export function PlaygroundLoadingText() {
   const { code, split } = JSON.parse(useSyncExternalStore(noSubscription, savedLayout, () => DEFAULT)) as Layout;

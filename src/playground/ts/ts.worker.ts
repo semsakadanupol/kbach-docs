@@ -1,8 +1,7 @@
 /// <reference lib="webworker" />
-// The playground's TypeScript service (2026-11-27): TypeScript's own language service, as VS Code
-// runs it, in a worker so typing never waits for it. Its files: the lib and type files from
-// /ts/files.json (scripts/ts-files.mjs: the DOM, React, @kbach/react, the installed versions)
-// and the reader's files (index.ts's sync: App.jsx, script.ts, kbach.config.js, …).
+// The playground's TypeScript service: TypeScript's own language service, as VS Code runs it, in a
+// worker so typing never waits. Its files: the lib and type files from /ts/files.json
+// (scripts/ts-files.mjs) and the reader's files (App.jsx, script.ts, kbach.config.js, …).
 //
 // Requests are { id, method, args }; the answer is { id, result } or { id, error }.
 import ts from 'typescript';

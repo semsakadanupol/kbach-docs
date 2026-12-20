@@ -32,9 +32,6 @@ You can chain variants. Each one is another condition, and all of them must be t
 
 ## Write a variant once: groups {#variant-groups}
 
-> [!NOTE] New in 1.1.1
-> Groups need Kbach 1.1.1 or later. A new install has them. To update a project: `npm i @kbach/react@latest` (or `@kbach/react-native@latest`); the CDN script is always the newest. On Next.js, also add [`withKbach`](/installation?tab=nextjs#next-groups).
-
 When several classes share a variant, write the variant once and put the classes in brackets after it:
 
 ```html

@@ -1,13 +1,9 @@
 /*
- * The site's fonts, served from this site (public/fonts/), under the names the rest of the CSS
- * uses: Geist (text), Fraunces (headings), Geist Mono (code). Each file is a variable font, so one
- * file covers every weight; latin-ext loads only on a page that has one of its letters. The files
- * are Google Fonts' own (OFL, licences beside them), cut to the weights declared here
- * (scripts/fonts.py --files), with its unicode ranges.
- *
- * 2026-12-17: until then fonts.googleapis.com served them. Its stylesheet blocked the first paint
- * and needed two more connections (PageSpeed: render-blocking request, ~0.9s on a phone).
- * RootDocument.tsx preloads the three latin files (the first screen uses each).
+ * The site's fonts, served from public/fonts/: Geist (text), Fraunces (headings), Geist Mono
+ * (code). Each is a variable font, so one file covers every weight; latin-ext loads only when a
+ * page uses one of its letters. The files are Google Fonts' own (OFL, licences beside them), cut to
+ * the weights declared here (scripts/fonts.py --files). Served from this site so no external
+ * stylesheet holds up the first paint. RootDocument.tsx preloads the three latin files.
  */
 
 /* Fraunces, latin-ext */
@@ -71,12 +67,11 @@
 }
 
 /*
- * The reader's own fonts, shown until the files above arrive (2026-12-18). Each is sized so a line
- * of text takes the same room as in the site's font, so nothing moves when that comes in (PageSpeed:
- * "layout shift culprits"). size-adjust is the two fonts' average letter width, one over the other,
- * in this site's text (Fraunces at 40px); ascent and descent are the site font's, over size-adjust.
- * One family per set of fonts with the same widths, since each needs its own numbers: Windows and
- * Apple's, Android's, Linux's. kbach.config.js lists them after the real font.
+ * Local fallback fonts, shown until the files above arrive. Each is sized so a line takes the same
+ * room as in the site's font, so nothing moves when it loads. size-adjust is the ratio of the two
+ * fonts' average letter width in this site's text; ascent and descent are the site font's over
+ * size-adjust. One family per platform's fonts (Windows and Apple, Android, Linux). kbach.config.js
+ * lists them after the real font.
  */
 
 @font-face {

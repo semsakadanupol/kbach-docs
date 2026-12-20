@@ -49,7 +49,7 @@ const setHtml = async (code) => {
 // --- status bar ---
 await setHtml('<div class="p-4">\n  <p class="text-sky-6">hi</p>\n</div>');
 // (the cursor is at the end of what was filled in: </div>, line 14 of the document. Filling replaces
-// everything, so since 2026-12-05 it lands in Clear all's page, below Kbach's CDN setup: line 7 before)
+// everything, so it lands in Clear all's page, below Kbach's CDN setup)
 await p.focus(htmlEd);
 await p.waitForTimeout(150);
 const st = await p.locator('text=/Ln \\d+, Col \\d+/').first().textContent();

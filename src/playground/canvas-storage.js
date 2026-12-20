@@ -1,11 +1,8 @@
-// The first script in the canvas's <head> (canvas.ts), before any of the page's own: a sandbox
-// with no origin has no localStorage, and reading window.localStorage there THROWS. Kbach's
-// dark-mode store reads it as it loads, unguarded (in @kbach/browser, the CDN script an HTML
-// page loads, and in @kbach/react), so without this the CDN script stopped with a
-// SecurityError and styled nothing. The page gets a storage in memory instead: it works, and
-// starts empty on every run (2026-11-27). Then the store's saved mode ('kbach-theme') is the
-// preview's: dark when the moon button is on (the <html> tag has the dark class), else light,
-// so the page opens in the preview's mode; the runtime keeps it in step (canvas-runtime.js).
+// The first script in the canvas's <head>. A sandbox with no origin has no localStorage, and
+// reading window.localStorage there throws; Kbach's dark-mode store reads it unguarded, so the CDN
+// script would stop. This gives the page an in-memory storage that starts empty on every run. Its
+// saved mode ('kbach-theme') is the preview's (dark when <html> has the dark class), and
+// canvas-runtime.js keeps it in step.
 (function () {
   function memoryStorage() {
     var data = new Map();

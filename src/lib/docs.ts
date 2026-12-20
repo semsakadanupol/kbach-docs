@@ -32,7 +32,7 @@ export const NAV: { title: string; pages: string[] }[] = [
     pages: [
       'layout', 'flexbox-grid', 'spacing', 'sizing', 'typography', 'backgrounds', 'borders', 'effects',
       'filters', 'tables', 'transitions-animation', 'transforms', 'interactivity', 'svg', 'accessibility',
-      // the variants, one page per kind (2026-11-29; Variants in Core concepts is the overview)
+      // the variants, one page per kind (Variants in Core concepts is the overview)
       'states', 'position', 'pseudo-elements', 'group-peer-has', 'media-queries', 'attribute-variants',
     ],
   },
@@ -46,7 +46,7 @@ export const NAV: { title: string; pages: string[] }[] = [
 export const REDIRECTS: Record<string, string> = {
   cdn: 'plain-html',
   'tailwind-differences': 'coming-from-tailwind',
-  // split into a page per setting, 2026-11-29: the first one shows, and a #section goes to its page
+  // a page per setting: the first one shows, and a #section goes to its page
   'spacing-screens-fonts': 'spacing-scale',
 };
 
@@ -63,7 +63,6 @@ export function hrefFor(slug: string): string {
   return '/' + slug;
 }
 
-// Version shown in the header, the installed @kbach/react's: next.config.ts reads its package.json
-// and writes the number into the build (env). Importing the JSON here put the whole file (scripts,
-// dependencies) in every page's JavaScript (2026-12-17).
+// The installed @kbach/react's version, shown in the header. next.config.ts writes it into the
+// build env; importing package.json here would put the whole file in every page's JavaScript.
 export const KBACH_VERSION: string = process.env.KBACH_VERSION!;

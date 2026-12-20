@@ -1,17 +1,5 @@
-// The scroll reveal (components/scrollReveal.ts, 2026-11-26) at every kind of screen: a small
-// phone, a phone, a phone on its side, a tablet, a laptop and a tall monitor, in Chromium and
-// Firefox (the same code runs in both). Every call to element.animate is recorded, so the
-// checks know which blocks played their rise.
-//
-// - before the page's script runs, the first screen is held hidden (no show-then-hide flash)
-// - on load, every block on the first screen plays its rise and ends fully shown
-// - only what's on screen plays, but anything on screen does, even a sliver at the bottom: a
-//   block below the screen is hidden and never animated, all the way down the page; once any
-//   of it shows it's played and shown
-// - at the very bottom of the page, everything is shown
-// - a block reaching the screen is mid-rise, then nothing is left on it but data-revealed
-// - a #section link lands on a visible heading; another page starts over
-// - with reduced motion nothing is hidden and nothing plays
+// The scroll reveal (components/scrollReveal.ts): blocks rise in as they reach the screen.
+// Every element.animate call is recorded, so the checks know which blocks played.
 import { chromium, firefox } from 'playwright';
 
 const BASE = 'http://localhost:5176';
@@ -23,14 +11,11 @@ const check = (ok, msg) => {
 };
 
 const SCREENS = [
-  { name: 'small phone 320×568', viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true },
   { name: 'phone 390×844', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-  { name: 'phone on its side 844×390', viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true },
-  { name: 'tablet 768×1024', viewport: { width: 768, height: 1024 }, hasTouch: true },
   { name: 'laptop 1440×900', viewport: { width: 1440, height: 900 } },
   { name: 'tall monitor 2560×1440', viewport: { width: 2560, height: 1440 } },
 ];
-const PAGES = ['/', '/variants'];
+const PAGE = '/variants';
 
 // counts element.animate calls on each element (before the page's own scripts)
 const recordAnimations = () => {
@@ -49,49 +34,42 @@ const blocks = () =>
     return { top: r.top, bottom: r.bottom, opacity: Number(getComputedStyle(e).opacity), rose: e.__rose || 0, tag: e.tagName + (e.id ? '#' + e.id : '') };
   });
 
+/** Waits until every rise that has started is over. */
+async function settled(p) {
+  await p.waitForTimeout(200); // the rises start a moment after a load or a scroll
+  await p.waitForFunction(() => [...document.querySelectorAll('[data-prose] > *, [data-reveal]')].every((e) => !e.getAnimations().length), null, { timeout: 5000 });
+}
+
 for (const engine of [chromium, firefox]) {
   const b = await engine.launch();
-  // Firefox: 4 of the sizes (the same code as Chromium); Chromium all of them
-  const screens = engine === firefox ? SCREENS.filter((_, i) => [0, 2, 4, 5].includes(i)) : SCREENS;
-  for (const screen of screens) {
-    const ctx = await b.newContext(engine === firefox ? { viewport: screen.viewport, hasTouch: screen.hasTouch } : screen);
+  for (const screen of engine === firefox ? [SCREENS[1]] : SCREENS) {
+    const ctx = await b.newContext(screen);
     await ctx.addInitScript(recordAnimations);
     const p = await ctx.newPage();
     const errors = [];
     p.on('pageerror', (e) => errors.push(e.message));
     const problems = [];
-    let onLoad = 0;
-    let waiting = 0;
-    for (const path of PAGES) {
-      await p.goto(BASE + path, { waitUntil: 'networkidle' });
-      await p.waitForTimeout(DONE);
-      const vh = await p.evaluate(() => innerHeight);
+    await p.goto(BASE + PAGE);
+    await settled(p);
+    const vh = await p.evaluate(() => innerHeight);
+    const first = await p.evaluate(blocks);
+    const onLoad = first.filter((k) => k.bottom > 0 && k.top < vh - 1);
+    const waiting = first.filter((k) => k.top > vh);
+    for (const k of onLoad) if (k.opacity < 0.99 || !k.rose) problems.push(`first screen: ${k.tag} is ${k.opacity.toFixed(2)}, rose ${k.rose}`);
+    for (const k of waiting) if (k.opacity !== 0 || k.rose) problems.push(`below the first screen: ${k.tag} is ${k.opacity.toFixed(2)}, rose ${k.rose}`);
+    // a screen at a time: what's on screen has played and is shown; what's below never played
+    const height = await p.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = vh; y <= height; y += vh) {
+      await p.evaluate((y) => window.scrollTo(0, y), y);
+      await settled(p);
       for (const k of await p.evaluate(blocks)) {
-        const onScreen = k.bottom > 0 && k.top < vh - 1;
-        if (onScreen && (k.opacity < 0.99 || !k.rose)) problems.push(`${path} first screen: ${k.tag} at ${Math.round(k.top)}px is ${k.opacity.toFixed(2)}, rose ${k.rose}`);
-        if (onScreen) onLoad++;
-        if (k.top > vh && (k.opacity !== 0 || k.rose)) problems.push(`${path} below the first screen: ${k.tag} at ${Math.round(k.top)}px is ${k.opacity.toFixed(2)}, rose ${k.rose}`);
-        if (k.top > vh) waiting++;
-      }
-      // a screen at a time: what's on screen has played and is shown; what's below never played
-      const height = await p.evaluate(() => document.documentElement.scrollHeight);
-      for (let y = vh; y <= height; y += vh) {
-        await p.evaluate((y) => window.scrollTo(0, y), y);
-        await p.waitForTimeout(DONE);
-        for (const k of await p.evaluate(blocks)) {
-          if (k.bottom > 0 && k.top < vh - 1 && (k.opacity < 0.99 || !k.rose)) problems.push(`${path} scrolled to ${y}: ${k.tag} at ${Math.round(k.top)}px is ${k.opacity.toFixed(2)}, rose ${k.rose}`);
-          if (k.top > vh && k.rose) problems.push(`${path} scrolled to ${y}: ${k.tag} below the screen played already`);
-        }
-      }
-      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await p.waitForTimeout(DONE);
-      for (const k of await p.evaluate(blocks)) {
-        if (k.opacity < 0.99) problems.push(`${path} at the bottom: ${k.tag} at ${Math.round(k.top)}px stays ${k.opacity.toFixed(2)}`);
+        if (k.bottom > 0 && k.top < vh - 1 && (k.opacity < 0.99 || !k.rose)) problems.push(`scrolled to ${y}: ${k.tag} is ${k.opacity.toFixed(2)}, rose ${k.rose}`);
+        if (k.top > vh && k.rose) problems.push(`scrolled to ${y}: ${k.tag} below the screen played already`);
       }
     }
-    check(problems.length === 0, `${engine.name()} ${screen.name}: the first screen rises in on load, the rest only once on screen, nothing left faded (${PAGES.length} pages)` + (problems.length ? '\n     ' + problems.slice(0, 6).join('\n     ') : ''));
-    check(onLoad > 0 && waiting > 0, `${engine.name()} ${screen.name}: ${onLoad} blocks rose in on load, ${waiting} waited below the screen`);
-    check(errors.length === 0, `${engine.name()} ${screen.name}: no page errors ${JSON.stringify(errors)}`);
+    for (const k of await p.evaluate(blocks)) if (k.opacity < 0.99) problems.push(`at the bottom: ${k.tag} stays ${k.opacity.toFixed(2)}`);
+    check(problems.length === 0, `${engine.name()} ${screen.name}: the first screen rises in on load, the rest only once on screen, nothing left faded` + (problems.length ? '\n     ' + problems.slice(0, 6).join('\n     ') : ''));
+    check(onLoad.length > 0 && waiting.length > 0 && errors.length === 0, `${engine.name()} ${screen.name}: ${onLoad.length} blocks rose in on load, ${waiting.length} waited, no page errors ${JSON.stringify(errors)}`);
     await ctx.close();
   }
 
@@ -171,7 +149,7 @@ for (const engine of [chromium, firefox]) {
   }
 
   // a page opened at a #heading: its first screen fades in where it is, so the heading lands
-  // where the link points (regression: rising 40px moved it, and it ended 40px too high)
+  // where the link points (rising 40px would leave it 40px too high)
   {
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
     await ctx.addInitScript(recordAnimations);

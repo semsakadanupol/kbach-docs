@@ -1,21 +1,17 @@
-// HTML ↔ React for the playground's HTML / React switch, on a page that isn't an example (an
-// example has both versions written by hand; examples.ts). Added 2026-11-27, to show the same
-// Kbach classes working both ways:
+// HTML ↔ React for the playground's switch, on a page that isn't an example (examples have both
+// versions written by hand; examples.ts):
 //
-//   HTML → React  index.html's body becomes App.jsx's JSX (class → className, for → htmlFor,
-//                 style="…" → a style object, SVG's kebab-case attributes → camelCase, void tags
-//                 self-closed, comments as {/* … */}). Its script is read (Prettier's parser) and
-//                 sorted: a listener added to an element found by id becomes that element's
-//                 onClick (onInput, onSubmit, …), an inline onclick="…" becomes onClick too; the
-//                 script's functions and values move to the top of the file where handlers can
-//                 reach them; the rest runs in a useEffect, once React has drawn the page, so any
-//                 DOM script keeps working. A script it can't read goes in the useEffect whole.
-//   React → HTML  the markup React rendered (the canvas sends #root's HTML: any component, state
-//                 and .map() included) becomes index.html's body; App.jsx's logic stays behind,
-//                 and script.js says so (REACT_NOTE).
+//   HTML → React  the body becomes App.jsx's JSX (class → className, for → htmlFor, style="…" →
+//                 an object, SVG attributes → camelCase, void tags self-closed, comments as
+//                 {/* … */}). The script is parsed (Prettier's parser): a listener on an element
+//                 found by id becomes its onClick (onInput, onSubmit, …), as does onclick="…";
+//                 functions and values move to the top of the file; the rest runs in a
+//                 useEffect. A script it can't parse goes in the useEffect whole.
+//   React → HTML  the markup React rendered (#root's HTML, from the canvas) becomes the body;
+//                 App.jsx's logic stays behind, and script.js says so (REACT_NOTE).
 //
-// The markup is parsed by the browser (DOMParser, inert: nothing loads or runs), so this runs in
-// the page, not at build time. Prettier (format.ts) lays the result out.
+// The markup is parsed by the browser (DOMParser, inert), so this runs in the page. Prettier
+// (format.ts) lays out the result.
 
 import { formatCode } from './format';
 

@@ -3,11 +3,9 @@
 import { useEffect } from 'react';
 
 /**
- * The tab icon follows the browser's light or dark setting: the dark tile in a dark browser.
- * The page's HTML always declares the light 192px icon (#kb-icon, RootDocument.tsx), so search
- * engines, which don't run scripts, find it. The swap waits until React has started (2026-12-01):
- * done before, in the before-paint script, React no longer recognised the changed <link> and added
- * a second, light one; an opt-out made React rebuild the page and drop dark mode.
+ * The tab icon follows the browser's light or dark setting. The HTML always has the light 192px
+ * icon (#kb-icon) for search engines. The swap waits until React has started: done earlier, React
+ * no longer recognised the <link> and added a second one.
  */
 export function IconFollowsBrowser() {
   useEffect(() => {

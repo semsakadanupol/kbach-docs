@@ -1,6 +1,4 @@
-// Variant groups and compose in the playground (2026-12-01, the user: "what about playground"),
-// in real Chromium. Until then a group got no CSS in the preview and the checks called its pieces
-// unknown ("hover:(bg-blue-7", "underline)"), with a Fix all that would break the code.
+// Variant groups and compose in the playground, in real Chromium:
 //
 // - a group in index.html is written as its flat classes in the preview, and styled
 // - a group a script writes while the page runs is flattened before it paints, and styled
@@ -85,10 +83,9 @@ check(fixed.includes('class="p-4 hover:(bg-blue-6 underline)"'), 'Fix all fixes 
 
 
 // --- React: App.jsx's className with a group, and a compose name from kbach.config.js (React
-// mode's CSS is the playground's own engine, the beta; an HTML page's is the CDN script's
-// latest, which has compose from 1.1.1 on)
+// mode's CSS is the playground's own engine; an HTML page's is the CDN script's)
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("React")');
-// the page was changed above, so it asks first (ConfirmDialog, 2026-12-05): yes
+// the page was changed above, so it asks first (ConfirmDialog): yes
 await p.locator('[role="alertdialog"] button').last().click();
 await p.waitForTimeout(2500);
 await tab('kbach.config.js');

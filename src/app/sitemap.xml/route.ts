@@ -6,11 +6,9 @@ export const dynamic = 'force-static';
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
- * Every page a search engine should know: the home page, the docs in sidebar
- * order, then the playground, each with the date its text last changed
- * (`<lastmod>`, the same date as its "Last updated" line). Moved pages' old
- * addresses (REDIRECTS) are left out: they're noindex. A sitemap needs full
- * addresses: without KBACH_DOCS_URL (see lib/content.ts) it lists nothing.
+ * Every page a search engine should know, in sidebar order, each with the date its text last
+ * changed. Redirected old addresses are left out. Needs KBACH_DOCS_URL (lib/content.ts) for full
+ * addresses; without it, the sitemap is empty.
  */
 export function GET() {
   const entries: { path: string; updated?: string }[] = SITE

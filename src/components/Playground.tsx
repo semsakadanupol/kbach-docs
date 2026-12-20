@@ -72,9 +72,8 @@ const BLANK_APP = `export default function App() {
 type FileId = 'html' | 'script' | 'config' | 'css' | 'native';
 
 /**
- * Opened again by Share (it went to its new link, SHARED_KEY): the notice that says so. Only read
- * here, and cleared once the playground is on screen: React may throw a first render away and do it
- * again (it does since the editor loads on its own), and the notice went with the first one.
+ * The notice shown after Share opened the new link (SHARED_KEY). Read here and cleared once the
+ * playground is on screen, since React may throw away a first render.
  */
 function sharedNotice(): Notice | null {
   try {
@@ -198,10 +197,9 @@ function withEditor(editor: () => EditorHandle | null, act: (e: EditorHandle) =>
  * `onShown`: the preview has its first page (the loading words over it can go).
  */
 export function Playground(props: { onShown?: () => void }) {
-  // a link to an example, or code from an earlier visit: every example first (the outline stays
-  // until then, registry.tsx's Suspense). If they can't load, the playground opens without them.
-  // (the same promise again once it's done, though nothing is missing then: React wants a render that
-  // waited with use() to call it when it goes on too)
+  // A link to an example, or saved code: load every example first (the outline stays until then).
+  // If they can't load, the playground opens without them. (The same promise again once it's done:
+  // React wants a render that waited with use() to call it again.)
   const [examples] = useState(() => waiting ?? (needsExamples() ? examplesOrNot() : null));
   if (examples) use(examples);
   return <PlaygroundPage {...props} />;
@@ -225,10 +223,9 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   const [config, setConfig] = useState(initial.config);
   // html: index.html and a script; react: index.html and App.jsx, run with real React (react.ts)
   const [mode, setMode] = useState<PlaygroundMode>(initial.mode);
-  // The code as it was put in the editor (an example, a blank page, a converted one, a shared link):
-  // until the reader changes it there's nothing to lose, so switching away doesn't ask (2026-12-05,
-  // the user: "show only [when the] user edit[s] the blank page first"). null: the code is the
-  // reader's from the start (their last code brought back, an Undo).
+  // The code as it was put in the editor. Until the reader changes it there's nothing to lose, so
+  // switching away doesn't ask. null: the code is the reader's from the start (restored code, an
+  // Undo).
   const [loadedKey, setLoadedKey] = useState<string | null>(() => filesKey({ html: ensureDocument(initial.html), script: initial.script, lang: initial.lang, config: initial.config, mode: initial.mode }));
   // the reader's files, and what Kbach makes from them (read-only): the
   // stylesheet, and the React Native style objects. A React page opens on App.jsx.
@@ -329,7 +326,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   // (full screen: the window less the padding, p-2 or md:p-3, so the first render already knows a phone)
   const [rootWidth, setRootWidth] = useState(() => (typeof window === 'undefined' ? 0 : window.innerWidth - (window.innerWidth >= 768 ? 24 : 16)));
   // The editors (and the TypeScript service) load once the code is first on screen, then stay: on a
-  // phone that's when Code is opened (2026-12-18, see CodeEditor.tsx)
+  // phone that's when Code is opened (see CodeEditor.tsx)
   const onPhone = rootWidth > 0 && rootWidth < PHONE_MAX;
   const codeOnly = onPhone && phoneView === 'code';
   const codeShown = !onPhone || codeOnly;
@@ -580,8 +577,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // the space the canvas has, to fit a device into it (the observer gives the first size too:
-  // reading it here as well drew the whole playground twice as it opened, 2026-12-18)
+  // the space the canvas has, to fit a device into it (the observer gives the first size too;
+  // reading it here as well would draw the playground twice as it opens)
   useLayoutEffect(() => {
     const el = panelRef.current;
     if (!el) return;
@@ -684,8 +681,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   // a phone's keyboard: the playground takes the room above it, the cursor still in view
   const typing = useKeyboardRoom(rootRef, () => activeEditor()?.showCursor());
 
-  // (the first render knows the window's width already, or a phone was drawn one frame in the wide
-  // layout and everything moved, PageSpeed's "layout shift culprits", 2026-12-18)
+  // (the first render knows the window's width already, or a phone is drawn one frame in the wide
+  // layout and everything moves)
   useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -741,10 +738,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   const goBack = () => (previousSitePage() ? router.back() : router.push('/'));
 
   /**
-   * Share (2026-11-27, the user: "when click share make new link and redirect"): the link to this
-   * code, copied, and the browser goes to it: a new entry in its history (Back returns to the
-   * page before) and the page opens from the link, as anyone who gets it sees it. Unchanged code
-   * has the same link: copied again, nothing to go to.
+   * Share: copy the link to this code and go to it, so the page opens as anyone with the link sees
+   * it. Unchanged code has the same link: copied again, nothing to go to.
    */
   const share = async () => {
     const here = '/playground' + shareHash({ html, script, lang, config, mode });
@@ -976,10 +971,9 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     (mode === 'react' || (hasCdnScript(html) && hasConfigScript(html)));
   /**
    * A page of either kind with nothing of yours in it (Undo brings the code back). `starter`: the
-   * gallery's Blank page card and New blank page in ⋯ open STARTER_DOCUMENT (its React version
-   * made by convert.ts), its heading selected to type over; Clear all (the kind open now) leaves
-   * it empty. kbach.config.js goes back to the default (2026-11-27: it used to stay), and an
-   * HTML page loads it and the CDN script (cdn.ts).
+   * gallery's Blank page card and New blank page open STARTER_DOCUMENT with its heading selected;
+   * Clear all leaves it empty. kbach.config.js goes back to the default, and an HTML page loads it
+   * and the CDN script (cdn.ts).
    */
   const blankPage = async (kind: PlaygroundMode = mode, label = 'Cleared', starter = false) => {
     if (kind === 'react') {
@@ -1048,10 +1042,9 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   const react = mode === 'react';
   const scriptName = react ? 'App.' + (lang === 'ts' ? 'tsx' : 'jsx') : 'script.' + lang;
   /**
-   * HTML or React. An example turns into its other version (both written by hand). Any other page
-   * is converted (convert.ts, 2026-11-27): HTML becomes App.jsx (its markup as JSX, its script in a
-   * useEffect); React becomes index.html from what React drew (its logic stays in App.jsx, which
-   * Undo brings back). The same Kbach classes either way.
+   * HTML or React. An example switches to its other version (both hand-written). Any other page is
+   * converted (convert.ts): HTML becomes App.jsx (markup as JSX, script in a useEffect); React
+   * becomes index.html from what React drew. Undo brings the old code back.
    */
   const switchMode = async (next: PlaygroundMode) => {
     if (next === mode) return;
@@ -1078,19 +1071,15 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     replaceCode({ html: page, script: REACT_NOTE(scriptName), lang: 'js', config: configAsScript(config), mode: 'html' }, null, 'Made into HTML: what React drew, the same classes');
     setFile('html');
   };
-  // Asking first (ConfirmDialog, 2026-12-05): only when there's something to lose: an edited example,
-  // or another page the reader changed since it was put in the editor (a blank page they've typed in,
-  // their last code). A blank or converted page as it came doesn't ask. The status bar's Undo stays
-  // as a second way back.
+  // Ask first only when there's something to lose: an edited example, or a page the reader changed
+  // since it was loaded. Undo in the status bar is a second way back.
   const hasEdits = edited || (!example && !nothingToClear && filesKey({ html, script, lang, config, mode }) !== loadedKey);
   const LOST = 'The changes you made here won’t be kept.';
   const askFirst = (ask: Omit<Confirm, 'run'>, run: () => void) => (hasEdits ? setConfirm({ ...ask, run }) : run());
 
-  // Leaving the playground (2026-12-06, the user: "when click back button in playground while
-  // editing it not warning at all"): the ← button and any link to another page of the site ask
-  // first; reloading or closing the tab gets the browser's own question. The code is saved for
-  // "Restore my last code" right then (not 400ms later), so what the dialog says holds. Share's
-  // reload (to the link with the code) doesn't ask: nothing is lost there.
+  // Leaving the playground: the ← button and links to other pages ask first; reload or closing the
+  // tab gets the browser's own question. The code is saved for "Restore my last code" right away.
+  // Share's reload doesn't ask: nothing is lost.
   const saveNow = () => {
     const files = { html, script, lang, config, mode };
     if (!isPristineExample(files)) saveFiles(files, exampleId);
@@ -1163,16 +1152,14 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     });
 
   /**
-   * index.html with everything deleted from it (select all + Backspace): the page Clear all makes,
-   * Kbach's CDN setup and the script tag kept (or React's index.html with its #root). 2026-12-05.
+   * index.html with everything deleted (select all + Backspace): the page Clear all makes, with
+   * Kbach's CDN setup and the script tag (or React's index.html with its #root).
    */
   const clearedIndex = () => (react ? REACT_INDEX_HTML : withScriptTag(withCdnSetup(EMPTY_DOCUMENT), lang));
 
   /**
-   * A whole page pasted into index.html (2026-12-05, the user: "smart replace when … paste the code
-   * have html>head>body"): it becomes index.html, instead of landing inside <body> as a page in a
-   * page. Kbach keeps working: an HTML page that loaded Kbach's CDN setup (kbach.config.js, the CDN
-   * script) and its script file still does. null: not a whole page, paste it as usual.
+   * A whole pasted page (with <html>, <head>, <body>) becomes index.html instead of landing inside
+   * <body>. An HTML page keeps Kbach's CDN setup and its script file. null: not a whole page.
    */
   const pasteDocument = (pasted: string): string | null => {
     if (!/<html[\s>]/i.test(pasted) || !/<body[\s>]/i.test(pasted)) return null;
@@ -1193,9 +1180,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   };
 
   /**
-   * JavaScript or TypeScript. JS → TS keeps the code as it is (JavaScript is TypeScript already);
-   * TS → JS takes the types out (stripTypes, then Prettier lays it out), with an Undo. Before
-   * 2026-12-05 the types stayed, so the script stopped at the first one and a React page went blank.
+   * JavaScript or TypeScript. JS → TS keeps the code. TS → JS takes the types out (stripTypes, then
+   * Prettier), with an Undo.
    */
   const switchLang = async (next: ScriptLang) => {
     if (next === lang) return;
@@ -1327,10 +1313,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   // canvas still lays out at e.g. 1280px, so the responsive variants see
   // that width; only the drawing is smaller.
   const scale = dims && panel.w > 0 ? Math.min(1, (panel.w - DEVICE_MARGIN) / dims.w, (panel.h - DEVICE_MARGIN) / dims.h) : 1;
-  // Rotate turns the device, as a phone turns in the hand (2026-12-01). The new shape is there at
-  // once (the page lays out at the new size straight away), drawn turned back a quarter at the
-  // size the old one had, then it turns upright. Before, the box stretched from one shape to the
-  // other while the page inside had already jumped to the new size, so it was cut off on the way.
+  // Rotate: the new shape takes effect at once, drawn turned back a quarter at the old size, then
+  // it turns upright. So the page inside is never cut off on the way.
   const deviceBox = useRef<HTMLDivElement>(null);
   const lastTurn = useRef({ landscape, scale });
   useLayoutEffect(() => {
@@ -1446,8 +1430,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
             </button>
           ))}
         </div>
-        {/* the site's light / system / dark, as on every other page (2026-12-06: the playground had
-          only the preview's); below 48rem it's in ⋯ */}
+        {/* the site's light / system / dark, as on every other page; below 48rem it's in ⋯ */}
         <div className="mr-1 hidden shrink-0 @min-[48rem]:block">
           <ThemeSwitch compact />
         </div>
@@ -1682,12 +1665,10 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
           />
         )}
 
-        {/* output: as tall as the screen under the docs' navbar (or the rest of
-          the full screen). @container: the toolbar lays out by the output's own
-          width, not the screen's. It holds how the page is viewed (the view,
-          Inspect, dark, the device) and how it runs (Run while Auto-run is off,
-          Auto-run, Reload: at the end). Under 36rem (all of it in one row needs about 35rem with Run showing) the canvas controls take a
-          row of their own below; device names show from 52rem. */}
+        {/* output: as tall as the screen under the docs' navbar (or the rest of the full screen).
+            @container: the toolbar lays out by the output's own width. It holds the view, Inspect,
+            dark, the device, and Run / Auto-run / Reload at the end. Under 36rem the canvas controls
+            take a row of their own; device names show from 52rem. */}
         <section
           aria-label="Output"
           className={clsx(

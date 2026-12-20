@@ -90,9 +90,8 @@ export function Shell({ children }: { children: ReactNode }) {
     };
   }, [path]);
 
-  // The browser bar's color (on a phone) blends with the page, so it follows
-  // the site's theme, also after a switch (the layout's script sets it before
-  // the first paint). The tab icon doesn't: it follows the browser's theme.
+  // The phone browser bar's color follows the site's theme, also after a switch. The tab icon
+  // follows the browser's theme instead.
   const { isDark } = useTheme();
   useEffect(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#1a2125' : '#faf7f0');

@@ -17,17 +17,11 @@ const FOLD_OVER = 10;
 const FOLDED_ROWS = 8;
 
 /**
- * The reference table's markup. It's drawn at once, with every class name
- * (they're known from the Markdown alone) and a placeholder for each row's
- * CSS, so the page doesn't jump when the engine arrives: a link to a section
- * below a table still lands in the right place.
+ * The reference table's markup, drawn at once with every class name and a placeholder for each
+ * row's CSS, so the page doesn't move when the engine loads.
  *
- * No scroll box inside the page: a long table shows its first rows and a
- * "Show all" row, and unfolds into the page.
- *
- * The class column is as wide as its longest class, never wrapping; the
- * styles column takes the rest (w-full max-w-0 is what lets a table cell's
- * lines truncate instead of stretching the table).
+ * A long table shows its first rows and a "Show all" row. The class column never wraps; the styles
+ * column takes the rest (w-full max-w-0 lets the cell truncate).
  */
 export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
   const foldable = rows.length > FOLD_OVER;
@@ -58,7 +52,7 @@ export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
         </p>
       )}
       {/* Below sm, each row is stacked, the class on its own line and its CSS under it at the full
-          width: side by side, a phone left the CSS a few characters ("touch-ac…", 2026-12-01). */}
+          width: side by side, a phone left the CSS only a few characters. */}
       <table className="w-full border-collapse text-left font-mono text-[13px] max-sm:block">
         <thead className="bg-panel font-sans max-sm:hidden">
           <tr>

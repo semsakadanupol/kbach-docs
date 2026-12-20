@@ -63,7 +63,7 @@ check(closed.button && !closed.open && opened.open && opened.expanded === 'true'
 await p.click('button[aria-label="Fill"]');
 await p.waitForTimeout(900);
 check(!(await menuState()).button, 'landing, wide: no menu button (the links are in the bar)');
-// regression: "Back to top" pointed at the sticky bar, which is always in view, so nothing scrolled
+// "Back to top" must not point at the sticky bar, which is always in view, so nothing would scroll
 await inCanvas(() => document.querySelector('footer').scrollIntoView());
 await p.waitForTimeout(800);
 const scrolledTo = await inCanvas(() => scrollY);
@@ -88,7 +88,7 @@ await p.waitForTimeout(800);
 // the works-with strip: each one's official logo, loaded (its own items and the script's copies)
 const marks = await inCanvas(() => [...document.querySelectorAll('#marquee img')].map((i) => ({ src: i.getAttribute('src'), loaded: i.naturalWidth > 0 })));
 check(marks.length === 14 && marks.every((m) => m.loaded), 'landing: the works-with strip shows each official logo ' + JSON.stringify(marks.slice(0, 7).map((m) => m.src)));
-// Download: a .zip, each file on its own (2026-11-27); a downloaded copy can't load
+// Download: a .zip, each file on its own; a downloaded copy can't load
 // "/kbach-logo-64.png" from a disk, so its URLs are made full
 await p.click('button[aria-label="More"]');
 const download = p.waitForEvent('download');

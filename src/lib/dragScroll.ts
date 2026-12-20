@@ -1,13 +1,10 @@
-// A mouse drags a scroll-snap row the way a finger swipes it (2026-12-01, the user: "Scroll snap
-// section add mouse grab for pc"). For elements marked data-drag-scroll inside a docs preview: the
-// same attribute the Interactivity page's script uses on a reader's own page, so the example works
-// here as its copied code would. Touch screens and trackpads scroll a snap row already; only a
-// mouse needs this. Snapping is off while the mouse holds the row (it would pull each step back).
-// On release the row GLIDES to an item, the next one that way after a flick, else the nearest, and
-// snapping comes back on once it's there. (Turning snapping straight back on made the browser jump
-// to the nearest item in one frame: after a slow drag the row teleported back, 2026-12-01, the
-// user: "so buggy when am hold long not quick swap".) The click that ends a drag doesn't reach
-// what the mouse was on.
+// A mouse drags a scroll-snap row the way a finger swipes it, for elements marked data-drag-scroll
+// in a docs preview (the same attribute the Interactivity page's script uses). Touch and trackpads
+// already scroll a snap row; only a mouse needs this.
+//
+// Snapping is off while the mouse holds the row. On release the row glides to an item (the next one
+// after a flick, else the nearest), and snapping comes back on once it's there; turning it straight
+// back on makes the browser jump. The click that ends a drag is swallowed.
 
 const MOVE = 5; // px before a press counts as a drag
 

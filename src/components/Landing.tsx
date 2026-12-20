@@ -12,21 +12,14 @@ import { WorksWith } from "./WorksWith";
 import { ArrowRightIcon, ChevronRightIcon, GitHubIcon, PlayIcon } from "./icons";
 import { GITHUB } from "../lib/site";
 
-// The home page (/). It shows what Kbach does instead of describing
-// it: the map of what it works with, a class read word by word, the whole
-// palette, a mistake being caught, the three ways in, and the docs' contents.
-// Each section has its own form (2026-11-19: the user found the page before it
-// "uses the same thing over and over", a card grid in every section). The
-// hero's "one class, three outputs" diagram under the map was removed on
-// 2026-12-01 (the user: "remove this will look better").
+// The home page (/). It shows what Kbach does: the map of what it works with, a class read word by
+// word, the palette, a mistake being caught, the three ways in, and the docs' contents. Each
+// section has its own form.
 //
-// Everything shown is real: the warning is the build plugin's own, and
-// tests/e2e/home.mjs checks the words and the warning against the engine
-// (WORDS, the warning).
+// Everything shown is real: tests/e2e/home.mjs checks the words and the warning against the engine.
 //
-// Code to show is kept in plain strings, never template literals: the build
-// plugin reads template literals and className=, and these are text, not
-// classes for this page.
+// Code to show is in plain strings, never template literals: the build plugin reads template
+// literals and className=, and these are text, not classes for this page.
 
 /** A class read word by word: what before the colon means, and what the word sets. */
 export const WORDS: { variant?: string; utility: string; means: string }[] = [
@@ -110,16 +103,12 @@ export const INIT_COMMAND = "npx @kbach/cli init";
  * content. Optional: something at the heading's right (a link).
  */
 /**
- * A home page section: its title rises in as it scrolls into view, then its content (unless the
+ * A home page section: the title rises in as it scrolls into view, then the content (unless the
  * content reveals its own parts: `staggered`).
  *
- * Every section after the hero has content-visibility: auto, so the browser lays it out only
- * when it comes near the screen; until then it counts as 900px tall (600px from lg), about its
- * real height, and keeps its real one once it's been drawn. (2026-12-17, PageSpeed on a phone:
- * laying out the whole page before anything could be tapped was most of the blocking time.)
- * Not the last one (`last`), nor the footer: what's on screen at the end of the page has to be
- * its real height from the start, or a jump to the end (End, the scrollbar) grows the page as
- * they're drawn and leaves the reader short of the bottom (tests/e2e/back-to-top.mjs).
+ * Sections after the hero have content-visibility: auto, so the browser lays them out only near the
+ * screen (counted as 900px tall, 600px from lg, until drawn). Not the `last` one or the footer: a
+ * jump to the end must land at the real bottom (tests/e2e/back-to-top.mjs).
  */
 function Section({ title, intro, aside, staggered, last, children }: { title?: ReactNode; intro?: ReactNode; aside?: ReactNode; staggered?: boolean; last?: boolean; children: ReactNode }) {
   return (
@@ -400,9 +389,8 @@ function Closing() {
           <span className="size-1.5 rounded-full bg-gold" aria-hidden="true" />
           Where to begin
         </p>
-        {/* Clearly a link (2026-12-06, the user): the arrow sits in a gold button, and a gold line
-          grows under the words from the middle out to both ends while it's hovered (each line of
-          its own when the words wrap: box-decoration-clone) */}
+        {/* clearly a link: the arrow sits in a gold button, and a gold line grows under the words
+            from the middle out while hovered (per line when it wraps: box-decoration-clone) */}
         <div className="mt-5 max-w-4xl font-display text-4xl font-semibold tracking-tight text-balance text-ink sm:text-6xl">
           <SiteLink href="/introduction" className="group rounded-lg outline-offset-8 focus-visible:outline-2 focus-visible:outline-gold">
             <span data-underline="" className="bg-[linear-gradient(#c7a25d,#c7a25d)] bg-[length:0%_4px] bg-[position:50%_100%] bg-no-repeat box-decoration-clone pb-1 transition-[background-size] duration-500 ease-out group-hover:bg-[length:100%_4px] group-focus-visible:bg-[length:100%_4px] group-active:bg-[length:100%_4px]">

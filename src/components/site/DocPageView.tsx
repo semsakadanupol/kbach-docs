@@ -93,9 +93,8 @@ export function DocPageView({ page, movedFrom }: { page: DocPage; movedFrom?: st
           <Footer />
         </article>
       </DocsLayout>
-      {/* the home page's button, on every screen (2026-12-02, the user: "you forget back to top button in docs
-          page like leading page"). Outside DocsLayout, not in its <main>: main is "isolate", which kept the
-          button's z-30 inside main, and from xl the "On this page" column (painted after main) covered it. */}
+      {/* the home page's button, on every screen. Outside DocsLayout's <main>: main is "isolate",
+          so the button's z-30 would stay inside it, and the "On this page" column would cover it. */}
       <BackToTop />
     </>
   );

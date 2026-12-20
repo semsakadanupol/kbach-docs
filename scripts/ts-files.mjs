@@ -1,12 +1,9 @@
-// The files the playground's TypeScript service needs (src/playground/ts/), gathered into ONE
-// JSON file, public/ts/files.json, so the worker loads them in one request, from this site:
-//   - TypeScript's own lib files, all of them (the service reads only those its options name:
-//     ts/options.ts; listing every one keeps this script plain JavaScript, for Node 20),
-//   - the type packages a page imports: react and react-dom (@types, with csstype), and
-//     @kbach/react's own .d.ts/.d.mts, each under /node_modules/<name>/ with its package.json,
-//     so `import { clsx } from '@kbach/react'` resolves the way it does in a project.
-// All from the installed packages, so the types are the versions this site runs.
-// Runs before `next build` and `next dev` (package.json). public/ts/ isn't committed.
+// Writes public/ts/files.json: every file the playground's TypeScript service needs, in one
+// request:
+//   - all of TypeScript's lib files,
+//   - the types a page imports: react, react-dom (with csstype) and @kbach/react, each under
+//     /node_modules/<name>/ with its package.json, so imports resolve as in a project.
+// Taken from the installed packages. Runs before `next build` and `next dev`. Not committed.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { dirname, join } from 'path';

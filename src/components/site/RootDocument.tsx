@@ -5,11 +5,10 @@ import '../../styles/motion.css';
 import '../../styles/editor.css';
 import { IconFollowsBrowser } from './IconFollowsBrowser';
 
-// Runs before the first paint, so a dark-mode reader never sees a flash of
-// the light page. It makes the phone browser's bar color itself: a tag React
-// drew and this script then changed, React no longer knows as its own, and it
-// added copies. (The same is why the tab icon's dark tile waits for React:
-// IconFollowsBrowser. The icon <link> itself is in the HTML, for search engines.)
+// Runs before the first paint, so a dark-mode reader never sees the light page. It sets the phone
+// browser's bar color itself: a tag React drew and this then changed, React no longer recognises,
+// and it adds copies. (For the same reason the tab icon's dark tile waits for React:
+// IconFollowsBrowser.)
 const BEFORE_PAINT = `
 (function () {
   var head = document.head;
@@ -28,16 +27,12 @@ const BEFORE_PAINT = `
 })();
 `;
 
-// Before the first paint, for the scroll reveal (components/scrollReveal.ts): marks the page
-// so motion.css keeps its blocks hidden until the reveal plays them in, the ones on the first
-// screen included, without showing them first. Not for reduced motion or a browser the reveal
-// can't run in. If the reveal never takes over (its script failed), everything shows after 3s.
+// Before the first paint, for the scroll reveal (components/scrollReveal.ts): marks the page so
+// motion.css keeps blocks hidden until they're played in. Not for reduced motion or a browser the
+// reveal can't run in. If the reveal never takes over, everything shows after 3s.
 //
-// It also plays the first screen itself, as soon as the HTML is read (2026-12-17): the same
-// rise as scrollReveal.ts (keep the two alike), for the blocks one IntersectionObserver report
-// finds on screen. Waiting for scrollReveal.ts meant waiting for React to start the whole page,
-// and a docs page's first paragraphs (its largest paint) showed about 1.8s late on a phone
-// (PageSpeed). scrollReveal.ts takes over the rest and skips what this revealed.
+// It also plays the first screen as soon as the HTML is read, without waiting for React, with the
+// same rise as scrollReveal.ts (keep the two alike). scrollReveal.ts skips what this revealed.
 const REVEAL_BEFORE_PAINT = `
 (function () {
   try {
@@ -78,16 +73,13 @@ export function RootDocument({ children }: { children: ReactNode }) {
     // the theme script sets a class on <html> before React starts
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* The icon, in the HTML itself (2026-12-01): search engines read it without running scripts.
-            Until then it was only in <noscript> and added by the script, so Google found none and
-            showed vercel.app's. 192px, a multiple of 48 as Google asks; /favicon.ico too. The
-            dark tile for a dark browser comes after React starts (IconFollowsBrowser), so React
-            still recognises this <link> when it does. */}
+        {/* the icon is in the HTML itself, so search engines find it without running scripts. 192px, a
+            multiple of 48 as Google asks; /favicon.ico too. The dark tile comes after React starts
+            (IconFollowsBrowser), so React still recognises this <link>. */}
         <link id="kb-icon" rel="icon" type="image/png" sizes="192x192" href="/kbach-icon-light-192.png" />
         <link rel="apple-touch-icon" href="/kbach-logo-256.png" />
-        {/* The fonts are this site's own (styles/fonts.css); all three latin files (text,
-            headings, code: the first screen has each) are fetched with the page, not once the
-            CSS is read. (Until 2026-12-17 a Google Fonts stylesheet here held up the first paint.) */}
+        {/* the fonts are this site's own (styles/fonts.css); the three latin files (text, headings,
+            code) are fetched with the page, not once the CSS is read. */}
         <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossOrigin="" />

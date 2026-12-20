@@ -153,7 +153,7 @@ await p.click('button[aria-label="More"]');
 const dl = p.waitForEvent('download');
 await p.click('[role="menuitem"]:has-text("Download")');
 const file = await dl;
-// Download is a .zip, each file on its own (2026-11-27): a plain page's index.html, kbach.config.js,
+// Download is a .zip, each file on its own: a plain page's index.html, kbach.config.js,
 // the script and style.css; TypeScript as script.ts and the script.js it compiles to (index.html loads that)
 const unzipped = async (download) => Object.fromEntries(Object.entries(unzipSync(readFileSync(await download.path()))).map(([k, v]) => [k, strFromU8(v)]));
 const zip = await unzipped(file);

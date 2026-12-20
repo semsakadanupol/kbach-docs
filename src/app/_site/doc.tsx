@@ -6,10 +6,8 @@ import { docTitle, pageMetadata } from '../../lib/metadata';
 import { DocPageView } from '../../components/site/DocPageView';
 import { JsonLd, docJsonLd } from '../../lib/structuredData';
 
-// What one kind of page is (the files in app/ are small: each is one of these). One file per kind
-// of page, on purpose: Next.js loads the code of every client component a route's server files
-// import, shown or not, so while one file held all three the home page downloaded the docs
-// pages' markdown and highlighter code and the playground's (2026-12-17, PageSpeed).
+// One file per kind of page: Next.js loads every client component a route's server files import, so
+// a shared file made every page download the others' code.
 
 // --- a docs page: /<slug>, one for every file in content/ ---
 

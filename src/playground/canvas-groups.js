@@ -1,11 +1,10 @@
-// Runs INSIDE the playground canvas (imported ?raw and inlined into the srcdoc before
-// canvas-runtime.js, untouched by the bundler): variant groups for classes the page writes
-// while it runs. React's className, a script's classList and the morphed body can hold
-// `hover:(bg-blue-7 underline)`; the runtime writes it as `hover:bg-blue-7 hover:underline`
-// before the browser paints, as @kbach/browser does on a real page (2026-12-01).
+// Runs inside the playground canvas (imported ?raw and inlined before canvas-runtime.js). Classes
+// the page writes while it runs (React's className, classList, the morphed body) may hold groups
+// like `hover:(bg-blue-7 underline)`; this writes them flat before the browser paints, as
+// @kbach/browser does on a real page.
 //
-// The same rules as @kbach/react/tools' classesWithOffsets and the engine's groups.rs, without
-// the offsets. tests/groups.mjs runs this file against the engine's own expand_groups.
+// The same rules as @kbach/react/tools' classesWithOffsets and the engine's groups.rs, without the
+// offsets. tests/groups.mjs runs this file against the engine's expand_groups.
 var __kbFlatClasses = (function () {
   /** Whitespace-separated pieces of s[from..to) outside every (…) and […]. */
   function split(s, from, to) {

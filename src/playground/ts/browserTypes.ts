@@ -1,7 +1,7 @@
 // What an HTML page's script sees once Kbach's CDN script (@kbach/browser) has loaded, for the
-// editor's TypeScript service (only while an HTML page is open: a React page has no window.Kbach).
-// The shapes are @kbach/browser's own (packages/browser/src/index.ts and runtime.ts, 1.0.0),
-// written out here because the package ships no type declarations.
+// editor's TypeScript service (HTML pages only: a React page has no window.Kbach). The shapes are
+// @kbach/browser's own (packages/browser/src/index.ts and runtime.ts), written out here because the
+// package ships no type declarations.
 export const BROWSER_TYPES_PATH = '/kbach-browser.d.ts';
 
 export const BROWSER_TYPES = `import type { KbachConfig } from '@kbach/react';

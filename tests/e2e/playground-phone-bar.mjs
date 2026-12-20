@@ -1,6 +1,6 @@
-// The playground on phones and up (phone layout added 2026-11-26): below 640px it shows the code
-// or the preview, one at a time, switched by the bar at the bottom, with a row of the keys a phone
-// keyboard hides; nothing scrolls sideways, every header button fits, and the ⋯ menu fits on screen.
+// The playground on phones and up: below 640px it shows the code or the preview, switched by the
+// bar at the bottom, with a row of the keys a phone keyboard hides; nothing scrolls sideways, every
+// header button fits, and the ⋯ menu fits on screen.
 import { chromium } from 'playwright';
 let failures = 0;
 const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FAIL ') + msg); if (!ok) failures++; };

@@ -3,10 +3,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clsx } from '@kbach/react';
 
-// The playground's command palette (2026-11-27), as VS Code's: Ctrl+Shift+P (or F1) lists every
-// command by name, Ctrl+P the files. Typing filters (every word must appear, in any order); ↑ ↓
-// move, Enter runs, Esc closes. As in VS Code, a ">" at the start turns the file list into the
-// commands, and deleting it turns them back into the files.
+// The playground's command palette, like VS Code's: Ctrl+Shift+P (or F1) lists commands, Ctrl+P the
+// files. Every typed word must match, in any order. A leading ">" switches the file list to
+// commands.
 
 export interface PaletteItem {
   id: string;

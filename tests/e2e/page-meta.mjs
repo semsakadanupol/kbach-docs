@@ -1,7 +1,6 @@
-// What makes the site read as the official docs: under every page when it
-// last changed and where to edit it,
-// the footer's license and community links, a 404 page that helps, and the
-// share tags, robots.txt and picture in the built pages.
+// What makes the site read as the official docs: under every page when it last changed and where to
+// edit it, the footer's license and community links, a helpful 404 page, and the share tags,
+// robots.txt and picture in the built pages.
 import { chromium } from 'playwright';
 import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -39,7 +38,7 @@ check(r.edit === REPO + '/edit/main/content/installation.md', '"Edit this page" 
 check(!!r.issue && decodeURIComponent(r.issue).includes('title=Docs: Installation'), '"Report an issue" starts an issue named after the page');
 check(!!r.date && !isNaN(Date.parse(r.date)) && /^[A-Z][a-z]+ \d{1,2}, 20\d\d$/.test(r.shown ?? ''), '"Last updated" shows a date: ' + r.shown);
 
-// --- English only, at the root (2026-11-27): no language switch; an old /en/… or Khmer /km/…
+// --- English only, at the root: no language switch; an old /en/… or Khmer /km/…
 // address lands on the page (vercel.json redirects it on the live site; the 404 page's script on any host)
 const only = await p.evaluate(() => ({ lang: document.documentElement.lang, switch: !!document.querySelector('[aria-label*="anguage" i]'), km: /[\u1780-\u17ff]/.test(document.body.textContent) }));
 check(only.lang === 'en' && !only.switch && !only.km, 'the page is English only: lang="en", no language switch, no Khmer text ' + JSON.stringify(only));
@@ -74,7 +73,7 @@ r = await p.evaluate(() => ({
   h1: document.querySelector('article h1')?.textContent,
   popular: [...document.querySelectorAll('article > div ul a')].map((a) => a.getAttribute('href')),
 }));
-// six popular pages and the Playground (its chip came with the 404 redesign, 2026-12-01)
+// six popular pages and the Playground
 check(r.h1 === 'Page not found' && r.popular.length === 7 && r.popular.includes('/installation') && r.popular.at(-1) === '/playground','404: popular pages to go to ' + JSON.stringify(r.popular));
 await p.click('article button:has-text("Search the docs")');
 await p.waitForTimeout(300);
@@ -93,14 +92,13 @@ check(!/hreflang|km_KH|\/km\/|\/en\//.test(html) && !existsSync(OUT + 'km') && !
 const ogImage = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
 check(!/localhost/.test(html) && (ogImage === undefined || /^https:\/\/[^/]+\/og\.png$/.test(ogImage)), 'og:image only with the site address, and then a full one (' + (ogImage ?? 'none') + '); never a localhost address');
 check(existsSync(OUT + 'og.png') && existsSync(OUT + 'robots.txt'), 'og.png and robots.txt are in the build');
-// /favicon.ico (2026-11-30): search engines and older browsers ask for it by that address, whatever the
-// <link rel="icon"> says, and a 404 there let Google show vercel.app's icon. A real ICO (it starts
-// 00 00 01 00, then the image count), with the 16, 32 and 48px sizes a results page draws
+// /favicon.ico: search engines and older browsers ask for it by that address, whatever <link
+// rel="icon"> says. A real ICO (it starts 00 00 01 00, then the image count), with 16, 32 and 48px
 const ico = existsSync(OUT + 'favicon.ico') ? readFileSync(OUT + 'favicon.ico') : null;
 const icoSizes = ico ? Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + i * 16] || 256) : [];
 check(ico?.readUInt32LE(0) === 0x00010000 && [16, 32, 48].every((s) => icoSizes.includes(s)), 'favicon.ico is in the build, an ICO with 16, 32 and 48px (' + icoSizes.join(', ') + ')');
-// the icon declared in the HTML itself, not only by a script or inside <noscript> (2026-12-01:
-// it was only those, so Google, which reads the HTML without running scripts, found no icon)
+// the icon declared in the HTML itself, not only by a script or inside <noscript>: Google reads
+// the HTML without running scripts
 const headHtml = /<head>([\s\S]*?)<\/head>/.exec(readFileSync(OUT + 'index.html', 'utf-8'))?.[1] ?? '';
 const iconTag = /<link[^>]*rel="icon"[^>]*>/.exec(headHtml.replace(/<noscript>[\s\S]*?<\/noscript>/g, ''))?.[0] ?? '';
 const iconHref = /href="\/([^"]+)"/.exec(iconTag)?.[1];
@@ -122,7 +120,7 @@ if (!/og:image/.test(html)) {
 }
 check(/<meta name="robots" content="noindex/.test(readFileSync(OUT + '404.html', 'utf-8')), '404.html is kept out of search engines');
 
-// sitemap.xml (reworked 2026-11-27, when the pages moved to the root): full addresses only, so
+// sitemap.xml: full addresses only, so
 // empty without KBACH_DOCS_URL; with it, the home page, every docs page with its date, the playground
 const sitemap = readFileSync(OUT + 'sitemap.xml', 'utf-8');
 const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);

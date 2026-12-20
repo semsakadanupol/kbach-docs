@@ -1,12 +1,10 @@
-// React mode (2026-11-26): the reader writes App.jsx (or App.tsx), a React component with
-// className, and the canvas runs real React. Kbach styles it the same way as HTML: classes
-// in the source get their CSS up front (scriptCandidates reads every quoted string), and
-// classes React puts on the page later are reported by the canvas and get theirs then.
+// React mode: the reader writes App.jsx (or App.tsx), and the canvas runs real React. Classes in
+// the source get their CSS up front (scriptCandidates reads every quoted string), and classes React
+// adds later are reported by the canvas and get theirs then.
 //
-// React itself comes from esm.sh, pinned, through an import map in the canvas (the canvas
-// is sandboxed without allow-same-origin, but it can load scripts). The compiled App is the
-// canvas's module script, as a script file is in HTML mode, so error lines map the same way;
-// a few lines added at its end mount the component the file exports into #root.
+// React comes from esm.sh, pinned, through an import map in the canvas. The compiled App is the
+// canvas's module script, so error lines map as in HTML mode; a few lines at its end mount the
+// default export into #root.
 
 export const REACT_VERSION = '19.2.0';
 

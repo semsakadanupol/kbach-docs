@@ -6,12 +6,9 @@ import { EXAMPLES, type ExampleTag } from '../playground/examples';
 import type { PlaygroundMode } from '../playground/share';
 import { CloseIcon, PlusIcon } from './icons';
 
-// The playground's examples, as a gallery: a picture of each (light or dark, with the site),
-// its name, what it shows, and tags to narrow the list. The pictures are files in
-// public/playground/ made by scripts/example-thumbnails.mjs from the real playground, so the
-// gallery opens at once (no ten live pages to run) and shows script-built pages as they look.
-// Every example is an HTML page and the same page in React: the switch at the top picks which
-// one a card opens (the kind open now, to begin with). One picture serves both.
+// The playground's examples as a gallery: a picture of each, its name, what it shows, and tags. The
+// pictures are made by scripts/example-thumbnails.mjs, so the gallery opens at once. Each example
+// exists as HTML and React; the switch at the top picks which one a card opens.
 
 const TAGS: { id: ExampleTag; label: string }[] = [
   { id: 'responsive', label: 'Responsive' },
@@ -110,9 +107,8 @@ export function ExamplesGallery({
           ))}
         </div>
 
-        {/* the wrapper scrolls; the grid is only as tall as its cards, so auto-rows-fr makes every
-            row as tall as the tallest card (on the scrolling element itself, fr rows shared out
-            the dialog's height: a tag with one row of results stretched its cards to fill it) */}
+        {/* the wrapper scrolls; auto-rows-fr is on the grid, not the scroller, so rows match the
+            tallest card without stretching to fill the dialog */}
         <div className="min-h-0 flex-1 overflow-y-auto">
           <ul className="grid grid-cols-1 gap-4 px-5 pt-1 pb-6 min-[30rem]:grid-cols-2 sm:auto-rows-fr sm:px-6 lg:grid-cols-3">
             {/* start from nothing: always the first card, whatever the tag, in the kind "Open as" picks */}

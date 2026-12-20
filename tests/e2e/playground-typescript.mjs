@@ -1,7 +1,7 @@
-// The playground's TypeScript service (2026-11-27), as VS Code's: completion with auto-imports,
-// hover with docs, type errors in .tsx, signature help, F2 rename, F12 go to definition, members
-// after a dot, and kbach.config.js's keys from @kbach/react's KbachConfig type. All from the
-// real TypeScript, the real @types/react and @kbach/react's own .d.ts (src/playground/ts/).
+// The playground's TypeScript service, as VS Code's: completion with auto-imports, hover with docs,
+// type errors in .tsx, signature help, F2 rename, F12 go to definition, members after a dot, and
+// kbach.config.js's keys from @kbach/react's KbachConfig type. All from the real TypeScript,
+// @types/react and @kbach/react's own .d.ts (src/playground/ts/).
 import { chromium } from 'playwright';
 
 let failures = 0;

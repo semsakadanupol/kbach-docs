@@ -1,9 +1,8 @@
-// VS Code's TypeScript features in the playground's editor (2026-11-27), from the TypeScript
-// service (client.ts → ts.worker.ts): completion (auto-imports included), hover with types and
-// docs, problems in .ts/.tsx files, signature help while typing a call's arguments, F12 to go
-// to a definition, F2 to rename. Each editor says which file it is with tsPath (null: HTML,
-// kbach.css, native-styles.js: none of this). Class strings are Kbach's: `inClassText` keeps
-// TypeScript out of them, so completion and hover there stay the class ones.
+// VS Code's TypeScript features in the playground's editor, from the TypeScript service (client.ts
+// → ts.worker.ts): completion with auto-imports, hover with types and docs, problems in .ts/.tsx
+// files, signature help, F12 go to definition, F2 rename. Each editor names its file with tsPath
+// (null: HTML, kbach.css, native-styles.js). `inClassText` keeps TypeScript out of class strings,
+// so completion and hover there stay Kbach's.
 import { completionStatus, startCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
 import { linter, type Diagnostic } from '@codemirror/lint';
 import { EditorSelection, Facet, StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state';

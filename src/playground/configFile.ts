@@ -1,13 +1,12 @@
-// kbach.config.js's frame in the playground (2026-12-19, the user: "make kbach config js like html
-// tag in playground delete, replace, etc"), as index.html has its skeleton (document.ts): the line
-// that opens the config and the }; that closes it stay, what's between them is the reader's.
+// kbach.config.js's frame in the playground, like index.html's skeleton (document.ts): the line
+// that opens the config and the }; that closes it stay; what's between is the reader's.
 //
 //   /** @type {import('@kbach/react').KbachConfig} */   the reader's (comments)
 //   window.kbachConfig = {                               stays (module.exports = { on a React page)
 //     …                                                  the reader's
 //   };                                                   stays
 //
-// Plain text in, plain text out; configLock.ts puts it on the editor. (No imports: Node's own test
+// Plain text in, plain text out; configLock.ts puts it on the editor. (No imports: Node's test
 // runner reads this file as it is, tests/config-file.mjs.)
 
 /** Whose file: a plain HTML page's (window.kbachConfig) or the build plugin's, React (module.exports). */

@@ -30,15 +30,11 @@ That's Kbach's reset at work: it removes the browser's own styles so every brows
 
 ## Variant groups like hover:(…) do nothing
 
-Groups are new in 1.1.1. On an older version, update with `npm i @kbach/react@latest` (or `@kbach/react-native@latest`); the CDN script is always the newest. On Next.js, also wrap your config with [`withKbach`](/installation?tab=nextjs#next-groups).
+On Next.js, wrap your config with [`withKbach`](/installation?tab=nextjs#next-groups). Everywhere else, check that the whole group is written out in your code: one glued together while the app runs (`'hover:(' + classes + ')'`) isn't expanded.
 
 ## The build fails after editing kbach.config.js
 
 Most often a key with a hyphen that isn't quoted. `surface-dim: '#121318'` is a syntax error; write `'surface-dim': '#121318'`. The error message points at the line.
-
-## A mode-aware color has no style
-
-If `bg-surface`, or a `{ light, dark }` color from your config, draws nothing on the web, you're on `@kbach/react` 1.0.0-beta.28 or earlier. Upgrade.
 
 ## dark: classes don't follow my toggle
 
@@ -51,18 +47,6 @@ With Vite this is handled for you: the plugin adds a small script to `index.html
 ## kb() returns nothing, or throws
 
 The engine isn't loaded yet. `await initKbach()` once before the first `kb()` call. If you know every possible class ahead of time, a [`safelist`](/plugin-options#safelist) avoids the runtime engine entirely.
-
-## Borders are four times too thick
-
-`border-2` drawing 8px is a bug in releases built on `@kbach/core-engine` 1.0.0-beta.2 to beta.15. Upgrade `@kbach/react`, `@kbach/react-native` or `@kbach/browser`.
-
-## transition-colors doesn't animate
-
-Same releases as above: there was no default duration. Upgrade, or add a `duration-*` class.
-
-## Things look different after upgrading
-
-`@kbach/core-engine` 1.0.0-beta.16 moved every value to Tailwind CSS v4.3: `rounded-sm` is larger, `shadow-sm` stronger, bare `ring` thinner and in the text color, and text sizes have tighter default line heights. [Coming from Tailwind CSS](/coming-from-tailwind#values-follow-tailwind-css-v43) lists them, with the class that gives the old look.
 
 ## React Native: className does nothing
 
@@ -78,7 +62,7 @@ Metro may have loaded two copies of `react` or `react-native`. `npx @kbach/cli d
 
 ## CDN: nothing is styled
 
-Check the network tab for the `.wasm` request. On `1.0.0-beta.0` the short URL had a broken lookup; use a later version. When self-hosting, keep the `.wasm` next to `kbach.js` or set `data-wasm`. See [Plain HTML](/plain-html#host-the-files-yourself).
+Check the network tab for the `.wasm` request. When self-hosting, keep the `.wasm` next to `kbach.js` or set `data-wasm`. See [Plain HTML](/plain-html#host-the-files-yourself).
 
 ## CDN: the page shows without styles for a moment
 

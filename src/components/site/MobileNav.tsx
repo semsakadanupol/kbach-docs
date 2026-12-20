@@ -109,7 +109,7 @@ function HomeMenu({ onClose }: { onClose: () => void }) {
           </SiteLink>
         ))}
       </nav>
-      {/* no Get started here (2026-11-27, as in the header): the hero right behind the menu has it */}
+      {/* no Get started here, as in the header: the hero right behind the menu has it */}
       <div className="mt-auto pt-6">
         <a
           href={GITHUB}

@@ -7,9 +7,8 @@
 --files cuts each variable font down to the weights src/styles/fonts.css declares.
 
 The headline font (src/styles/hero-font.css) is Fraunces 600 with only the headline's letters,
-written into the CSS itself, so the first frame already has it. Waiting for the whole font drew
-the headline in another one first, and moved the page when it came (PageSpeed, 2026-12-18:
-"layout shift culprits", 0.105). A letter missing from it falls to the full font; tests/e2e/home.mjs
+written into the CSS itself, so the first frame already has it and the page doesn't move when
+the full font arrives. A letter missing from it falls to the full font; tests/e2e/home.mjs
 checks none is.
 """
 import base64, io, pathlib, re, sys

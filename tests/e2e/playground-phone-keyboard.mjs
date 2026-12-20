@@ -1,7 +1,7 @@
-// A phone's keyboard covers the page instead of shrinking it, so the key row ([ ] / | \ : < >) was
-// behind it while typing (2026-12-18, the user). With the keyboard up the playground keeps to what's
-// still seen: the keys right above it, all of the first ones on screen, typing at the cursor.
-// Playwright has no on-screen keyboard, so the page gets a visualViewport this test can change.
+// A phone's keyboard covers the page instead of shrinking it. With the keyboard up the playground
+// keeps to what's still visible: the key row right above it, all of the first keys on screen,
+// typing at the cursor. Playwright has no on-screen keyboard, so the page gets a visualViewport
+// this test can change.
 import { chromium } from 'playwright';
 let failures = 0;
 const check = (ok, msg) => {

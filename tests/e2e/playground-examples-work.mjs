@@ -1,7 +1,5 @@
-// Every playground example works, the same way in its HTML and its React version (added
-// 2026-11-26, when each example became a pair): its main controls do what they say, at a desktop
-// width and, where the layout changes, a phone's. Opening clean (no unknown class, no console
-// error, the same page twice) is tests/e2e/playground-examples-menu.mjs.
+// Every playground example, as HTML and as React: it opens with no problems and no console
+// errors, both versions are the same page, and its main controls do what they say.
 import { chromium } from 'playwright';
 
 let failures = 0;
@@ -12,17 +10,36 @@ const check = (ok, msg) => {
 const BASE = 'http://localhost:5176';
 const b = await chromium.launch();
 
-/** Opens an example in one kind of page; returns the canvas frame and a helper or two. */
+/** Opens an example in one kind of page; returns the canvas frame, what's wrong with it, and a helper. */
 async function open(p, id, kind) {
   await p.goto('about:blank');
-  await p.goto(BASE + '/playground?work=' + id + '-' + kind + '#example=' + id + (kind === 'react' ? '&mode=react' : ''), { waitUntil: 'networkidle' });
+  await p.goto(BASE + '/playground?work=' + id + '-' + kind + '#example=' + id + (kind === 'react' ? '&mode=react' : ''));
   // a desktop: the preview as a 1280px desktop (md, lg and xl all apply)
-  if (p.viewportSize().width > 1000) await p.click('button[aria-label="Desktop"]');
-  await p.waitForTimeout(kind === 'react' ? 3200 : 1600);
-  const f =p.frames().find((x) => x !== p.mainFrame() && x.url() === 'about:srcdoc');
+  const wide = p.viewportSize().width > 1000;
+  if (wide) await p.click('button[aria-label="Desktop"]');
+  const canvas = () => p.frames().find((x) => x !== p.mainFrame() && x.url() === 'about:srcdoc');
+  // the page is drawn (React has mounted) and the first checks are in
+  for (let i = 0; i < 150; i++) {
+    const drawn = await canvas()?.evaluate((react) => (react ? document.getElementById('root')?.children.length : document.querySelector('h1, button, input')) && document.fonts.status === 'loaded', kind === 'react').catch(() => false);
+    if (drawn) break;
+    await p.waitForTimeout(100);
+  }
+  await p.waitForTimeout(900); // its entrance, and the code's checks
+  const f = canvas();
   const shown = (text) => f.getByText(text, { exact: false }).first().isVisible().catch(() => false);
   const errors = async () => p.$eval('button:has-text("Console")', (e) => e.querySelector('.bg-red-6')?.textContent ?? '0');
-  return { f, shown, errors };
+  const problems = wide ? await p.$eval('section[aria-label="Code"] button[title$="problems"], section[aria-label="Code"] button[title="No problems"]', (e) => e.textContent.replace(/\D+/g, '')) : '00';
+  const look = await f.evaluate(() => ({
+    h1: document.querySelector('h1')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
+    bg: getComputedStyle(document.body).backgroundColor,
+    height: document.documentElement.scrollHeight,
+    // links and buttons still in the browser's own look, where the reset should have taken it off
+    raw: [...document.querySelectorAll('a, button')].filter((el) => {
+      const c = getComputedStyle(el);
+      return (el.tagName === 'A' && c.textDecorationLine === 'underline' && !/underline/.test(el.className)) || (el.tagName === 'BUTTON' && /^rgb\((?:239, 239, 239|240, 240, 240)\)$/.test(c.backgroundColor));
+    }).length,
+  }));
+  return { f, shown, errors, problems, look };
 }
 
 // what to do in each example, and what must happen (the same selectors serve both versions)
@@ -161,8 +178,10 @@ for (const [size, steps] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     await p.goto(BASE + '/playground', { waitUntil: 'networkidle' });
   }
   for (const [id, run] of Object.entries(steps)) {
+    const looks = [];
     for (const kind of ['html', 'react']) {
       const page = await open(p, id, kind);
+      looks.push(page.look);
       let ok = false;
       let why = '';
       try {
@@ -171,8 +190,13 @@ for (const [size, steps] of [['desktop', DESKTOP], ['phone', PHONE]]) {
         why = ' (' + e.message.split('\n')[0] + ')';
       }
       const errors = await page.errors();
-      check(ok && errors === '0', `${size}, ${id} (${kind === 'react' ? 'React' : 'HTML'}): works${why}${errors !== '0' ? ', console errors: ' + errors : ''}`);
+      check(ok && errors === '0' && page.problems === '00', `${size}, ${id} (${kind === 'react' ? 'React' : 'HTML'}): opens clean and works${why} (problems ${page.problems}, console errors ${errors})`);
     }
+    const [html, react] = looks;
+    check(
+      html.h1 === react.h1 && html.bg === react.bg && Math.abs(html.height - react.height) <= Math.max(8, html.height * 0.02) && !html.raw && !react.raw,
+      `${size}, ${id}: the HTML and React versions are the same page ` + JSON.stringify(looks),
+    );
   }
   await ctx.close();
 }

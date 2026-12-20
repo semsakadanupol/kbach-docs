@@ -350,10 +350,9 @@ export interface Confirm {
 }
 
 /**
- * Asks before the editor's code is replaced (2026-12-05, the user: "alert text that everything will
- * lose if they change to new example or switch to react or html"): another example, the other kind
- * of page, a blank page. Only asked when there's something to lose. Esc, the backdrop and "Keep
- * editing" keep the code; the focus starts there, so Enter doesn't replace the code by accident.
+ * Asks before the editor's code is replaced (another example, the other kind of page, a blank
+ * page), only when there's something to lose. Esc, the backdrop and "Keep editing" keep the code.
+ * The focus starts there, so Enter doesn't replace it by accident.
  */
 export function ConfirmDialog({ ask, onClose }: { ask: Confirm; onClose: () => void }) {
   const cancel = useRef<HTMLButtonElement>(null);
@@ -372,9 +371,8 @@ export function ConfirmDialog({ ask, onClose }: { ask: Confirm; onClose: () => v
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="kb-confirm-title" aria-describedby="kb-confirm-text">
       <div className="absolute inset-0 bg-scrim/60 backdrop-blur-sm motion-safe:animate-[kbd-fade_200ms_ease-out]" onClick={onClose} />
-      {/* a heads-up, not a threat (the user, 2026-12-05: "keep it as warning, now it looks like a
-          threaten"): the docs' Warning callout amber and icon, a soft glow behind them, what
-          happens in plain words, that Undo is there after, and a plain main button, not a red one */}
+      {/* a heads-up, not a threat: the Warning callout's amber and icon, plain words, a note that
+          Undo is there, and a plain main button, not a red one */}
       <div className="relative w-full max-w-[26rem] overflow-hidden rounded-2xl border border-line bg-page shadow-2xl motion-safe:animate-[kbd-fade-up_260ms_cubic-bezier(0.22,1,0.36,1)]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(70%_100%_at_0%_0%,rgb(217_119_6/0.13),transparent)] dark:bg-[radial-gradient(70%_100%_at_0%_0%,rgb(251_191_36/0.10),transparent)]" aria-hidden="true" />
         <div className="relative p-5 sm:p-6">
@@ -713,16 +711,15 @@ export function Switch({ on, onChange, label, title }: { on: boolean; onChange: 
 }
 
 /**
- * Keys a phone's keyboard keeps a tap or two away, for HTML, JSX and classes. The first eight (the
- * user's, 2026-12-18) are on screen beside Tab on a 360px phone; the rest are a swipe away.
+ * Keys a phone keyboard keeps out of reach, for HTML, JSX and classes. The first eight fit beside
+ * Tab on a 360px phone; the rest are a swipe away.
  */
 const PHONE_KEYS = ['<', '>', '/', '[', ']', '|', '\\', ':', '"', '=', '-', '{', '}', '(', ')', '.'];
 
 /**
- * The playground on a phone (added 2026-11-26): Code or Preview fill the screen, picked
- * here; while the code shows, a row of keys a phone keyboard hides (Tab expands Emmet). The
- * keys keep the editor's focus (pointerdown is cancelled), so the keyboard stays up. While it's up
- * the bar is just the keys, right above it (useKeyboardRoom).
+ * The playground on a phone: Code or Preview fill the screen, picked here. While the code shows, a
+ * row of keys the keyboard hides (Tab expands Emmet). The keys keep the editor's focus (pointerdown
+ * is cancelled), so the keyboard stays up.
  */
 export function PhoneBar({
   view,

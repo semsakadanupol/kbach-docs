@@ -61,7 +61,7 @@ export function Toc({ page }: { page: DocPage }) {
           </li>
         ))}
       </ul>
-      {/* no "Back to top" link here any more: docs pages have the home page's floating button on every screen (2026-12-02) */}
+      {/* no "Back to top" link here: docs pages have the floating button on every screen */}
     </nav>
   );
 }

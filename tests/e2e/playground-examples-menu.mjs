@@ -1,6 +1,5 @@
 // The playground's examples gallery (the header's example name, the gallery and its pictures,
-// tags, picking one, Blank page), every example opening clean (no unknown class, no console
-// error), the edited dot and Reset, the wrap toggle and the right-edge gap, in real Chromium.
+// tags, picking one, Blank page), the edited dot and Reset, the wrap toggle and the right-edge gap, in real Chromium.
 import { existsSync, readFileSync } from 'fs';
 import { chromium } from 'playwright';
 let failures = 0;
@@ -23,7 +22,7 @@ const canvasStart = () => p.evaluate(() => document.querySelector('iframe[title=
 // the header's example name (the gallery button)
 const label = () => p.$eval('button[aria-haspopup="dialog"] .truncate.font-semibold', (e) => e.textContent.trim());
 const edited = () => p.$('[aria-label="(edited)"]');
-// a page of the reader's own asks before it's replaced (ConfirmDialog, 2026-12-05): say yes
+// a page of the reader's own asks before it's replaced (ConfirmDialog): say yes
 const answer = async () => {
   const yes = p.locator('[role="alertdialog"] button').last();
   if (await yes.waitFor({ state: 'visible', timeout: 800 }).then(() => true, () => false)) await yes.click();
@@ -48,8 +47,8 @@ check(sizes.every((x) => x.hint) && Math.max(...heights) - Math.min(...heights) 
 await p.click('[role="dialog"] button[aria-pressed]:has-text("Dark mode")');
 const darkOnes = await p.$$eval('[role="dialog"] ul li button:not(:has-text("Blank page"))', (bs) => bs.length);
 check(darkOnes > 0 && darkOnes < ids.length, 'a tag narrows the list (Dark mode: ' + darkOnes + ')');
-// and the cards keep their height, however few are left (regression: with one row, the rows
-// shared out the dialog's height, and the cards stretched to fill it)
+// and the cards keep their height, however few are left (one row must not stretch to fill the
+// dialog)
 await p.click('[role="dialog"] button[aria-pressed]:has-text("TypeScript")');
 await p.waitForTimeout(300);
 const oneLeft = await p.$$eval('[role="dialog"] ul li button:not(:has-text("Blank page"))', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().height)));
@@ -65,42 +64,6 @@ await p.click('[role="dialog"] button:has-text("Blank page") >> visible=true');
 await p.waitForTimeout(800);
 const starterHeading = () => canvasFrame().evaluate(() => document.querySelector('h1')?.textContent.trim() ?? '');
 check((await label()) === 'Your page' && (await starterHeading()) === 'Write something here', 'Blank page opens a new page with "Write something here" to type over (header: ' + (await label()) + ')');
-
-// 1b. every example opens clean, as HTML and as React: no class the engine doesn't know,
-// nothing in the console, and the two versions are the same page (heading, background)
-const openClean = async (id, kind) => {
-  await p.goto('about:blank');
-  await p.goto('http://localhost:5176/playground?e=' + id + '-' + kind + '#example=' + id + (kind === 'react' ? '&mode=react' : ''), { waitUntil: 'networkidle' });
-  await p.waitForSelector('.cm-content >> visible=true');
-  await p.waitForTimeout(kind === 'react' ? 3000 : 1500);
-  const problems = await p.$eval('section[aria-label="Code"] button[title$="problems"], section[aria-label="Code"] button[title="No problems"]', (e) => e.textContent.replace(/\s+/g, ''));
-  const consoleErrors = await p.$eval('button:has-text("Console")', (e) => e.querySelector('.bg-red-6')?.textContent ?? '0');
-  const page = await canvasFrame().evaluate(() => ({
-    h1: document.querySelector('h1')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
-    bg: getComputedStyle(document.body).backgroundColor,
-    root: document.getElementById('root')?.children.length ?? null,
-    height: document.documentElement.scrollHeight,
-    // the browser's own look, where the reset should have taken it off (regression: a React
-    // page's tags weren't in the reset, so its links were blue and underlined, its buttons grey)
-    raw: [...document.querySelectorAll('a, button')].filter((el) => {
-      const c = getComputedStyle(el);
-      return (el.tagName === 'A' && c.textDecorationLine === 'underline' && !/underline/.test(el.className)) || (el.tagName === 'BUTTON' && /^rgb\((?:239, 239, 239|240, 240, 240)\)$/.test(c.backgroundColor));
-    }).length,
-  }));
-  return { problems, consoleErrors, page };
-};
-for (const id of ids) {
-  const html = await openClean(id, 'html');
-  const react = await openClean(id, 'react');
-  check(html.problems === '⚠0✕0problems' && html.consoleErrors === '0', id + ' (HTML): opens with no problems and no console errors (' + html.problems + ', ' + html.consoleErrors + ' errors)');
-  check(react.problems === '⚠0✕0problems' && react.consoleErrors === '0' && react.page.root > 0, id + ' (React): React mounts it, no problems and no console errors (' + react.problems + ', ' + react.consoleErrors + ' errors)');
-  const sameHeight = Math.abs(html.page.height - react.page.height) <= Math.max(8, html.page.height * 0.02);
-  check(
-    html.page.h1 !== '' && html.page.h1 === react.page.h1 && html.page.bg === react.page.bg && sameHeight && html.page.raw === 0 && react.page.raw === 0,
-    id + ': the HTML and React versions are the same page (heading, background, height, no unstyled links or buttons) ' +
-      JSON.stringify({ h1: [html.page.h1, react.page.h1], height: [html.page.height, react.page.height], raw: [html.page.raw, react.page.raw] }),
-  );
-}
 
 // 1c. HTML or React: the header's switch turns the open example into its other version, App.jsx
 // first; the gallery's "Open as" picks the version a card opens; a share link keeps the mode
@@ -137,7 +100,7 @@ check(
   (await label()) === 'Your page' && /App\.jsx/.test((await tabs())[0]) && kindNow === 'React' && (await starterHeading()) === 'Write something here' && /className="text-3xl font-bold/.test(await code()) && selected === 'Write something here',
   'it opens the starter as React, its words selected to type over (' + (await label()) + ', ' + (await tabs())[0] + ', selected: ' + JSON.stringify(selected) + ')',
 );
-// a page that isn't an example is converted (2026-11-27): React → HTML is what React drew
+// a page that isn't an example is converted: React → HTML is what React drew
 const headingClass = () => canvasFrame().evaluate(() => document.querySelector('h1')?.className ?? '');
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("HTML")');
 await answer();

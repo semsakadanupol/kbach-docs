@@ -1,22 +1,18 @@
 import { classesWithOffsets } from '@kbach/react/tools';
 
-// Variant groups in the playground (2026-12-01, the user: "what about playground"): a class string
-// like `p-4 hover:(bg-blue-7 underline)` is the classes it stands for, `p-4 hover:bg-blue-7
-// hover:underline`, everywhere the playground reads classes, as in a real build (@kbach/react's
-// plugin) or page (@kbach/browser). Until then the canvas split it on spaces, so it got no CSS and
-// the checks called `hover:(bg-blue-7` and `underline)` unknown. Inside the canvas the same
-// expanding is done by canvas-groups.js (no imports there); tests/groups.mjs holds both to the
-// engine's own expand_groups.
+// Variant groups in the playground: `p-4 hover:(bg-blue-7 underline)` is read as `p-4
+// hover:bg-blue-7 hover:underline` everywhere the playground reads classes, as a real build or page
+// does. Inside the canvas, canvas-groups.js does the same (no imports there); tests/groups.mjs
+// holds both to the engine's expand_groups.
 
 /** Whether a class string has a group in it (a variant's `:` right before a `(`). */
 export const hasGroup = (s: string): boolean => s.includes(':(');
 
 /**
  * A class list's text, as the source of a capturing group: no quote in it, except the other kind
- * inside an arbitrary value's brackets (class="before:content-['hi'] p-4"). Only there: in
- * '<p class="' + name + '">' the quote after class=" ends the string, and what's joined on isn't
- * classes. `quote` is the number of the group that captured the opening quote. Until 2026-12-18 any
- * quote ended the list, so nothing in it was checked, colored, completed, sorted or ungrouped.
+ * inside an arbitrary value's brackets (class="before:content-['hi'] p-4"). Only there: in '<p
+ * class="' + name + '">' the quote after class=" ends the string. `quote` is the number of the
+ * group that captured the opening quote.
  */
 export const classListText = (quote: number): string => '((?:[^"\'`]|(?!\\' + quote + ')(?<=\\[[^\\s\\]]*)["\'])*)';
 const GROUPED = new RegExp('(\\sclass\\s*=\\s*)(["\'])' + classListText(2) + '\\2', 'gi');

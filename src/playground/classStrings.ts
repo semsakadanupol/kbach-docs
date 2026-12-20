@@ -1,13 +1,11 @@
-// Which strings in a classList call are class names (the editor's checks, completion and hover,
-// in KbachEditor.tsx). Only the arguments that ARE strings count, and only where the method
-// takes classes:
+// Which strings in a classList call are class names (the editor's checks, completion and hover in
+// KbachEditor.tsx). Only arguments that are strings count, and only where the method takes classes:
 //
 //   el.classList.add('a', 'b')                    a, b
-//   el.classList.toggle('dark', mode === 'dark')  dark (the second argument is true or false)
+//   el.classList.toggle('dark', mode === 'dark')  dark (the second argument is a boolean)
 //   el.classList.toggle(on ? 'a' : 'b')           nothing (an expression, not a class)
 //
-// Before 2026-11-26 every quoted string between the parentheses counted, so `mode === 'system'`
-// in a toggle's second argument was flagged as an unknown class (tests/class-strings.mjs).
+// tests/class-strings.mjs checks this.
 
 /**
  * Whether a string literal, given the code just before and just after it, is a value and not

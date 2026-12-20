@@ -1,29 +1,14 @@
-// Runs after `next build` (npm run build). Puts each page's CSS in the page.
+// Runs after `next build`. Puts each page's CSS in the page, so the first paint needs only the HTML
+// and no extra round trip.
 //
-// The exported HTML links three stylesheets in <head>. The browser paints
-// nothing until it has fetched them, one more round trip after the HTML
-// (PageSpeed, 2026-12-17: "render-blocking requests" and "network dependency
-// tree", about 0.45s on a phone). This copies each sheet into a <style> tag
-// where its <link> was, so the first paint needs only the HTML.
+// Only the rules the page can use go in: a rule stays when every class in its selector appears in
+// the page's HTML or in the scripts it loads, now or later.
 //
-// Only the rules the page can use go in: a rule stays when every class in its
-// selector is written somewhere in the page's HTML or in the scripts it loads,
-// now or later (where the header, the search box and the parts drawn in the
-// browser keep their classes). The site's one stylesheet has every page's rules, and most
-// of them were unused on any single page (PageSpeed: "reduce unused CSS").
+// The <link> stays, because React looks for it when it starts and adds its own otherwise. It's
+// `disabled` (not applied) and media="print" (fetched last). fullCss.ts turns it on at the first
+// scroll, touch, key or mouse move, so pages opened from a link have every rule.
 //
-// The <link> stays, because React needs to find link[rel="stylesheet"][href=…]
-// when it starts up, or it adds its own. It's `disabled`, so it isn't applied
-// (nor counted as unused), and media="print": Chrome's preload scanner fetches
-// a disabled stylesheet anyway, at top priority beside the page's scripts
-// (PageSpeed: "network dependency tree"); for print it fetches it last, which
-// also leaves it in the cache for later. fullCss.ts turns it on at the first
-// scroll, touch, key or mouse movement, so a page opened from a link (which
-// brings no new HTML) has all the rules.
-//
-// Next.js's own `experimental.inlineCss` was tried first and dropped: it also
-// copies the whole CSS twice into the page data (self.__next_f.push), 120 KB
-// of HTML became 560 KB and the main thread was busy far longer.
+// Not Next.js's `experimental.inlineCss`: it also copies the CSS twice into the page data.
 import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import postcss from 'postcss';
@@ -44,8 +29,8 @@ function read(href) {
 }
 
 /**
- * The scripts the page loads, and every script they can load later (a lazy chunk is named inside
- * another one as "static/chunks/….js": the class table's copy button lives in one).
+ * The scripts the page loads, and every chunk they can load later (named inside another chunk as
+ * "static/chunks/….js").
  */
 function scriptsOf(html) {
   const found = new Set();
@@ -71,9 +56,8 @@ function sheet(href) {
 }
 
 /**
- * Every word that could be a class in `text`. It's split two ways, with and
- * without ' as a break, since a class can hold one (content-['x']); keeping a
- * rule too many is harmless, dropping one isn't.
+ * Every word in `text` that could be a class, split with and without ' as a break, since a class
+ * can hold one (content-['x']). An extra rule is harmless; a missing one isn't.
  */
 function words(text) {
   const decoded = text

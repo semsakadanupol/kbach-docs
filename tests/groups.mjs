@@ -67,7 +67,7 @@ check(
   flatHtml('<p class="p-4 hover:(bg-blue-7 underline)">a</p><i class=\'x\'>b</i>') === '<p class="p-4 hover:bg-blue-7 hover:underline">a</p><i class=\'x\'>b</i>',
   'flatHtml writes a grouped class attribute as its flat classes',
 );
-// regression (2026-12-18): a quote in an arbitrary value ended the class list
+// a quote in an arbitrary value doesn't end the class list
 check(
   flatHtml('<p class="before:content-[\'hi\'] hover:(p-4 underline)">a</p>') === '<p class="before:content-[\'hi\'] hover:p-4 hover:underline">a</p>',
   "flatHtml: a list with content-['hi'] in it is read whole",

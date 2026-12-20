@@ -1,11 +1,6 @@
-// Makes public/og.png, the picture a link to the docs shows when it's shared
-// (Open Graph / Twitter card, 1200×630), in the site's own look: the logo,
-// the headline and the colors from kbach.config.js. Run it again after
-// changing any of those:
-//
-//   node scripts/og-image.mjs
-//
-// It loads Fraunces and Geist from Google Fonts, so it needs the network.
+// Makes public/og.png, the 1200×630 share picture: the logo, the headline and the colors from
+// kbach.config.js. Run after changing any of those: node scripts/og-image.mjs It loads Google
+// Fonts, so it needs the network.
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';

@@ -36,8 +36,7 @@ module.exports = {
       // Text
       ink: { light: '#1f272b', dark: '#ece6d8' },
       muted: { light: '#5b676d', dark: '#9aa8ae' },
-      // AA (4.5:1) on page, panel and card in both themes; until 2026-12-17 #727c82 / #6f7f86,
-      // 3.7–4.3 / 3.3–3.9 (PageSpeed flagged the footer). Not on bg-raised: muted there.
+      // AA (4.5:1) on page, panel and card in both themes. Not on bg-raised: use muted there.
       faint: { light: '#626d73', dark: '#8a999f' },
 
       // Gold accent: deeper on light pages so text stays readable.
@@ -63,7 +62,7 @@ module.exports = {
         '0%, 100%': { transform: 'rotate(-3deg)' },
         '50%': { transform: 'rotate(3deg)' },
       },
-      // The 404 page's robot (components/site/NotFound.tsx, 2026-12-01): it jumps to push the
+      // The 404 page's robot (components/site/NotFound.tsx): it jumps to push the
       // fallen 0 back into "404", almost makes it, wobbles at the top and drops back down.
       // nf-jump moves the robot and the 0 together (the same keyframes, started together).
       'nf-jump': {

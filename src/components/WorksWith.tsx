@@ -6,29 +6,18 @@ import { SiteLink } from "./SiteLink";
 import { Logo } from "./Logo";
 import { BrandIcon, type Brand } from "./BrandIcon";
 
-// "Works with", as a map: the engine in the middle, its three packages
-// around it, and each setup on the outside, joined to the package it uses.
-// Pointing at (or tabbing to) any of them lights its path back to the
-// engine and says, under the map, how Kbach plugs in there. Every node is a
-// link to where to start.
+// "Works with", as a map: the engine in the middle, its three packages around it, and each setup
+// outside, joined to the package it uses. Pointing at (or tabbing to) a node lights its path to the
+// engine and says below how Kbach plugs in there. Every node is a link.
 //
-// Positions are in % of a square box (x right, y down), placed by hand so
-// the map balances around the engine: the web on the left (@kbach/react and
-// its four setups), React Native above the plain page on the right (three).
-// Each label's middle sits far enough from the edges for the label to fit
-// at a phone's width (a 358px box), none touches another, and no line runs
-// through (or within 6px of) a label it doesn't join; tests/e2e/home.mjs
-// checks all three, down to a 320px phone with the text at 20px.
-// (2026-12-01, the user's screenshot: the web side's four setups stood
-// almost in one column, so the lines to Next.js and PostCSS ran through
-// React and Vite. Now the four lines from @kbach/react fan out four ways:
-// React and Vite up and down to the left, Next.js and PostCSS up and down
-// toward the middle, clear of React Native and Plain HTML in the corners.
-// On a phone the map is 3:4, not 4:5, for room between them.)
+// Positions are in % of a square box (x right, y down), placed by hand: the web on the left
+// (@kbach/react and its four setups), React Native above the plain page on the right. The four
+// lines from @kbach/react fan out four ways, so none crosses another label. tests/e2e/home.mjs
+// checks that every label fits, none touches another, and no line runs within 6px of a label it
+// doesn't join, down to a 320px phone. On a phone the map is 3:4.
 //
-// Every label is `w-max`: a box placed with `left: 80%` may otherwise be
-// sized to the 20% of the map left on its right, and Firefox then squeezes a
-// flex label narrower than its text, which runs out past its border.
+// Every label is `w-max`: otherwise a box at `left: 80%` may be sized to the 20% left on its right,
+// and Firefox squeezes the label narrower than its text.
 
 type PackageId = "react" | "native" | "browser";
 
@@ -53,11 +42,9 @@ export const TOOLS: { name: string; brand: Brand; pkg: PackageId; x: number; y: 
 type Point = { x: number; y: number };
 
 /**
- * How the map fits the box it's in: the box's size, and how far each label
- * had to move (in px) to stay inside it. A label's width depends on its
- * language, the font and the reader's text size, so the % positions alone
- * can't promise it fits: the map measures, and nudges a label in from an
- * edge it would cross. The lines then run to where the labels really are.
+ * How the map fits its box: the box's size, and how far (px) each label moved to stay inside. A
+ * label's width depends on the font and text size, so the map measures and nudges labels in from
+ * the edges. The lines run to where the labels really are.
  */
 type Fit = { w: number; h: number; nudge: Record<string, [number, number]> };
 

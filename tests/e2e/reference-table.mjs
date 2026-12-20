@@ -1,9 +1,9 @@
-// The reference tables on a phone and under a finger (2026-12-01), in real Chromium:
-// - below sm each row is stacked, the class above its CSS at the full width, so short values aren't
-//   cut ("touch-ac…" before); the header row, which lined up nothing then, is hidden
-// - the "Web only" badge stays on one line ("Web / only" before)
-// - the arrow that opens a long value answers a tap in a 44px area around its 24px look, and a tap
-//   on the text opens it and closes it again; text dragged over to copy leaves it as it is
+// The reference tables on a phone and under a finger, in real Chromium:
+// - below sm each row is stacked, the class above its CSS at full width, and the header row is
+//   hidden
+// - the "Web only" badge stays on one line
+// - the arrow that opens a long value answers a tap in a 44px area, and a tap on the text opens
+//   and closes it; a text selection leaves it as it is
 import { chromium } from 'playwright';
 
 let failures = 0;
@@ -37,8 +37,7 @@ check(!layout.headerShown && layout.stacked, 'phone: each row is stacked, the cl
 check(layout.cssWidth > layout.tableWidth * 0.8, 'phone: the CSS has the full width of the table (' + layout.cssWidth + ' of ' + layout.tableWidth + ')');
 check(layout.cut.length === 0, 'phone: no touch-action value is cut off ' + JSON.stringify(layout.cut));
 check(layout.badgeLines === 1, 'phone: the "Web only" badge is one line (' + layout.badgeLines + ')');
-// a long value on a phone (2026-12-01: its lines ran off the table's edge with no "…" and no arrow,
-// the table still laid out as a table, wider than the screen): cut with "…", with its arrow, opens
+// a long value on a phone: cut with "…", with its arrow, opens
 await phone.goto('http://localhost:5176/transitions-animation', { waitUntil: 'networkidle' });
 await phone.waitForTimeout(1800);
 const longRow = phone.locator('[data-class-table] tbody tr').filter({ has: phone.locator('td:first-child', { hasText: /^transition$/ }) }).first();

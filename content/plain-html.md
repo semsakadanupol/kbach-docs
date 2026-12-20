@@ -63,7 +63,7 @@ Now `bg-brand` and `bg-card` work, and `card` switches with dark mode. The setti
 
 ## Groups and compose {#groups-and-compose}
 
-Both work in a plain page with the CDN script (1.1.1 and later):
+Both work in a plain page with the CDN script:
 
 ```html
 <script>
@@ -94,7 +94,7 @@ With `darkMode: 'class'` (or `'attribute'`) in your settings:
 The short URL always gives the newest release. For a site you don't want to change by itself, put the version in the URL:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@kbach/browser@1.0.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@kbach/browser@1.1.1"></script>
 ```
 
 The same files are on unpkg: `https://unpkg.com/@kbach/browser`.

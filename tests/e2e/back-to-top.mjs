@@ -1,9 +1,7 @@
-// The home page's Back to top button (2026-11-27): hidden (and out of the tab order) at the top,
-// shown once the reader is a screen down, its ring filling as they scroll; a click goes back up
-// and puts the focus on the header. Fixed in the corner on a phone too, without covering the page's
-// width. Docs pages have it too, on every screen (below xl 2026-12-01; from xl 2026-12-02, the user:
-// "you forget back to top button in docs page like leading page"), and the "On this page" column
-// no longer has a second, plain Back to top.
+// The Back to top button: hidden (and out of the tab order) at the top, shown a screen down, its
+// ring filling as the reader scrolls; a click goes back up and focuses the header. Fixed in the
+// corner on a phone without covering the page. Docs pages have it on every screen, and the "On this
+// page" column has no second one.
 import { chromium } from 'playwright';
 
 let failures = 0;
@@ -102,8 +100,8 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['deskto
   check(docBtn, name + ': a docs page shows the button once scrolled down');
   const count = await p.$$eval('button', (bs) => bs.filter((x) => /back to top/i.test(x.textContent + ' ' + (x.getAttribute('aria-label') ?? ''))).length);
   check(count === 1, name + ': one Back to top on a docs page, not two (' + count + ')');
-  // nothing lies on top of it: from xl the "On this page" column's full-height sticky box did, since the
-  // button sat inside <main class="isolate"> and its z-30 counted only there (2026-12-02)
+  // nothing lies on top of it, from xl the "On this page" column included (the button is outside
+  // <main class="isolate">, where its z-30 would count only inside main)
   const onTop = await p.evaluate(() => {
     const btn = document.querySelector('button[aria-label="Back to top"]');
     const r = btn.getBoundingClientRect();

@@ -456,11 +456,10 @@ const classHover = hoverTooltip((view, pos) => {
   };
 });
 
-// --- color swatches in front of color classes, like an IDE's color decorators --
-// --- the color picker (as kbach-vscode's): a swatch of an arbitrary hex color (bg-[#ff6600]) opens
-// the browser's color wheel, and the color picked goes into the code as it's dragged. One input,
-// kept on the page: the swatches are redrawn on every change, and an input inside one would close
-// the wheel mid-drag. An 8-digit hex keeps its alpha (the wheel has none).
+// --- color swatches in front of color classes, like an IDE's color decorators -- --- the color
+// picker: a swatch of an arbitrary hex (bg-[#ff6600]) opens the browser's color wheel, and the
+// color goes into the code as it's dragged. One input kept on the page, since the swatches are
+// redrawn on every change and would close the wheel. An 8-digit hex keeps its alpha.
 let picker: HTMLInputElement | null = null;
 let picking: {
   view: EditorView;
@@ -647,12 +646,9 @@ const setRunErrors = StateEffect.define<RunError[]>();
 // --- index.html's skeleton: <!doctype html>, <html>, <head>, <body> stay; what's inside them is the reader's
 
 /**
- * What index.html starts from when everything in it is replaced (select all, then Backspace,
- * Delete, Cut, typing or pasting a snippet): the page the playground's Clear all makes, with
- * Kbach's CDN setup and the script tag (2026-12-05, the user: "make the ctrl + a and backspace
- * like clear all button keep the script", then "when ctrl + a and type anything … keep script
- * for the standard kbach setup and stay out of the error"). Before, <head> and <body> were
- * emptied, and Kbach and the script went with them (a "no CDN script" error).
+ * What index.html becomes when everything in it is replaced (select all, then Backspace, Delete,
+ * Cut, typing or pasting): the same page Clear all makes, with Kbach's CDN setup and the script
+ * tag.
  */
 const clearedDocument = Facet.define<
   () => string | null,
@@ -1195,10 +1191,8 @@ const scrollbars = ViewPlugin.fromClass(
     };
 
     /**
-     * A click on the track jumps there, as in VS Code: the thumb's middle goes to the point
-     * clicked, and holding the button on drags it on from there (2026-12-05, the user: "the
-     * code view scroll like vscode, click go at the position clicked"). Before, a click paged
-     * one screen towards it. A click on a mark on the ruler goes to it the same way.
+     * A click on the track moves the thumb's middle there, and holding the button drags from there,
+     * as in VS Code. A click on a ruler mark goes to it the same way.
      */
     jump(e: PointerEvent, axis: "y" | "x") {
       if (e.button !== 0) return;
@@ -1495,7 +1489,7 @@ const kbachTheme = EditorView.theme({
     whiteSpace: "pre",
   },
   // with wrap on, the message wraps too: a long one (an HTML page's "add <script src=…>") held
-  // every line at its width, and the editor scrolled sideways (2026-11-27)
+  // every line at its width, and the editor scrolled sideways
   ".cm-lineWrapping .cm-kb-errmsg": {
     whiteSpace: "normal",
     overflowWrap: "anywhere",
@@ -1947,9 +1941,8 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
                 ]
               : [],
             configKind ? configLock(() => cb.current.configKind ?? "page") : [],
-            // a whole page pasted (2026-12-05): it takes the file's place, as one step Ctrl+Z undoes.
-            // Before, the skeleton lock put it inside <body>, a page inside a page. Runs before
-            // CodeMirror's own paste (an extension's handlers go first).
+            // A whole pasted page replaces the file, as one Ctrl+Z step, instead of landing inside
+            // <body>. Runs before CodeMirror's own paste.
             EditorView.domEventHandlers({
               paste: (e, v) => {
                 const text = e.clipboardData?.getData("text/plain");

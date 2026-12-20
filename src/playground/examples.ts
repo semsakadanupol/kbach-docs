@@ -4,10 +4,9 @@ import { DEFAULT_CONFIG } from './config';
 import { configAsScript, withCdnSetup, withScriptTag } from './cdn';
 import { reactIndexFor } from './react';
 
-// The playground's examples, one folder each in content/playground/ (outside the scanned
-// folders: their classes come from the engine at runtime, not from the site's own kbach.css).
-// Every example is the same page twice (since 2026-11-26), and the header's HTML / React
-// switch flips between them:
+// The playground's examples, one folder each in content/playground/ (outside the scanned folders:
+// their classes come from the engine at runtime). Every example is the same page twice, and the
+// header's HTML / React switch flips between them:
 //
 //   index.html             the HTML version, a whole document. Its <title> names the example
 //                          ("Navbar: links fold into a menu below md" is the name and its hint).
@@ -16,12 +15,11 @@ import { reactIndexFor } from './react';
 //                          <html>, <title> and <body> tags (reactIndexFor), so the two match.
 //   kbach.config.js        both versions' config (optional)
 //
-// They're Kbach only: every class goes through the engine with the example's config
-// (tests/e2e/playground-examples-menu.mjs), so none is "unknown", in either version.
+// Every class must be a real Kbach class with the example's config
+// (tests/e2e/playground-examples-menu.mjs).
 //
-// The first one is here; the others are in examplesMore.ts, loaded when they're needed.
-// Picked from the examples gallery (components/ExamplesGallery.tsx); the first one's HTML
-// version is where every visit starts.
+// The first example is here; the others are in examplesMore.ts, loaded when needed. Every visit
+// starts from the first one's HTML version.
 import landingHtml from '../../content/playground/1-landing/index.html?raw';
 import landingScript from '../../content/playground/1-landing/script.js?raw';
 import landingApp from '../../content/playground/1-landing/App.jsx?raw';
@@ -82,10 +80,9 @@ export const EXAMPLES: Example[] = [toExample(FIRST)];
 let loading: Promise<void> | null = null;
 
 /**
- * The other examples (examplesMore.ts, 320 KB of text). Not with the playground's own code
- * (2026-12-18): a phone spent longer reading them than drawing the page, and most visits never open
- * the gallery. Needed before the gallery, a link to an example, and a check of code from elsewhere
- * (needsExamples). Rejects when they can't load; the next call tries again.
+ * The other examples (examplesMore.ts, 320 KB), kept out of the playground's own code since most
+ * visits never open the gallery. Needed before the gallery, a link to an example, and a check of
+ * code from elsewhere (needsExamples). Rejects when they can't load; the next call tries again.
  */
 export function loadExamples(): Promise<void> {
   loading ??= import('./examplesMore').then(

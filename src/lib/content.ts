@@ -22,9 +22,8 @@ function pageDates(): Record<string, string> {
   if (dates) return dates;
   dates = {};
   try {
-    // --relative: paths relative to content/, wherever the repository's root is
-    // (it was the Kbach monorepo until 2026-11-25). On Vercel, VERCEL_DEEP_CLONE
-    // gives the build the whole history; a shallow clone would date old pages today.
+    // --relative: paths relative to content/, wherever the repo root is. On Vercel,
+    // VERCEL_DEEP_CLONE gives the whole history; a shallow clone would date old pages today.
     const log = execFileSync('git', ['log', '--format=@%cI', '--name-only', '--relative', '--', '.'], { cwd: CONTENT, encoding: 'utf8', maxBuffer: 64 << 20 });
     let date = '';
     for (const line of log.split('\n')) {
@@ -43,9 +42,8 @@ function pageDates(): Record<string, string> {
   return dates;
 }
 
-// Each page parsed once per version of its file: keyed by the file's modified time, so `next dev`
-// shows an edited page on the next reload. Until 2026-11-29 a page was kept for the life of the
-// server, and an edit to content/ only showed after restarting it.
+// Each page is parsed once per version of its file (keyed by its modified time), so `next dev`
+// shows an edit on the next reload.
 const cache = new Map<string, { mtime: number; page: DocPage | null }>();
 
 /** A page from content/, or undefined when there's no such file. */

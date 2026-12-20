@@ -1,7 +1,5 @@
-// Writes public/logos/*.svg: the official marks of what Kbach works with, in
-// each brand's own color, from Simple Icons (simple-icons on npm, CC0). The
-// playground's example loads them from there. Run it again after updating
-// simple-icons: node scripts/brand-logos.mjs
+// Writes public/logos/*.svg, the brand marks the playground's example uses, from Simple Icons
+// (CC0). Run again after updating simple-icons: node scripts/brand-logos.mjs
 import { mkdirSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';

@@ -1,9 +1,8 @@
-// A mouse drags a scroll-snap row (2026-12-01, the user: "Scroll snap section add mouse grab for
-// pc"), in real Chromium:
-// - the Interactivity page's example (a docs preview, lib/dragScroll.ts): an open hand over it, a
-//   drag scrolls it and the release settles on a card
-// - the script that page prints for a reader's own page, run as copied, on a plain page: the same,
-//   and a click on a button in a card still works while a drag that starts on it doesn't click
+// A mouse drags a scroll-snap row, in real Chromium:
+// - the Interactivity page's example (lib/dragScroll.ts): an open hand over it, a drag scrolls it
+//   and the release settles on a card
+// - the script that page prints, run as copied on a plain page: the same, and a click on a button
+//   in a card still works while a drag that starts on it doesn't click
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 
@@ -87,8 +86,8 @@ const s2 = await qDrag(bb.x + 5, -200);
 const clicks2 = await q.evaluate(() => window.clicks);
 check(clicks2 === 1 && s2.left > 0, "the page's script: a drag that starts on the button scrolls and doesn't click it (" + JSON.stringify({ clicks: clicks2, left: s2.left }) + ')');
 
-// a slow drag, held before letting go (2026-12-01, the user: "so buggy when am hold long not quick
-// swap"): the row glides back to the nearest card, not a jump in one frame
+// a slow drag, held before letting go: the row glides back to the nearest card, not a jump in
+// one frame
 const slowGlide = async (page, rowLocator, readLeft) => {
   const rb = await rowLocator.boundingBox();
   const y = rb.y + rb.height / 2;

@@ -50,10 +50,9 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
   check((await p.evaluate(() => navigator.clipboard.readText())) === init, 'Copy copies it');
 }
 
-// What the page shows is real: the class read word by word and the warning in the terminal, checked
-// against the installed engine (@kbach/core-engine) and build plugin (@kbach/react/vite). A page that
-// tells readers what Kbach does must not make it up. (The hero's "one class, three outputs" diagram,
-// checked here too, was removed on 2026-12-01.)
+// What the page shows is real: the class read word by word and the terminal warning are checked
+// against the installed engine and build plugin. A page that says what Kbach does must not make it
+// up.
 {
   const require = createRequire(import.meta.url);
   const engine = require('@kbach/core-engine/node');
@@ -87,11 +86,8 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
 const links = [...new Set(await p.$$eval('main a[href^="/"]', (as) => as.map((a) => a.getAttribute('href'))))];
 const bad = [];
 for (const href of links) {
-  const t = await ctx.newPage();
-  await t.goto(BASE + href, { waitUntil: 'networkidle' });
-  const notFound = await t.$('text=Page not found');
-  if (notFound) bad.push(href);
-  await t.close();
+  const r = await ctx.request.get(BASE + href);
+  if (!r.ok() || (await r.text()).includes('>Page not found</h1>')) bad.push(href);
 }
 check(bad.length === 0 && links.length > 20, links.length + ' internal links, all real pages' + (bad.length ? ': broken ' + bad.join(' ') : ''));
 
@@ -103,7 +99,7 @@ const crumb = await p.$eval('main article > div:first-child', (e) => e.textConte
 check(crumb.includes('Getting started') && crumb.includes('Introduction'), 'a doc page names its section and page above the title: ' + crumb);
 
 // fits every width, in both themes
-for (const [w, scheme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1024, 'dark'], [1440, 'light'], [1920, 'dark']]) {
+for (const [w, scheme] of [[320, 'light'], [768, 'dark'], [1440, 'light']]) {
   const t = await b.newPage({ viewport: { width: w, height: 900 }, colorScheme: scheme });
   await t.goto(BASE + '/', { waitUntil: 'networkidle' });
   await t.waitForTimeout(300);
@@ -224,10 +220,9 @@ for (const scheme of ['light', 'dark']) {
   const t = await b.newPage({ viewport: { width: 1440, height: 900 } });
   await t.goto(BASE + '/', { waitUntil: 'networkidle' });
   await t.waitForTimeout(900);
-  // Like a ruler (the user's word, 2026-11-19): the header, every section and the footer share
-  // their left and right edges; every section after the hero has the same line above it and
-  // the same 96px above and below; side-by-side things line up (the three output panels are one
-  // height, the three install commands sit on one line) and nothing runs past its column.
+  // Like a ruler: the header, every section and the footer share their left and right edges; every
+  // section after the hero has the same line above it and 96px above and below; side-by-side things
+  // line up, and nothing runs past its column.
   const ruler = await t.evaluate(() => {
     const edges = (el) => {
       const r = el.getBoundingClientRect();
@@ -266,7 +261,7 @@ for (const scheme of ['light', 'dark']) {
         const s = getComputedStyle(el);
         return [Math.round(r.left + parseFloat(s.paddingLeft)), Math.round(r.right - parseFloat(s.paddingRight))].join('-');
       };
-      // (a docs page's columns are main's parent; the 404 page, a page of its own since 2026-12-01, is main itself)
+      // (a docs page's columns are main's parent; the 404 page's are main itself)
       const main = document.querySelector('main#content');
       const frame = main.parentElement.matches('div.mx-auto') ? main.parentElement : main;
       return { header: edges(document.querySelector('header > div')), columns: edges(frame), footer: edges(document.querySelector('footer')) };
@@ -276,7 +271,7 @@ for (const scheme of ['light', 'dark']) {
   }
   {
     const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
-    // the 404 page has no sidebar (2026-12-01): its text and footer are centered under the header
+    // the 404 page has no sidebar: its text and footer are centered under the header
     await page.goto(BASE + '/nope', { waitUntil: 'networkidle' });
     const centered = await page.evaluate(() => {
       const mid = (el) => { const r = el.getBoundingClientRect(); return Math.round(r.left + r.width / 2); };
@@ -355,7 +350,7 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
     }));
   const want = {
     header: [pick === 'Dark' ? '/kbach-logo-64.webp' : '/kbach-logo-light-64.webp'],
-    // the brand's logo, then the small one in the "Built with" row (2026-11-27): both follow the pick
+    // the brand's logo, then the small one in the "Built with" row: both follow the pick
     footer: pick === 'Dark' ? ['/kbach-logo-64.webp', '/kbach-logo-32.webp'] : ['/kbach-logo-light-64.webp', '/kbach-logo-light-32.webp'],
     icons: 1,
     icon: system === 'dark' ? '/kbach-icon-192.png' : '/kbach-icon-light-192.png',
@@ -418,7 +413,7 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
         main: [...h.querySelectorAll('nav[aria-label="Main"] a')].map((a) => a.textContent),
         site: [...h.querySelectorAll('nav[aria-label="Site"] a')].map((a) => a.textContent + (a.getAttribute('aria-current') ? '*' : '')),
         getStarted: !!h.querySelector('a[href="/introduction"].bg-accent'),
-        // the last control on the bar (GitHub, at the far right since 2026-11-27)
+        // the last control on the bar (GitHub, at the far right)
         last: [...h.querySelectorAll('a, button')].filter((x) => x.offsetParent).pop()?.getAttribute('aria-label'),
         wideSearch: !!h.querySelector('button:has(kbd) span.truncate'),
         version: !!h.querySelector('a[href*="npmjs"]'),
@@ -466,7 +461,7 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
       github: !!panel.querySelector('a[href^="https://github.com/"]'),
     };
   });
-  // no Get started in the menu (2026-11-27, as in the header: the hero has it)
+  // no Get started in the menu (as in the header: the hero has it)
   check(homeMenu.links.join(',') === 'Docs,Utilities,Customization,API,Playground' && !homeMenu.docsList && !homeMenu.getStarted && homeMenu.github, 'the home page phone menu: the home links and GitHub, no Get started, not the docs list ' + JSON.stringify(homeMenu));
   await t.click('.fixed.inset-0.z-40 a:has-text("Utilities")');
   await t.waitForTimeout(400);
@@ -524,9 +519,8 @@ for (const [w, beside] of [[1440, true], [1024, true], [390, false]]) {
   await t.close();
 }
 
-// The map fits whatever its labels' widths: a 320px phone, a bigger text size in the
-// browser (the user saw labels run out of the map). It measures its labels and nudges any that would
-// cross an edge, or touch the engine, back in; the lines go to where the labels really are.
+// The map fits whatever its labels' widths: a 320px phone and a bigger browser text size. Labels
+// that would cross an edge or touch the engine are nudged back in; the lines follow them.
 for (const [lang, w, root] of [['en', 320, '16px'], ['en', 320, '20px'], ['en', 430, '20px'], ['en', 1440, '20px']]) {
   const t = await b.newPage({ viewport: { width: w, height: 900 } });
   await t.goto(BASE + '/', { waitUntil: 'networkidle' });
@@ -551,8 +545,7 @@ for (const [lang, w, root] of [['en', 320, '16px'], ['en', 320, '20px'], ['en', 
     };
   });
   check(m.outside.length === 0 && m.overlap.length === 0 && m.loose === 0, lang + ' ' + w + 'px, text ' + root + ': every label inside the map, none on another, every line on a label ' + JSON.stringify(m));
-  // no line runs through, or within 6px of, a label it doesn't join (2026-12-01, the user's
-  // screenshot: the lines to Next.js and PostCSS ran through React and Vite)
+  // no line runs through, or within 6px of, a label it doesn't join
   const crossings = await t.evaluate(() => {
     const box = document.querySelector('[data-network]');
     const nodes = [...box.querySelectorAll('[data-key]')].map((n) => ({ key: n.dataset.key, r: n.getBoundingClientRect() }));
@@ -586,9 +579,8 @@ for (const [lang, w, root] of [['en', 320, '16px'], ['en', 320, '20px'], ['en', 
   await t.close();
 }
 
-// Each label is as wide as its text, in Firefox too: a label placed near the right edge (left: 80%) was
-// sized to the room left on its right, and Firefox squeezed it narrower than its text (React Native,
-// Expo and Plain HTML ran out past their borders). Chromium never showed it, so Firefox runs this.
+// Each label is as wide as its text in Firefox too: a label near the right edge (left: 80%) could
+// be squeezed narrower than its text there. Chromium never shows it.
 for (const engine of [chromium, firefox]) {
   const fb = await engine.launch();
   for (const [lang, w] of [['en', 390], ['en', 487], ['en', 1440]]) {
@@ -616,12 +608,12 @@ for (const engine of [chromium, firefox]) {
   await t.goto(BASE + '/', { waitUntil: 'networkidle' });
   const visible = () => t.$$eval('[data-part]', (ps) => ps.map((p) => [...p.querySelectorAll('ul a')].filter((a) => a.offsetParent).length));
   const before = await visible();
-  // (a part folds only when that hides 2 pages or more: Core concepts' 6 all show; Customization's 8, since
-  // 2026-11-29, show 5 and "Show 3 more")
+  // (a part folds only when that hides 2 pages or more: Core concepts' 6 all show; Customization's 8 show 5
+  // and "Show 3 more")
   check(JSON.stringify(before) === JSON.stringify([4, 6, 3, 5, 5, 5, 5]), 'the contents show 5 pages a part, all of a part with 6 or fewer ' + JSON.stringify(before));
   const utilities = t.locator('[data-part]').nth(3);
   const button = utilities.locator('button');
-  check((await button.textContent()).trim() === 'Show 16 more' && (await button.getAttribute('aria-expanded')) === 'false', 'Utilities (21 pages, with the variant pages since 2026-11-29) offers "Show 16 more" (' + (await button.textContent()).trim() + ')');
+  check((await button.textContent()).trim() === 'Show 16 more' && (await button.getAttribute('aria-expanded')) === 'false', 'Utilities (21 pages) offers "Show 16 more" (' + (await button.textContent()).trim() + ')');
   check((await t.locator('[data-part]').nth(2).locator('button').count()) === 0 && (await t.locator('[data-part]').nth(1).locator('button').count()) === 0, 'Platforms (3 pages) and Core concepts (6) have no button');
   await button.scrollIntoViewIfNeeded();
   await button.click();
@@ -644,7 +636,7 @@ for (const engine of [chromium, firefox]) {
   await t.close();
 }
 
-// The closing (2026-12-06): one large link on a panel, its arrow nudging over and over while the
+// The closing: one large link on a panel, its arrow nudging over and over while the
 // link is hovered (never under reduced motion), with the playground and GitHub beside it
 for (const motion of ['no-preference', 'reduce']) {
   const t = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: motion });

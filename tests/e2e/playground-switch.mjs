@@ -1,11 +1,7 @@
-// The playground's switches (2026-12-05).
-// - JS / TS: TS → JS takes the types out, so the code still runs. Before, the types stayed: the
-//   script stopped at the first one (a SyntaxError), and a React page went blank. Undo brings the
-//   TypeScript back.
-// - Asking first: another example, HTML / React, or a blank page replaces the code in the editor,
-//   so when there are changes to lose, a dialog says so first (the user: "alert text that
-//   everything will lose if they change to new example or switch to react or html"). Unchanged
-//   code switches at once.
+// The playground's switches.
+// - JS / TS: TS → JS takes the types out, so the code still runs. Undo brings the TypeScript back.
+// - Asking first: another example, HTML / React, or a blank page replaces the code, so with
+//   changes to lose a dialog asks first. Unchanged code switches at once.
 import { chromium } from 'playwright';
 
 let failures = 0;
@@ -123,8 +119,7 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   await p.close();
 }
 
-// --- a blank page asks only once the reader has changed it (the user: "show only [when the] user
-// edit[s] the blank page first")
+// --- a blank page asks only once the reader has changed it
 {
   const p = await open('#example=1-landing');
   await p.keyboard.press('Control+Shift+P');
@@ -144,8 +139,7 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   await p.close();
 }
 
-// --- leaving with changes asks first (2026-12-06, the user: "when click back button in playground
-// while editing it not warning at all"): the ← button, a link of the site's header, and closing or
+// --- leaving with changes asks first: the ← button, a link in the site's header, and closing or
 // reloading the tab (the browser's own question); the code is kept for "Restore my last code"
 {
   const p = await open('#example=1-landing');
@@ -216,8 +210,7 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   await q.close();
 }
 
-// --- a whole page pasted into index.html takes its place (the user: "smart replace when … paste
-// the code have html>head>body"); before, the skeleton lock put it inside <body>, a page in a page
+// --- a whole page pasted into index.html takes its place, not inside <body>
 {
   const p = await open('#example=1-landing');
   const paste = (text) =>
@@ -249,8 +242,7 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   const after = await saved(p);
   check(after.includes('<p>snippet</p>') && after.includes('One set of classes') && (after.match(/<html/gi) ?? []).length === 1, 'a snippet pastes where the cursor is, the page kept');
 
-  // Ctrl+A, Backspace: the page Clear all makes, Kbach's setup and the script tag kept (the user: "make
-  // the ctrl + a and backspace like clear all button keep the script"); before, they went too
+  // Ctrl+A, Backspace: the page Clear all makes, Kbach's setup and the script tag kept
   await p.locator('.cm-editor:visible .cm-content').click();
   await p.keyboard.press('Control+a');
   await p.keyboard.press('Backspace');
@@ -270,7 +262,7 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   await p.close();
 }
 
-// --- the site's theme (2026-12-06: the playground had only the preview's sun/moon): the header's
+// --- the site's theme: the header's
 // Light / System / Dark switch, in ⋯ below 48rem; the preview follows a change of it
 {
   const p = await open('');

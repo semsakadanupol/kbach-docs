@@ -1,9 +1,6 @@
-// Tells Bing (and the other IndexNow search engines: Yandex, Seznam, Naver) that the
-// docs' pages changed, so they re-read them now instead of on their next crawl
-// (2026-12-02: Bing still showed the old /en/ pages and Vercel's icon). Run it after
-// a deploy is live:  npm run indexnow
-// It sends every address in the live sitemap. The key proves the site is ours: the
-// same key is served at /<key>.txt (public/), and must stay there.
+// Tells Bing and the other IndexNow engines that the pages changed, so they re-read them now. Run
+// after a deploy is live: npm run indexnow It sends every address in the live sitemap. The key file
+// in public/ (/<key>.txt) proves the site is ours and must stay there.
 const SITE = 'https://kbach.vercel.app';
 const KEY = '809d8f1108c2adbb629484a408591210';
 

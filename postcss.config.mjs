@@ -1,14 +1,9 @@
-// Kbach's PostCSS plugin fills src/app/globals.css (between its kbach:start /
-// kbach:end markers) with the CSS for every class it finds in src/, using
-// kbach.config.js. It runs on every build and on every save in `npm run dev`.
+// Kbach's PostCSS plugin fills src/app/globals.css (between the kbach:start / kbach:end markers)
+// with the CSS for every class in src/, using kbach.config.js.
 //
-// Page text lives in content/*.md, outside src/, so class names written in
-// code samples never end up in the stylesheet. Live previews are the
-// exception: their classes are safelisted, so their CSS is there from the
-// first paint. Without it a preview has no size until the engine loads and
-// styles it, and the page grows under the reader (a link to a section
-// further down lands in the wrong place). Only the classes of ```preview
-// fences are taken, never plain code samples.
+// Page text lives in content/*.md, outside src/, so classes in code samples never reach the
+// stylesheet. The classes of ```preview fences are safelisted, so a preview has its size from the
+// first paint and the page doesn't grow under the reader.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { classesWithOffsets } from '@kbach/react/tools';
@@ -16,8 +11,8 @@ import { classesWithOffsets } from '@kbach/react/tools';
 // (Next.js runs this from this folder)
 const content = join(process.cwd(), 'content');
 
-// The classes a preview's `class` stands for: a variant group (`hover:(a b)`, the examples use
-// them since 2026-11-29) is its flat classes, as Preview.tsx renders it.
+// The classes a preview's `class` stands for: a variant group (`hover:(a b)`) is its flat
+// classes, as Preview.tsx renders it.
 function previewClasses() {
   const out = new Set();
   for (const file of readdirSync(content).filter((f) => f.endsWith('.md'))) {

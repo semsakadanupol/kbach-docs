@@ -1,12 +1,10 @@
-// The site on a phone (added 2026-11-26): no browser tap flash, a press look on what
-// you touch, touch targets of 44px, the menu closing with a swipe, and a docs page's
-// header rising in (not for readers who ask for less motion).
+// The site on a phone: no tap flash, a press look on what you touch, 44px touch targets, the menu
+// closing with a swipe, and a docs page's header rising in (not with reduced motion).
 //
-// A press look is `active:`, the touch twin of each `hover:` style (Kbach's hover:
-// only applies on devices that can hover, so a phone never sees it). Headless
-// Chromium never sets :active from an emulated touch, even on a plain page, so the
-// press is checked with a pointer press; on a real phone :active follows the
-// finger (iOS Safari only with a touchstart listener on the page: Shell.tsx).
+// A press look is `active:`, the touch twin of each `hover:` style (Kbach's hover: only applies on
+// devices that can hover). Headless Chromium never sets :active from an emulated touch, so the
+// press is checked with a pointer press; on a real phone :active follows the finger (iOS Safari
+// only with a touchstart listener on the page: Shell.tsx).
 import { chromium } from 'playwright';
 
 const BASE = 'http://localhost:5176';

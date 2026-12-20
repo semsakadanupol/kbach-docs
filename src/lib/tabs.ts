@@ -15,9 +15,8 @@ function remembered(): string | null {
 }
 
 /**
- * The tab to show, out of `ids`: the URL's ?tab=, then the tab holding the URL's #anchor (`anchors`:
- * each tab's section ids), then the remembered one, then the first. (The anchor, 2026-12-01: a link
- * like /installation#next-groups, with no ?tab=, opened on the Vite tab, where that section isn't.)
+ * The tab to show, out of `ids`: the URL's ?tab=, then the tab holding the URL's #anchor
+ * (`anchors`: each tab's section ids), then the remembered one, then the first.
  */
 export function useActiveTab(ids: string[], anchors: Record<string, string[]> = {}): string {
   // The built page shows the first tab (there's no URL or storage then); the

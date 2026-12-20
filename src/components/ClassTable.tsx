@@ -7,11 +7,8 @@ import { ClassTableFrame, type ClassRow } from './ClassTableFrame';
 import { worksOnNative } from '../reference/native';
 import { ChevronDownIcon } from './icons';
 
-// A reference table for "::classes p-{0,1,2} …": each class with the CSS the
-// engine makes for it. Nothing is typed in by hand, so the table is always
-// what Kbach really does. It uses Kbach's default theme, not this site's own
-// (the site has its own fonts and colors), so what it shows is what a fresh
-// project gets.
+// A reference table for "::classes p-{0,1,2} …": each class with the CSS the engine makes. It uses
+// Kbach's default theme, not the site's, so it shows what a fresh project gets.
 
 let ready: Promise<unknown> | null = null;
 const themeJson = JSON.stringify(defaultTheme);
@@ -31,9 +28,8 @@ interface Line {
 const FOLD_AFTER = 5;
 
 /**
- * The lines of a row. Folded, each declaration is one line. Unfolded, a long
- * comma list (a font stack, transition properties, shadow layers) puts each
- * item on its own line, the way a formatter would.
+ * The lines of a row. Folded, one line per declaration. Unfolded, a long comma list (font stack,
+ * shadow layers) puts each item on its own line.
  */
 function toLines(blocks: PrettyBlock[], unfolded: boolean): Line[] {
   const out: Line[] = [];
@@ -82,10 +78,8 @@ function StyleCell({ blocks }: { blocks: PrettyBlock[] }) {
   const foldable = tall || cut || unfolded;
   const hidden = tall && !unfolded ? toLines(blocks, false).length - FOLD_AFTER : 0;
 
-  // Easy to open and close with a finger (2026-12-01, the user: "increase touch area for that easy
-  // to open and close", then "do it to close back too"): a tap on the text opens it and closes it
-  // again, and the arrow's target is 44px around its 24px look. A tap only, not the end of a
-  // selection: text dragged over to copy leaves it as it is.
+  // A tap on the text opens and closes the row; the arrow's target is 44px. A text selection
+  // doesn't toggle it.
   const toggleFromText = () => {
     if (foldable && !window.getSelection()?.toString()) setUnfolded((u) => !u);
   };

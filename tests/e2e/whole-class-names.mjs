@@ -1,8 +1,7 @@
-// Small-screen polish (2026-11-27): a class name never breaks across lines on a phone (bg- / blue-6
-// reads as two classes), in a page's inline code, its description and the home page's sentences
-// (and, until 2026-12-01, the hero's class pill); the home page's docs list has finger-sized rows on a phone; and the playground's
-// preview toolbar at tablet width is two tidy rows (run controls up top, canvas controls below),
-// not one row that wraps Auto-run onto a line of its own.
+// Small-screen polish: a class name never breaks across lines on a phone (bg- / blue-6 reads as two
+// classes), in inline code, a page's description and the home page's sentences; the home page's
+// docs list has finger-sized rows on a phone; and the playground's preview toolbar at tablet width
+// is two tidy rows, not one row that wraps.
 import { chromium } from 'playwright';
 
 let failures = 0;
@@ -40,7 +39,7 @@ const lead = await split('main h1 ~ p .whitespace-nowrap');
 const leadWords = await p.$$eval('main h1 ~ p .whitespace-nowrap', (s) => s.map((x) => x.textContent));
 check(leadWords.includes('bg-blue-6.') && lead.length === 0, 'the description keeps bg-blue-6 on one line ' + JSON.stringify(leadWords));
 
-// --- home: the palette sentence's class names are whole (the hero's class pill went with its diagram, 2026-12-01)
+// --- home: the palette sentence's class names are whole
 await p.goto(U + '/', { waitUntil: 'networkidle' });
 const words = await p.$$eval('main code.whitespace-nowrap', (c) => c.map((x) => x.textContent));
 check(words.includes('bg-blue-1') && words.includes('npm run dev') && (await split('main code.whitespace-nowrap')).length === 0, 'the home page’s class names and commands are code, each on one line: ' + words.join(', '));

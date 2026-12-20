@@ -1,6 +1,5 @@
-// Serves the built site (out/) the way a static host does: /installation is
-// out/installation.html, and an address with no file gets out/404.html with a
-// 404 status. No dependencies, so the end-to-end checks can start it too.
+// Serves out/ like a static host: /installation is out/installation.html, and a missing file gets
+// out/404.html with a 404. No dependencies, so the e2e checks can start it.
 //
 //   node scripts/serve.mjs [folder] [port]      (npm run serve)
 import { createServer } from 'node:http';

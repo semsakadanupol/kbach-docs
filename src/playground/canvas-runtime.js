@@ -148,7 +148,7 @@
     if (fresh.length) post({ type: 'classes', list: fresh });
   }
   // --- variant groups: a class React or a script writes as hover:(a b) becomes hover:a hover:b,
-  // here in the observer's callback, before the browser paints (canvas-groups.js, 2026-12-01)
+  // here in the observer's callback, before the browser paints (canvas-groups.js)
   function flattenGroups() {
     if (typeof __kbFlatClasses !== 'function') return;
     var els = document.querySelectorAll('[class*=":("]');
@@ -280,16 +280,15 @@
     }
   }
 
-  // --- a phone or tablet in the device view (2026-12-01, the user: "change all mobile view with
-  // touch and the screen rotate correctly"). A srcdoc page sees the computer it runs on: a mouse
-  // that hovers, its own screen. On a phone or tablet the canvas answers as the device would:
-  //   - CSS and matchMedia: no hover, a coarse pointer (emulateQuery), so hover: does nothing
-  //   - a round touch cursor; no scrollbars (a phone's are overlays that fade)
+  // --- a phone or tablet in the device view. A srcdoc page sees the computer it runs on; on a
+  // phone or tablet the canvas answers as the device would:
+  //   - CSS and matchMedia: no hover, a coarse pointer (emulateQuery)
+  //   - a round touch cursor; no scrollbars
   //   - a drag scrolls the page or the box under it, with a flick, and doesn't click or select
-  //   - screen.width/height and screen.orientation are the device's, navigator.maxTouchPoints and
-  //     ontouchstart say touch, and a rotation fires orientationchange and screen.orientation's change
-  // The page sets the device when it builds the canvas (data-device: touch,landscape,width,height,
-  // before the reader's script runs) and sends a change as a message, so switching doesn't reload.
+  //   - screen.width/height, screen.orientation, navigator.maxTouchPoints and ontouchstart are the
+  //     device's, and a rotation fires orientationchange
+  // The page sets the device when it builds the canvas (data-device: touch,landscape,width,height)
+  // and sends changes as messages, so switching doesn't reload.
   var device = null;
   (function () {
     var d = (me.getAttribute('data-device') || '').split(',');
@@ -362,9 +361,8 @@
     }
   }
 
-  // The fingertip: a see-through gray disc with a white ring outside a dark one, so one of the two
-  // always stands out, on a white page, a black one, or a photo (2026-12-01, the user: "make sure
-  // it clearly see both light and dark"; a lone dark edge vanished on a dark page)
+  // The fingertip: a see-through gray disc with a white ring outside a dark one, so it shows on a
+  // light page, a dark one or a photo
   var CURSOR =
     "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E" +
     "%3Ccircle cx='16' cy='16' r='13' fill='rgba(128,128,128,0.32)' stroke='rgba(255,255,255,0.95)' stroke-width='2.5'/%3E" +
@@ -433,11 +431,9 @@
     el.style.scrollSnapType = el.__kbSnap;
     delete el.__kbSnap;
   }
-  // A snapping box GLIDES to an item when let go: the next one that way after a flick, else the
-  // nearest; snapping comes back on once it's there. (Turning it straight back on made the browser
-  // jump to the nearest item in one frame, so after a slow drag the row teleported back,
-  // 2026-12-01, the user: "so buggy when am hold long not quick swap"; the docs' lib/dragScroll.ts
-  // does the same for a mouse.)
+  // A snapping box glides to an item when let go (the next one after a flick, else the nearest),
+  // then snapping comes back on; turning it straight back on makes the browser jump.
+  // lib/dragScroll.ts does the same for a mouse.
   function settle(el, across, way) {
     var box = el.getBoundingClientRect();
     var size = across ? el.clientWidth : el.clientHeight;
@@ -903,12 +899,10 @@
     }
   });
 
-  // --- scroll: the page remembers it, so a re-run lands where the reader was ---
-  // The page can grow after it opens: fonts and images take their size (load), and an HTML page's
-  // CDN script styles it once its engine has loaded (Kbach.ready), after the page itself. So the
-  // spot is set again at each of those, and until then the scroll the browser clamped to a shorter
-  // page isn't reported: the page would remember that instead (a re-run landed higher each time).
-  // The reader's own scrolling (wheel, touch, a key, a click) ends it at once.
+  // --- scroll: the page remembers it, so a re-run lands where the reader was --- The page can grow
+  // after it opens (fonts and images load, and the CDN script styles it once its engine is ready).
+  // So the spot is set again at each of those, and the clamped scroll of a shorter page isn't
+  // reported meanwhile. The reader's own scrolling ends it at once.
   var restoreTo = (me.getAttribute('data-scroll') || '').split(',').map(Number);
   var restoring = restoreTo.length === 2 && !!(restoreTo[0] || restoreTo[1]);
   var waitsFor = 1 + (window.Kbach && window.Kbach.ready ? 1 : 0); // load, and the CDN script

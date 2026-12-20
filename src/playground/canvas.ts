@@ -27,9 +27,8 @@ export function canvasBase(): string {
     ' html body { margin: 0; padding: 1.5rem; min-height: 100vh; box-sizing: border-box; font-family: ' +
     sansStack() +
     '; -webkit-font-smoothing: antialiased; }' +
-    // The colors in :where(), as low as a rule goes: a class on the body always wins. html.dark
-    // body (0,1,2) beat .bg-surface (0,1,0), the one class the CDN script writes for a color that
-    // follows the mode (a CSS variable), so a page's dark surface showed this gray (2026-11-27).
+    // The colors in :where(), so a class on the body always wins (html.dark body would beat
+    // .bg-surface).
     ' :where(html) body { color: #1f272b; background: #ffffff; }' +
     ' :where(html.dark) body { color: #ece6d8; background: #12181b; }'
   );
@@ -44,9 +43,8 @@ export function canvasDocument(opts: {
   html: string;
   css: string;
   /**
-   * an HTML page: Kbach's CSS for its first moments (the playground's own), until its CDN script
-   * has loaded its engine and made the same rules. Without it the page was drawn unstyled, then
-   * jumped (PageSpeed: layout shift 0.105, 2026-12-18). The runtime takes it out (canvas-runtime.js).
+   * an HTML page: Kbach's CSS for its first moments, until its CDN script has made the same rules,
+   * so the page isn't drawn unstyled and then jump. The runtime removes it (canvas-runtime.js).
    */
   first?: string;
   dark: boolean;
@@ -201,10 +199,9 @@ export function inlineParts(html: string): { scripts: string; styleClasses: Set<
 }
 
 /**
- * The tags a script writes: JSX's elements (`<a href…>`, `<button>`) and the markup in its
- * strings (`'<li class="…">'`), lowercase names only (a React component is capitalized). The
- * reset keeps only the rules of tags in use, so without these a React page, whose index.html is
- * just <div id="root">, got none: blue underlined links, grey buttons (regression, 2026-11-26).
+ * The tags a script writes: JSX elements (`<a href…>`, `<button>`) and markup in its strings (`'<li
+ * class="…">'`), lowercase only. The reset keeps only the rules of tags in use, and a React page's
+ * index.html is just <div id="root">.
  */
 export function tagsInCode(code: string): Set<string> {
   return new Set([...code.matchAll(/<([a-z][a-z0-9]*)(?=[\s>/])/g)].map((m) => m[1]));

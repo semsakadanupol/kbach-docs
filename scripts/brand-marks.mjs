@@ -1,9 +1,8 @@
-// The marks BrandIcon.tsx draws, from Simple Icons (simple-icons on npm, CC0):
-// - public/brand/<name>.svg, each mark's shape, which BrandIcon uses as a CSS mask
-// - src/components/brandMarks.generated.ts, each mark's color
-// Before 2026-12-17 BrandIcon imported the simple-icons objects and drew each path inline, so a
-// mark's path was in the page's HTML and again in its JavaScript (about 40 KB each on the home
-// page, PageSpeed). After updating simple-icons, or to add a mark: node scripts/brand-marks.mjs
+// Writes the marks BrandIcon.tsx draws, from Simple Icons (CC0):
+// - public/brand/<name>.svg, each mark's shape, used as a CSS mask
+// - src/components/brandMarks.generated.ts, each mark's color Files, not inline paths, so a path
+//   isn't in both the HTML and the JavaScript. Run after updating simple-icons or adding a mark:
+//   node scripts/brand-marks.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import * as si from 'simple-icons';
 

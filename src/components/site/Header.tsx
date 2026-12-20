@@ -106,9 +106,8 @@ export function Header({ onMenu, onSearch, at }: { onMenu: () => void; onSearch:
               >
                 <SearchIcon className="text-lg xl:text-base" />
                 <span className="hidden text-sm xl:inline">Search</span>
-                {/* The keys are drawn by CSS (content: attr()), not written as text: the button's
-                    name ("Search the docs") must contain every word it shows, and "Ctrl K" made
-                    it fail that (PageSpeed, 2026-12-17). aria-keyshortcuts says it instead. */}
+                {/* the keys are drawn by CSS (content: attr()), not text: the button's name ("Search the docs")
+                    must contain every word it shows. aria-keyshortcuts names the keys instead. */}
                 <kbd aria-hidden="true" data-keys={mod + ' K'} className="hidden rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted after:content-[attr(data-keys)] xl:pointer-fine:inline" />
               </button>
               <span className="mx-1 hidden h-5 w-px bg-line sm:block" />

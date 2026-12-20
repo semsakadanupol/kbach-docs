@@ -1,14 +1,12 @@
-// Download (2026-11-27, the user: "make download as zip that keep css/script/html in difference
-// place"): the page as a project, each file on its own, in a .zip with one folder.
+// Download: the page as a project, one file each, in a .zip with one folder.
 //
-//   An HTML page: index.html, kbach.config.js, script.js (script.ts, and the script.js it
-//   compiles to, which index.html loads: a browser can't run TypeScript), kbach.css (the CSS
-//   Kbach generated for its classes, as the kbach.css tab shows it: the page is styled from the
-//   first paint; the CDN script styles what a script adds later, and runs dark mode), style.css
-//   (the preview's page basics) and a README.
+//   An HTML page: index.html, kbach.config.js, script.js (with script.ts, the script.js it
+//   compiles to, since a browser can't run TypeScript), kbach.css (the CSS for its classes, so
+//   the page is styled from the first paint; the CDN script styles what a script adds later and
+//   runs dark mode), style.css (the preview's page basics) and a README.
 //   A React page: a Vite project as the Installation page sets one up: package.json,
-//   vite.config, index.html, src/main, src/App, src/kbach.css (what the plugin writes; it
-//   rewrites it on the first run), kbach.config.js, .gitignore and a README.
+//   vite.config, index.html, src/main, src/App, src/kbach.css (the plugin rewrites it on the
+//   first run), kbach.config.js, .gitignore and a README.
 import { strToU8, zipSync } from 'fflate';
 import { renameScriptTag } from './cdn';
 

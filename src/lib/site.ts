@@ -6,7 +6,7 @@ import { hrefFor, type DocPage } from './docs';
 export const GITHUB = 'https://github.com/semsakadanupol/kbach';
 export const LICENSE_URL = GITHUB + '/blob/main/LICENSE';
 export const ISSUES_URL = GITHUB + '/issues';
-/** The docs' own repository (split out of Kbach's on 2026-11-25). */
+/** The docs' own repository. */
 export const DOCS_REPO = 'https://github.com/semsakadanupol/kbach-docs';
 
 type PageRef = Pick<DocPage, 'slug'>;

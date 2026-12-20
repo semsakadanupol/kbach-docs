@@ -1,12 +1,9 @@
-// Makes the playground examples' pictures for the examples gallery
-// (components/ExamplesGallery.tsx): public/playground/<id>.jpg and <id>-dark.jpg, each
-// example as the real playground shows it on a 1280×800 desktop, at half size. Run it after
-// adding or changing an example, on a fresh build:
+// Makes the examples gallery's pictures: public/playground/<id>.jpg and <id>-dark.jpg, each example
+// at 1280×800, half size. Run after adding or changing an example:
 //
 //   npm run build && node scripts/example-thumbnails.mjs
 //
-// It serves out/ itself (port 5179) and loads the examples' fonts from Google Fonts, so it
-// needs the network. tests/e2e/playground-examples.mjs fails when an example has no picture.
+// It serves out/ on port 5179 and loads Google Fonts, so it needs the network.
 import { mkdirSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';

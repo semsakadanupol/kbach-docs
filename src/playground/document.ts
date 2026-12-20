@@ -1,10 +1,7 @@
-// index.html is a whole document: <!doctype html>, <html>, <head> and <body>
-// are always there. The reader edits what's inside <head> and <body>, and the
-// attributes of the <html>, <head> and <body> tags (lang="kh",
-// class="scroll-smooth"); the tags themselves can't be deleted or renamed
-// (KbachEditor's lockSkeleton). Older code (a share link, saved code from
-// before) was just the body's markup: it's wrapped in the skeleton when it's
-// loaded.
+// index.html is a whole document: <!doctype html>, <html>, <head> and <body> are always there. The
+// reader edits what's inside <head> and <body> and those tags' attributes (lang="kh",
+// class="scroll-smooth"); the tags themselves can't be deleted or renamed (KbachEditor's
+// lockSkeleton). Older code that was just the body's markup is wrapped when loaded.
 
 /**
  * A tag's attributes: nothing, or whitespace and then anything up to its ">"
@@ -36,11 +33,9 @@ export const EMPTY_DOCUMENT = documentWith('');
 export const STARTER_TEXT = 'Write something here';
 
 /**
- * A new blank page (the gallery's Blank page card, New blank page in ⋯): a plain page, a heading
- * to type over and a line about Kbach, in classes of the default palette (any kbach.config.js has
- * them). Simple on purpose (2026-12-06, the user: "change the blank to simple page"; it was a
- * centered gradient heading). Its React version is made from this by convert.ts, so the two never
- * drift apart.
+ * A new blank page (the gallery's Blank page card, New blank page in ⋯): a heading to type over and
+ * a line about Kbach, in default-palette classes. Its React version is made from this by
+ * convert.ts, so the two never drift apart.
  */
 export const STARTER_DOCUMENT = documentWith(`
 <main class="mx-auto max-w-2xl px-6 py-12">

@@ -6,10 +6,9 @@ import { styleTree, useEngine } from '../lib/engine';
 import { enableDragScroll } from '../lib/dragScroll';
 
 /**
- * The HTML with every `class` written as the classes it stands for: a variant group
- * (`hover:(a b)`, which the examples use since 2026-11-29) is its flat classes, the way a build
- * hands them to the browser. So the first paint matches the safelisted kbach.css
- * (postcss.config.mjs) before the engine loads; the Code tab keeps the grouped form to copy.
+ * The HTML with variant groups (`hover:(a b)`) written as flat classes, as a build hands them to
+ * the browser. So the first paint matches the safelisted kbach.css; the Code tab keeps the grouped
+ * form.
  */
 function withFlatClasses(html: string): string {
   if (!html.includes(':(')) return html;
@@ -17,11 +16,9 @@ function withFlatClasses(html: string): string {
 }
 
 /**
- * A live example: the HTML from a "preview" fence, rendered and styled in the
- * page, with its source one tab away. Both stay mounted. The code wraps, so
- * a long class list is readable without scrolling sideways, and the Code tab
- * is as tall as its code (it used to keep the preview's height, which left a
- * block of empty space under a short example). Copy works from either tab.
+ * A live example from a "preview" fence, styled in the page, with its source one tab away. Both
+ * stay mounted. The code wraps, the Code tab is as tall as its code, and Copy works from either
+ * tab.
  */
 export function Preview({ html, title }: { html: string; title?: string }) {
   const [tab, setTab] = useState<'preview' | 'code'>('preview');

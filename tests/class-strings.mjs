@@ -11,7 +11,7 @@ const texts = (method, args) => classListStrings(method, args).map((s) => s.text
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 check(same(texts('add', "'a', 'b c'"), ['a', 'b c']), 'add: every string argument');
-// regression: the second argument of toggle is true or false, never a class
+// the second argument of toggle is true or false, never a class
 check(same(texts('toggle', "'dark', mode === 'dark' || (mode === 'system' && system.matches"), ['dark']), "toggle: only the first argument (mode === 'system' is not a class)");
 check(same(texts('toggle', "on ? 'a' : 'b'"), []), 'an expression argument is not read');
 check(same(texts('remove', "...from"), []) && same(texts('remove', "'x', ...rest"), ['x']), 'remove: the strings before a spread');
@@ -20,7 +20,7 @@ check(same(texts('replace', "'old', 'new'"), ['old', 'new']) && same(texts('cont
 const args = "  'hidden',  'flex'";
 check(classListStrings('add', args).every((s) => args.slice(s.at, s.at + s.text.length) === s.text), 'each string says where its text starts');
 
-// cn() / clsx(): every string but values (regression: 'added' and 'bg-' were flagged as classes)
+// cn() / clsx(): every string but values ('added' and 'bg-' are not classes)
 const cn = (args) => cnStrings(args).map((s) => s.text);
 check(same(cn("'truncate', bag === 'added' && 'motion-safe:animate-rise'"), ['truncate', 'motion-safe:animate-rise']), "cn: a compared string ('added') is a value");
 check(same(cn("'rounded-xl', 'bg-' + name, picked.shade >= 6 ? 'text-white' : 'text-zinc-11'"), ['rounded-xl', 'text-white', 'text-zinc-11']), "cn: a joined string ('bg-' + name) is a value");

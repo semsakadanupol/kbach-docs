@@ -153,7 +153,7 @@ export default function Page() {
 
 ## For variant groups: withKbach {#next-groups}
 
-[Variant groups](/variants#variant-groups), such as `hover:(bg-blue-7 shadow-lg)`, need one more step on Next.js (1.1.1 and later). Wrap your config with `withKbach()` so the groups are turned into the classes they stand for as your app builds:
+[Variant groups](/variants#variant-groups), such as `hover:(bg-blue-7 shadow-lg)`, need one more step on Next.js. Wrap your config with `withKbach()` so the groups are turned into the classes they stand for as your app builds:
 
 ```ts title="next.config.ts"
 import type { NextConfig } from 'next';
@@ -288,7 +288,7 @@ That's all. The script loads the engine (about 8 KB of JavaScript and 195 KB of 
 The same file is on unpkg: `https://unpkg.com/@kbach/browser`.
 
 > [!TIP] Pin a version in production
-> The short URL always serves the newest release. To stay on one version, put it in the URL, for example `https://cdn.jsdelivr.net/npm/@kbach/browser@1.0.0`. After a release, the CDN can keep serving the old file under the short URL for a while.
+> The short URL always serves the newest release. To stay on one version, put it in the URL, for example `https://cdn.jsdelivr.net/npm/@kbach/browser@1.1.1`. After a release, the CDN can keep serving the old file under the short URL for a while.
 
 ## Configure it {#html-config}
 

@@ -43,16 +43,13 @@ const LANG_LABEL: Record<string, string> = {
 };
 
 // In its own file (CopyButton.tsx), so a page with a copy button but no code block (the home
-// page) doesn't load the highlighter with it (2026-12-17, PageSpeed). Here for the old imports.
+// page) doesn't load the highlighter with it. Re-exported here for existing imports.
 export { CopyButton };
 
 /**
- * Wrap mode's text: every run of non-space characters is kept whole (the
- * browser would otherwise break a line after any "-", splitting a class like
- * dark:divide-gray-|9), so a line only wraps at a space. A run longer than
- * 60 characters, or an address (`://`), may still break: the home page's
- * CDN script address ran out of its panel on a laptop (2026-12-01). The
- * playground editor does the same.
+ * Wrap mode keeps each run of non-space characters whole, so a line wraps only at a space, not
+ * inside a class like dark:divide-gray-9. Runs over 60 characters and addresses (`://`) may still
+ * break.
  */
 function Runs({ text }: { text: string }) {
   return (
@@ -81,9 +78,8 @@ function Runs({ text }: { text: string }) {
 }
 
 /**
- * Highlighted code, one row per line. With wrap, long lines wrap at spaces
- * instead of scrolling sideways, and a wrapped line continues 2 characters
- * in from its own indentation, as in the playground's editor (and VS Code).
+ * Highlighted code, one row per line. With wrap, a wrapped line continues 2 characters in from its
+ * own indentation, as in VS Code.
  */
 export function CodeLines({ code, lang, highlightLines, wrap = false }: { code: string; lang: string; highlightLines?: Set<number>; wrap?: boolean }) {
   const lines = highlight(code, lang);
@@ -143,12 +139,9 @@ export function CodeTabs({ items }: { items: CodeBlockData[] }) {
   return (
     <div className="my-6 overflow-hidden rounded-xl border border-line bg-snippet shadow-sm dark:shadow-none">
       <div className="flex h-11 items-center gap-1 border-b border-line bg-snippet-bar pr-2 dark:border-white/5">
-        {/* The tabs in a row of their own that scrolls sideways when it must, the copy button pinned
-            beside it: on a phone, npm, pnpm, yarn and bun ran past the edge and cut off bun and the
-            copy button (2026-11-28). Tighter there, and the logos only when the row has room for
-            them (a container query on the row): the four fit at 320px too, as words. The row is
-            the tablist, not the bar: a tablist holds only tabs, and the copy button in it failed
-            PageSpeed's accessibility check (2026-12-17, aria-required-children). */}
+        {/* the tabs scroll sideways in their own row, the copy button beside it. Logos show only
+            when the row has room (a container query). The row is the tablist: a tablist may hold
+            only tabs. */}
         <div role="tablist" className="@container flex h-full min-w-0 flex-1 items-center overflow-x-auto pl-1 [scrollbar-width:none] sm:pl-2">
           {items.map((it, n) => (
             <button

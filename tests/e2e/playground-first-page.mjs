@@ -1,6 +1,5 @@
-// The preview's first moments (PageSpeed, 2026-12-18: layout shift 0.105, all of it in the preview,
-// and a busy main thread). An HTML page has Kbach's CSS from its first frame, until the CDN script's
-// own rules take over, so nothing jumps; and what the first page doesn't need loads when it's needed.
+// The preview's first moments: an HTML page has Kbach's CSS from its first frame until the CDN
+// script's own rules take over, so nothing jumps; and what the first page doesn't need loads later.
 import { chromium } from 'playwright';
 let failures = 0;
 const check = (ok, msg) => {

@@ -1,17 +1,14 @@
-// HTML mode is a plain HTML page (2026-11-27, the user: "the html version … can't use kbach
-// config directly and need cdn", then "move the config out but import it as script"): Kbach
-// comes from its CDN script, @kbach/browser, as on a real page, and its config is a file of its
-// own, kbach.config.js, that sets window.kbachConfig and loads before that script:
+// HTML mode is a plain HTML page: Kbach comes from its CDN script, @kbach/browser, and the config
+// is its own file, kbach.config.js, that sets window.kbachConfig and loads first:
 //
 //   kbach.config.js   window.kbachConfig = { darkMode: 'class', extend: { … } };
 //   index.html        <script src="kbach.config.js"></script>
 //                     <script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
 //
-// React mode's kbach.config.js is the build plugin's: `module.exports = { … }`. The same object,
-// so these turn one into the other (the HTML ↔ React switch, the examples' one config for both
-// versions, older saved code). The preview has no folder to load kbach.config.js from (its page
-// is an srcdoc), so the canvas and a download get the file's text in place of the tag
-// (withConfigInline). (No imports: Node's own test runner reads this file as it is, tests/cdn.mjs.)
+// React mode's kbach.config.js is the build plugin's `module.exports = { … }`, the same object, so
+// these convert one into the other. The preview has no folder to load kbach.config.js from (an
+// srcdoc), so the canvas and a download get its text in place of the tag (withConfigInline). (No
+// imports: Node's test runner reads this file as it is, tests/cdn.mjs.)
 
 /** The CDN script's address, as the docs give it (the latest @kbach/browser). */
 export const CDN_SRC = 'https://cdn.jsdelivr.net/npm/@kbach/browser';
@@ -95,11 +92,10 @@ export function cdnProblems(html: string): { line: number; message: string }[] {
   return [];
 }
 
-// --- the page's own script: index.html loads it, as a real page does (2026-11-27, the user:
-// "missing the script that make active the JS/TS"), with a module tag before </body>. script.ts
-// is loaded as it is, the way Vite serves one; the preview compiles it. The canvas and a
-// download put the compiled script where the tag is (withScriptMark, then canvas.ts); with no
-// tag the script doesn't run, as on a real page.
+// --- the page's own script: index.html loads it with a module tag before </body>, as a real page
+// does. script.ts is loaded as it is, the way Vite serves one; the preview compiles it. The canvas
+// and a download put the compiled script where the tag is (withScriptMark, then canvas.ts). With no
+// tag the script doesn't run.
 
 const SCRIPT_TAG = /<script\b[^>]*\bsrc\s*=\s*["'](?:\.\/)?script\.(?:js|ts)["'][^>]*>\s*<\/script>/i;
 /** Where the canvas and a download put the page's compiled script: in place of its tag. */
@@ -164,10 +160,9 @@ export function packageImports(script: string): { line: number; message: string 
 }
 
 /**
- * Older HTML-mode code (shared links and saved code from before 2026-11-27) had the build
- * plugin's kbach.config.js, no CDN script and no tag for its script (the playground ran it
- * anyway): its config becomes the plain page's kind, the page gets the setup in its <head>, and,
- * when it has a script, the tag that loads it.
+ * Older HTML-mode code (shared links, saved code) had the build plugin's kbach.config.js, no CDN
+ * script and no script tag: its config becomes the plain page's kind, the page gets the setup in
+ * its <head>, and, when it has a script, the tag that loads it.
  */
 export function upgradeHtmlPage<T extends { html: string; config: string; mode: string; script: string; lang: string }>(files: T): T {
   if (files.mode !== 'html') return files;

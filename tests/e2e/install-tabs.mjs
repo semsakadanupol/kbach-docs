@@ -69,9 +69,8 @@ await p.waitForTimeout(500);
 s = await state(p);
 check(!s.overflows && s.tabs.every((t) => t.named), 'wide again: every name is back');
 
-// --- a code block's npm / pnpm / yarn / bun tabs on a phone (2026-11-28: they ran past the edge,
-// cutting off bun and the copy button): every tab fits its row, the copy button stays in the box,
-// and the logos show when there's room for them (from 360px), words alone below
+// --- a code block's npm / pnpm / yarn / bun tabs on a phone: every tab fits its row, the copy
+// button stays in the box, and the logos show from 360px, words alone below
 for (const [w, logos] of [[320, false], [360, true], [390, true]]) {
   const phone = await b.newPage({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true });
   await phone.goto(URL, { waitUntil: 'networkidle' });
@@ -96,7 +95,7 @@ for (const [w, logos] of [[320, false], [360, true], [390, true]]) {
 }
 
 // a link to a section inside a tab that isn't the first, with no ?tab= (React API and Variants
-// link /installation#next-groups): that tab opens and the page lands on the section (2026-12-01)
+// link /installation#next-groups): that tab opens and the page lands on the section
 for (const [hash, tab] of [['next-groups', 'Next.js'], ['rn-babel', 'React Native'], ['html-config', 'Plain HTML']]) {
   const page = await b.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto(URL + '#' + hash, { waitUntil: 'networkidle' });

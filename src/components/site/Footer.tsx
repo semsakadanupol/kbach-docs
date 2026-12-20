@@ -30,7 +30,7 @@ const FOOTER_LINKS: { title: string; links: { label: string; href: string }[] }[
   },
 ];
 
-/** The row of buttons under the footer's description: GitHub with the places Kbach lives beside it (the user, 2026-12-06: "don't leave it lonely"). */
+/** The row of buttons under the footer's description: GitHub with the other places Kbach lives beside it. */
 const ELSEWHERE: { label: string; href: string; icon: React.ReactNode }[] = [
   { label: 'Kbach on GitHub', href: GITHUB, icon: <GitHubIcon /> },
   { label: 'Kbach on npm', href: 'https://www.npmjs.com/org/kbach', icon: <BrandIcon brand="npm" /> },

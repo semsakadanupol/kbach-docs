@@ -8,8 +8,8 @@ import type { SyntaxNode } from '@lezer/common';
 // means an element the script added elsewhere in the parent doesn't throw
 // the count off. Elements the script created have no trail in the source.
 
-// The parser loads with the inspector, the one thing that needs it (2026-12-18): starting it and
-// reading index.html as the playground opened was half of its first render on a phone.
+// The parser loads with the inspector, the one thing that needs it: starting it as the
+// playground opens would be half of its first render on a phone.
 let parser: typeof import('@lezer/html').parser | null = null;
 
 /** Loads the HTML parser; sourceTree reads nothing before that. */

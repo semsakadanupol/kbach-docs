@@ -67,10 +67,8 @@ const locked = await p.$$eval('.cm-editor:visible .cm-kb-locked', (els) => els.m
 check(['<!doctype', '<html', '<head', '</head>', '<body', '>'].every((t) => locked.includes(t)) && !locked.some((t) => t.includes('lang')), 'the skeleton’s fixed text is marked (not the attributes): ' + locked.join(' '));
 check(await p.$eval('.cm-editor:visible .cm-kb-locked', (e) => Number(getComputedStyle(e).opacity) < 1), 'and shown dimmed');
 
-// --- select all + Delete: the page Clear all makes (2026-12-05, the user: "make the ctrl + a and
-// backspace like clear all button keep the script"): the content goes, the skeleton, Kbach's CDN
-// setup and the tag that loads script.js stay. Before, <head> and <body> were emptied, and Kbach
-// and the script went with them.
+// --- select all + Delete: the page Clear all makes. The content goes; the skeleton, Kbach's CDN
+// setup and the tag that loads script.js stay.
 await p.click(ed);
 await p.keyboard.press('Control+A');
 await p.keyboard.press('Delete');
@@ -110,8 +108,7 @@ await p.keyboard.insertText('<h2>replaced</h2>');
 await p.waitForTimeout(900);
 s = await code();
 check(skeletonOk(s) && bodyOf(s).includes('<h2>replaced</h2>') && !bodyOf(s).includes('hello'), 'select all + typing replaces the content, inside <body>');
-// and Kbach stays set up (the user: "when ctrl + a and type anything … keep script for the standard
-// kbach setup and stay out of the error"): the CDN setup, kbach.config.js and the script tag, no problem shown
+// and Kbach stays set up: the CDN setup, kbach.config.js and the script tag, no problem shown
 check(
   headOf(s).includes('@kbach/browser') && headOf(s).includes('kbach.config.js') && bodyOf(s).includes(loadsScript) && bodyOf(s).indexOf('<h2>replaced</h2>') < bodyOf(s).indexOf(loadsScript),
   'select all + typing keeps Kbach’s CDN setup and the script tag, the text above the script tag',
@@ -223,13 +220,11 @@ await p.click(clear);
 await p.waitForTimeout(800);
 s = await code();
 const scriptAfter = await p.evaluate(() => localStorage.getItem('kbach-playground-script'));
-// (an empty body, but for the tag that loads script.js: a plain page loads its script, 2026-11-27)
+// (an empty body, but for the tag that loads script.js: a plain page loads its script)
 const scriptTag = '<script type="module" src="script.js"></script>';
 check(skeletonOk(s) && bodyOf(s).includes(scriptTag) && !bodyOf(s).replace(scriptTag, '').trim() && /<title>/.test(headOf(s)), 'Clear all leaves the skeleton (with its meta tags and title) and an empty body, but for the tag that loads script.js');
 check(scriptAfter === '' && (await inCanvas(() => document.body.children.length)) === 0, 'it empties the script too, and the page');
-// kbach.config.js goes back to the default too (2026-11-27: the example's brand colors and keyframes stayed behind)
-// kbach.config.js goes back to the default too (2026-11-27: the example's brand colors and keyframes
-// stayed behind), and the page still loads it and the CDN script
+// kbach.config.js goes back to the default too, and the page still loads it and the CDN script
 const configAfter = (await p.evaluate(() => localStorage.getItem('kbach-playground-config'))) ?? '';
 const codeAfter = (await p.evaluate(() => localStorage.getItem('kbach-playground-code'))) ?? '';
 check(/window\.kbachConfig = \{/.test(configAfter) && !/amber-6/.test(configAfter) && /REPLACES a whole section of the defaults/.test(configAfter) && codeAfter.includes('<script src="kbach.config.js"></script>') && codeAfter.includes('cdn.jsdelivr.net/npm/@kbach/browser'), 'and puts kbach.config.js back to the default (no example colors left), the page still loading it and the CDN script');
@@ -256,8 +251,8 @@ s = await code();
 check(skeletonOk(s) && bodyOf(s).includes('<p class="p-4">old link</p>'), 'a link from before (no skeleton) opens with its markup in <body>');
 check((await inCanvas(() => document.querySelector('p')?.textContent)) === 'old link', 'and the page shows it');
 
-// --- regression: a document with a comment between </head> and <body> opened as a document
-// inside another one's <body>; it's rebuilt around its own head and body instead
+// --- a document with a comment between </head> and <body> is rebuilt around its own head and
+// body, not nested inside another one's <body>
 const odd = '<!doctype html>\n<html lang="kh">\n  <head><title>Odd</title></head>\n  <!-- a note -->\n  <body class="p-4">\n    <p>odd one</p>\n  </body>\n</html>\n';
 await p.goto(URL + '#code=' + Buffer.from(odd).toString('base64url'), { waitUntil: 'networkidle' });
 await p.reload({ waitUntil: 'networkidle' });

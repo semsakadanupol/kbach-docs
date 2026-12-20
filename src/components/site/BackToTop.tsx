@@ -8,13 +8,10 @@ import { ArrowUpIcon } from '../icons';
 const RING = 2 * Math.PI * 20;
 
 /**
- * The home page's Back to top button (2026-11-27): bottom right, once the
- * reader is a screen down the page, with a ring that fills as they scroll.
- * It scrolls up smoothly (at once with reduced motion) and puts the keyboard
- * focus back at the top, on the header's first link. Hidden, it's out of the
- * tab order and away from screen readers. Docs pages have it too, on every
- * screen (below xl since 2026-12-01; from xl too since 2026-12-02, replacing
- * the "On this page" column's plain "Back to top ↑" link).
+ * Back to top: bottom right, once the reader is a screen down, with a ring that fills as they
+ * scroll. It scrolls up smoothly (at once with reduced motion) and puts the focus on the header's
+ * first link. Hidden, it's out of the tab order and away from screen readers. The home page and
+ * docs pages both have it.
  */
 export function BackToTop() {
   const [shown, setShown] = useState(false);
@@ -35,9 +32,8 @@ export function BackToTop() {
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
-    // the page's height changes without a scroll too: the home page's sections take their real
-    // height once they're near the screen (content-visibility), so after a jump to the end the
-    // ring was left short of full (tests/e2e/back-to-top.mjs)
+    // The page's height changes without a scroll too (content-visibility sections take their real
+    // height), so the ring is updated on resize as well (tests/e2e/back-to-top.mjs).
     const grows = new ResizeObserver(onScroll);
     grows.observe(document.body);
     return () => {

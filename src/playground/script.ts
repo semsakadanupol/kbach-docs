@@ -37,10 +37,8 @@ export async function compileScript(source: string, lang: ScriptLang, opts: { gu
 }
 
 /**
- * TypeScript → JavaScript a reader keeps editing, for the JS / TS switch: the types go, the JSX
- * (React mode) and everything else stays as written. Before 2026-12-05 switching to JS kept the
- * types, so the script stopped on its first one (a SyntaxError; a blank preview in React mode).
- * null when the source doesn't parse.
+ * TypeScript → JavaScript for the JS / TS switch: the types go; the JSX and everything else stay as
+ * written. null when the source doesn't parse.
  */
 export async function stripTypes(source: string, jsx: boolean): Promise<string | null> {
   try {

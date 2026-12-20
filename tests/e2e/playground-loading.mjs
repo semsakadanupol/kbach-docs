@@ -78,7 +78,7 @@ for (const [name, viewport, saved] of [
 // and it looks like the playground: the gold status bar, on the page's background
 const r = await compare({ width: 1280, height: 800 }, {});
 check(r.loading.status === 'rgb(199, 162, 93)', 'the placeholder’s editor has the gold status bar (' + r.loading.status + ')');
-// regression: lines sized by w-2/5-style classes kept in a plain array never got their CSS, so they didn't show
+// lines sized by w-2/5-style classes kept in a plain array get their CSS too
 check(r.loading.lines.length === 10 && r.loading.lines.every((w) => w > 20), 'every code line in the placeholder is drawn (' + r.loading.lines.join(', ') + ')');
 
 await b.close();

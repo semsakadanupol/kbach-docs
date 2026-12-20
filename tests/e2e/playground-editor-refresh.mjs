@@ -1,7 +1,7 @@
-// The playground editor's class checks and color swatches keep up with what they depend on, not
-// only with typing (2026-12-18, the user: "i saw some bug in kbach editor"): a color added, changed
-// or removed in kbach.config.js while index.html is left alone, and an engine that loads after the
-// editor. And a class list with the other kind of quote in it (content-['x']) is read whole.
+// The editor's class checks and color swatches keep up with more than typing: a color added,
+// changed or removed in kbach.config.js while index.html is left alone, and an engine that loads
+// after the editor. And a class list with the other kind of quote in it (content-['x']) is read
+// whole.
 import { chromium } from 'playwright';
 let failures = 0;
 const check = (ok, msg) => {

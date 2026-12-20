@@ -1,5 +1,4 @@
-// kbach.config.js keeps its frame, as index.html keeps its skeleton (2026-12-19, the user: "make
-// kbach config js like html tag in playground delete, replace, etc"): what select all, Delete,
+// kbach.config.js keeps its frame, as index.html keeps its skeleton: what select all, Delete,
 // typing and pasting leave, in the editor and on the page. The rules: tests/config-file.mjs.
 import { chromium } from 'playwright';
 const BASE = process.env.BASE ?? 'http://localhost:5176';

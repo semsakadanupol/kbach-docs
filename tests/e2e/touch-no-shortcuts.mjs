@@ -1,7 +1,6 @@
-// No keyboard shortcut shows on a phone or tablet (2026-12-19, the user: "i forgot hide all
-// keyboard shortcut on mobile"): there is no Ctrl, Alt or Esc to press. Looked for in the text on
-// screen, in titles and in text CSS draws, on the pages, in the search box and in the playground.
-// A computer still shows them, also in a window as narrow as a phone's.
+// No keyboard shortcut shows on a phone or tablet: there's no Ctrl, Alt or Esc to press. Checked in
+// the text on screen, in titles and in CSS-drawn text, on the pages, in the search box and in the
+// playground. A computer still shows them, even in a phone-narrow window.
 import { chromium } from 'playwright';
 const BASE = process.env.BASE ?? 'http://localhost:5176';
 let failures = 0;

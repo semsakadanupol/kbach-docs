@@ -3,7 +3,7 @@ title: CLI
 description: npx @kbach/cli init sets Kbach up in an existing project, doctor checks a project that's already set up, and ai teaches your AI assistant Kbach's rules.
 ---
 
-The CLI is a helper you run in a terminal, in your project's folder. You don't install it: `npx` downloads and runs it for you. It has three commands:
+The CLI is a helper you run in a terminal, in your project's folder. You don't install it: `npx` downloads and runs it for you. It has three commands, and run with none it shows a menu:
 
 | Command | What it does |
 | :-- | :-- |
@@ -17,7 +17,7 @@ The CLI is a helper you run in a terminal, in your project's folder. You don't i
 npx @kbach/cli init
 ```
 
-`init` reads your `package.json` to tell which framework the project uses, then:
+`init` reads your `package.json` to tell which framework the project uses, shows what it's going to do, asks its questions, and only then:
 
 | Framework | Installs | Changes |
 | :-- | :-- | :-- |
@@ -26,7 +26,9 @@ npx @kbach/cli init
 | Expo | `@kbach/react-native` | Adds the Babel plugin to `babel.config.js`, or creates the file |
 | React Native CLI | `@kbach/react-native` | The same, and offers to rebuild the Android app |
 
-At the end it asks which dark-mode strategy you want, and whether to add Kbach's rules for AI assistants (see [ai](#ai)). It writes `kbach.config.js` only if you pick something other than the default and the file doesn't exist yet.
+The questions are how [dark mode](/dark-mode) should switch (Vite and Next.js only; on a phone it follows the device), and whether to add Kbach's rules for AI assistants (see [ai](#ai)). It writes `kbach.config.js` only if you pick something other than following the system, and the file doesn't exist yet. Press Ctrl+C at a question and nothing has changed.
+
+In a monorepo, name the app: `npx @kbach/cli init apps/web`. Run at the root, it lists the apps it found and asks which one.
 
 Edits keep your existing formatting and comments. If a config file has a shape the CLI doesn't recognize, it changes nothing and prints the snippet to add by hand. Running `init` again on a project that's set up changes nothing.
 
@@ -45,7 +47,7 @@ npx @kbach/cli doctor
 - there's only one copy of `react` and `react-native` (React Native),
 - the native module is in the last Android build (React Native CLI).
 
-It exits with code `0` when everything passes and `1` when something fails, so it works as a CI step.
+It exits with code `0` when everything passes and `1` when something fails, so it works as a CI step. Add `--json` to get the results as JSON instead.
 
 ## ai {#ai}
 
@@ -65,7 +67,7 @@ The rules go in a marked section, and the rest of each file is left alone. Run i
 ## Options
 
 ```text
-kbach <init|doctor|ai> [--dry-run] [-y|--yes] [--pm <npm|pnpm|yarn|bun>] [--cwd <path>]
+kbach <init|doctor|ai> [folder] [--dry-run] [-y|--yes] [--pm <npm|pnpm|yarn|bun>] [--json]
 ```
 
 | Option | |
@@ -73,9 +75,12 @@ kbach <init|doctor|ai> [--dry-run] [-y|--yes] [--pm <npm|pnpm|yarn|bun>] [--cwd 
 | `--dry-run` | Report what would change, without writing anything |
 | `-y`, `--yes` | Take the default answer to every question |
 | `--pm` | The package manager to use. By default it's detected from the lockfile |
-| `--cwd` | Run in another folder, such as one app in a monorepo: `--cwd apps/web` |
+| `--cwd` | Run in another folder, the same as naming it after the command: `--cwd apps/web` |
+| `--json` | `doctor` only: print the results as JSON |
+| `-h`, `--help` | Show the help. `npx @kbach/cli help init` explains one command |
+| `-v`, `--version` | Show the version |
 
-Without a terminal, in CI for example, `init` takes the default answers on its own and says so. If it can't tell which framework a project uses, it stops rather than guess.
+Without a terminal, in CI for example, `init` takes the default answers on its own and says so. If it can't tell which framework a project uses, it stops rather than guess. A mistyped command or option exits with code `2` and suggests the one you probably meant.
 
 ## Install it globally
 

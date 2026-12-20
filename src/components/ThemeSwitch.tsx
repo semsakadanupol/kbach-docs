@@ -8,8 +8,8 @@ const OPTIONS: { mode: ThemeMode; label: string; icon: typeof SunIcon }[] = [
 ];
 
 /**
- * Light / system / dark, through useTheme() from @kbach/react. `compact`: 32px tall, for the
- * playground's header, whose row is 32px (the full size is 34px, and the header grew by 2px).
+ * Light / system / dark, through useTheme() from @kbach/react. `compact` is 32px tall, to fit the
+ * playground's header row.
  */
 export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
   const { mode, setMode } = useTheme();

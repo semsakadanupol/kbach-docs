@@ -1,7 +1,6 @@
-// Nothing on a page moves by itself while it loads (PageSpeed's "layout shift culprits",
-// 2026-12-18): the fonts are held back here, as on a slow phone, so the page is first drawn in the
-// reader's own fonts (src/styles/fonts.css sizes those to match), and the playground starts in the
-// layout it keeps.
+// Nothing on a page moves by itself while it loads. The fonts are held back here, as on a slow
+// phone, so the page is first drawn in local fonts (src/styles/fonts.css sizes those to match), and
+// the playground starts in the layout it keeps.
 import { chromium } from 'playwright';
 let failures = 0;
 const check = (ok, msg) => {

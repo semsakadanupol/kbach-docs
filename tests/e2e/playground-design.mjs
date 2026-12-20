@@ -1,7 +1,6 @@
-// The Inspector's Design tab in real Chromium (added 2026-11-26): pick an element in the preview,
-// change its look with the controls, and the class lands in the code and the preview, in HTML
-// mode (index.html) and React mode (App.jsx's className). The class logic itself is
-// tests/design.mjs.
+// The Inspector's Design tab in real Chromium: pick an element in the preview, change its look with
+// the controls, and the class lands in the code and the preview, in HTML mode (index.html) and
+// React mode (App.jsx's className). The class logic itself is tests/design.mjs.
 import { chromium } from 'playwright';
 
 let failures = 0;

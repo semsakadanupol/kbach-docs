@@ -136,13 +136,11 @@ const BEFORE_JSX = new Set(['return', 'yield', 'default', 'await', 'case', 'else
 type JsMode = { kind: 'tag'; closing: boolean } | { kind: 'children' } | { kind: 'expr'; braces: number };
 
 /**
- * JavaScript and TypeScript with JSX: a small state machine over the plain
- * JS rules, so that
- *  - the text between tags is text: in <Text>Hello from Kbach</Text>, "from"
- *    is a word, not the import keyword (it used to light up as one);
- *  - the > of an arrow (=>) or a comparison is punctuation, not a tag's end;
- *  - a TypeScript type argument (useRef<HTMLDivElement>) isn't taken for a tag.
- * The modes, innermost last: inside a tag, an element's children, {an expression}.
+ * JavaScript and TypeScript with JSX: a small state machine over the plain JS rules, so that - text
+ * between tags is text: in <Text>Hello from Kbach</Text>, "from" isn't a keyword; - the > of an
+ * arrow (=>) or a comparison is punctuation, not a tag's end; - a type argument
+ * (useRef<HTMLDivElement>) isn't a tag. The modes, innermost last: inside a tag, an element's
+ * children, {an expression}.
  */
 function lexJs(code: string): Token[] {
   const out = tokenList();

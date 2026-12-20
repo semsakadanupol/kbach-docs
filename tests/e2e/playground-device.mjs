@@ -1,12 +1,11 @@
-// The device view as a phone (2026-12-01, the user: "improve device view change all mobile view
-// with touch and the screen rotate correctly"), in real Chromium: Phone and Tablet are touch
-// screens, Desktop and Fill keep the mouse (canvas-runtime.js), and Rotate turns the device.
+// The device view, in real Chromium: Phone and Tablet are touch screens, Desktop and Fill keep the
+// mouse (canvas-runtime.js), and Rotate turns the device.
 //
-// - on a phone: no hover and a coarse pointer, in CSS (hover: does nothing) and matchMedia; the
-//   phone's screen; maxTouchPoints and ontouchstart; a touch cursor
+// - on a phone: no hover and a coarse pointer, in CSS and matchMedia; the phone's screen;
+//   maxTouchPoints and ontouchstart; a touch cursor
 // - a drag scrolls the page, as a finger does, and isn't a click on what it started on
 // - Rotate: the screen and screen.orientation turn, orientationchange fires, the canvas lays out
-//   at the turned size, and the device turns (drawn turned back first, then upright), never stretched
+//   at the turned size, and the device turns without stretching
 // - Desktop: the mouse again, hover: works
 import { chromium } from 'playwright';
 
@@ -97,8 +96,8 @@ await p.waitForTimeout(200);
 await p.frameLocator(canvasEl).locator('#b').click();
 check((await inCanvas(() => window.clicks)) === 1, 'Phone: a tap (no drag) still clicks');
 
-// a snapping carousel: a quick flick moves one card, not to the end (2026-12-01: a push as big as
-// the flick skipped a card), and a flick back returns to the first
+// a snapping carousel: a quick flick moves one card, not more, and a flick back returns to the
+// first
 const snapBox = await p.frameLocator(canvasEl).locator('#snap').boundingBox();
 const flick = async (dx) => {
   const y = snapBox.y + snapBox.height / 2;
@@ -116,8 +115,7 @@ const flick = async (dx) => {
 const next = await flick(-120);
 check(next.left > 0 && next.left < next.max - 10 && next.snap === '', 'Phone: a flick on a snapping carousel moves one card, not to the end (' + next.left + ' of ' + next.max + ')');
 check((await flick(140)).left === 0, 'Phone: a flick back returns to the first card');
-// a slow, held drag (2026-12-01, the user: "so buggy when am hold long not quick swap"): let go, it
-// glides back to the card instead of jumping there in one frame
+// a slow, held drag: let go, it glides back to the card instead of jumping there in one frame
 {
   const y = snapBox.y + snapBox.height / 2;
   let x = snapBox.x + snapBox.width * 0.7;
@@ -129,8 +127,8 @@ check((await flick(140)).left === 0, 'Phone: a flick back returns to the first c
     await p.waitForTimeout(16);
   }
   await p.waitForTimeout(400);
-  // every frame from the release until it's back (one reading 40ms after it was a race: a smooth
-  // scroll starts slowly, so it had sometimes not moved a pixel yet, 2026-12-19)
+  // every frame from the release until it's back (a single reading would race: a smooth scroll
+  // starts slowly)
   const held = await inCanvas(() => {
     const box = document.getElementById('snap');
     window.glide = [];

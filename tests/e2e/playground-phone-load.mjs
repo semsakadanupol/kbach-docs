@@ -1,6 +1,6 @@
-// A phone opens the playground on the preview, so it loads what that needs and no more (PageSpeed,
-// 2026-12-18: 56, largest paint 4.7s): no code editor or TypeScript until Code is opened, the
-// engine once, and one loading message from the first frame until the page shows.
+// A phone opens the playground on the preview, so it loads only what that needs: no code editor or
+// TypeScript until Code is opened, the engine once, and one loading message from the first frame
+// until the page shows.
 import { chromium } from 'playwright';
 let failures = 0;
 const check = (ok, msg) => {

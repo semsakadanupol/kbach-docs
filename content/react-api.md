@@ -171,13 +171,13 @@ import { withKbach } from '@kbach/react/next';
 export default withKbach(nextConfig);
 ```
 
-From `@kbach/react/next` (1.1.1 and later). Adds `@kbach/react/loader` to your Next.js config, for Turbopack and for webpack, so [variant groups](/variants#variant-groups) in your own files become the classes they stand for as the app builds. Your own Turbopack rules and webpack function are kept, and a typed `NextConfig` works. The CSS still comes from the PostCSS plugin. See [Installation](/installation#next-groups).
+From `@kbach/react/next`. Adds `@kbach/react/loader` to your Next.js config, for Turbopack and for webpack, so [variant groups](/variants#variant-groups) in your own files become the classes they stand for as the app builds. Your own Turbopack rules and webpack function are kept, and a typed `NextConfig` works. The CSS still comes from the PostCSS plugin. See [Installation](/installation#next-groups).
 
 `@kbach/react/loader` is the loader itself: it rewrites the groups in a file's strings. `withKbach` is the usual way to add it.
 
 ## For tools: @kbach/react/tools {#tools}
 
-For editors, playgrounds and other tools built on Kbach (since 1.1.0). It is the code the build plugin and the VS Code extension run, so a tool shows the same CSS and suggests the same classes. An app doesn't need it.
+For editors, playgrounds and other tools built on Kbach. It is the code the build plugin and the VS Code extension run, so a tool shows the same CSS and suggests the same classes. An app doesn't need it.
 
 ```ts
 import { formatKbachCSS, withColorVariables, BASE_UTILITIES, COLOR_PREFIXES } from '@kbach/react/tools';
@@ -188,7 +188,7 @@ KBACH_START, KBACH_END                     // the markers around the generated b
 MODIFIERS, BASE_UTILITIES: string[]        // class names for completion
 COLOR_PREFIXES: string[]                   // the utilities whose value is a color
 classesWithOffsets(text, base?): ClassAt[] // each class in a class string, variant groups applied,
-                                           // with where its own text is (1.1.1)
+                                           // with where its own text is
 ```
 
 `classesWithOffsets('p-4 hover:(bg-blue-7)')` gives `p-4` and `hover:bg-blue-7`, the second at the position of `bg-blue-7`, so an editor can underline or explain a class where it's written.

@@ -64,8 +64,7 @@ await p.mouse.up();
 await p.waitForTimeout(200);
 s = await bars();
 check(s.st > 200 && Math.abs(s.thumbTop - (tb.y + 150)) <= 3, 'dragging the thumb scrolls the code with it (scrollTop ' + s.st + ', thumb at ' + s.thumbTop + ')');
-// click the track: it jumps there, as VS Code does, the thumb's middle on the point clicked (2026-12-05,
-// the user: "the code view scroll like vscode, click go at the position clicked"; it used to page)
+// click the track: it jumps there, as VS Code does, the thumb's middle on the point clicked
 const vb = await (await p.$(ed + ' .cm-kb-vbar')).boundingBox();
 const clickY = vb.y + vb.height * 0.75;
 await p.mouse.click(vb.x + vb.width / 2, clickY);

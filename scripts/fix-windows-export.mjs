@@ -1,12 +1,8 @@
-// Runs after `next build` (npm run build). Undoes a Next.js bug on Windows.
+// Runs after `next build`. Fixes a Next.js bug on Windows.
 //
-// For each page, the static export writes the small files the browser asks
-// for when it prefetches a link: /installation/__next.!KGVuKQ.$d$slug.__PAGE__.txt,
-// one flat name. On Windows, Next.js 16 builds those names from paths with
-// backslashes and writes them as folders instead
-// (installation/__next.!KGVuKQ/$d$slug/__PAGE__.txt), so every prefetch
-// gets a 404 and every link click loads the whole page. This puts each file
-// back under its flat name. On macOS and Linux there's nothing to do.
+// The static export should write each page's prefetch files under one flat name
+// (/installation/__next.!KGVuKQ.$d$slug.__PAGE__.txt). On Windows it writes them as folders
+// instead, so every prefetch is a 404. This renames them back. Nothing to do on macOS or Linux.
 // (next/dist/export/index.js: collectSegmentPaths uses path.relative, then
 // convertSegmentPathToStaticExportFilename replaces only "/".)
 import { readdirSync, renameSync, rmSync, statSync } from 'node:fs';

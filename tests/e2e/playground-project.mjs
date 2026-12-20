@@ -1,6 +1,6 @@
-// The playground as a project: the same-tab link and its logo button, the Explorer, kbach.config.js (a
-// plain HTML page's window.kbachConfig, loaded before the CDN script; React's module.exports), the real kbach.css, inline
-// <script>/<style> in index.html, the VS Code look.
+// The playground as a project: the same-tab link and its logo button, the Explorer, kbach.config.js
+// (an HTML page's window.kbachConfig, loaded before the CDN script; React's module.exports), the
+// real kbach.css, inline <script>/<style> in index.html, the VS Code look.
 import { chromium } from 'playwright';
 import { cdnPage } from './example-link.js';
 let failures = 0;
@@ -33,7 +33,7 @@ const setEditor = async (text) => {
 };
 const lintFlags = () => p.$$eval('.cm-editor:visible .cm-lintRange-warning', (els) => els.map((e) => e.textContent));
 
-// --- the docs open the playground in the same tab (2026-11-27; a new tab from 2026-11-26); its
+// --- the docs open the playground in the same tab; its
 // logo button goes back to the docs page it came from, else home
 await p.goto(BASE + '/colors', { waitUntil: 'networkidle' });
 const link = await p.$eval('header a[href="/playground"]', (a) => ({ target: a.target, rel: a.rel }));
@@ -100,7 +100,7 @@ await p.emulateMedia({ colorScheme: 'light' });
 await p.waitForTimeout(300);
 await openFile('kbach.config.js');
 check((await p.getAttribute('[role="tab"][aria-selected="true"]', 'title'))?.startsWith('kbach.config.js'), 'clicking a tab opens its file');
-// an HTML page's kbach.config.js is a plain page's script (2026-11-27): it sets window.kbachConfig,
+// an HTML page's kbach.config.js is a plain page's script: it sets window.kbachConfig,
 // and index.html loads it before Kbach's CDN script
 check((await editorText()).includes('window.kbachConfig = {'), 'an HTML page’s kbach.config.js sets window.kbachConfig');
 await openFile('index.html');
@@ -215,7 +215,7 @@ check(inline.color === 'rgb(255, 0, 0)' && inline.text === 'ran', 'an inline <st
 check(inline.bg === 'rgb(59, 130, 246)', 'a class the inline script adds gets its CSS, from the CDN script (' + inline.bg + ')');
 check(!(await lintFlags()).includes('mine'), 'a class an inline <style> defines is not flagged as unknown');
 
-// --- Share (2026-11-27): a new link, copied, and the browser goes to it (the page opens from the
+// --- Share: a new link, copied, and the browser goes to it (the page opens from the
 // link, one step in the history); it carries kbach.config.js (an HTML page's, then React's)
 const notices = () => p.$$eval('[role="status"]', (els) => els.map((e) => e.textContent).join(' | '));
 let said = ''; // (read as it shows: it goes after 2.5s, the editor may take longer)
