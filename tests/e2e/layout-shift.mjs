@@ -2,11 +2,8 @@
 // phone, so the page is first drawn in local fonts (src/styles/fonts.css sizes those to match), and
 // the playground starts in the layout it keeps.
 import { chromium } from 'playwright';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish } from './check.js';
+
 const BASE = 'http://localhost:5176';
 const MOST = 0.03; // (0.1 is where PageSpeed starts to complain; the headline alone was 0.105)
 const b = await chromium.launch();
@@ -66,4 +63,4 @@ const missing = await page.evaluate(() => {
 check(missing.length === 0, 'the headline’s font has all its letters' + (missing.length ? ': run `python scripts/fonts.py`, missing ' + JSON.stringify(missing) : ''));
 
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

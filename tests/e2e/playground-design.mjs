@@ -2,17 +2,12 @@
 // the controls, and the class lands in the code and the preview, in HTML mode (index.html) and
 // React mode (App.jsx's className). The class logic itself is tests/design.mjs.
 import { chromium } from 'playwright';
+import { check, finish, pageErrors } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const BASE = 'http://localhost:5176';
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+const errors = pageErrors(p);
 const canvas = () => p.frames().find((f) => f !== p.mainFrame() && f.url() === 'about:srcdoc');
 // the files as saved (CodeMirror draws only the lines in view, and an HTML page's <head> now holds its
 // config: the line being edited can be out of view), else what's drawn
@@ -75,4 +70,4 @@ check(await p.$eval('aside[aria-label="Inspector"] fieldset', (f) => f.disabled)
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

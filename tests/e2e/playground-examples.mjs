@@ -3,16 +3,12 @@ import { readFileSync } from 'fs';
 import { strFromU8, unzipSync } from 'fflate';
 import { chromium } from 'playwright';
 import { openExample } from './example-link.js';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish, pageErrors } from './check.js';
+
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'], acceptDownloads: true });
 const p = await ctx.newPage();
-const pageErrors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && pageErrors.push(e.message));
+const errors = pageErrors(p);
 await p.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'networkidle' });
@@ -174,7 +170,6 @@ const edge = await p.evaluate(() => {
 });
 check(edge.width >= 20 && Math.abs(edge.fadeRight - edge.scrollbarLeft) <= 1, 'edge: the fade ends where the scrollbar begins (' + JSON.stringify(edge) + ')');
 
-check(pageErrors.length === 0, 'no docs-page errors ' + pageErrors.join(' | '));
+check(errors.length === 0, 'no docs-page errors ' + errors.join(' | '));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

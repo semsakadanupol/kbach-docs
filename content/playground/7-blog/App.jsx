@@ -199,7 +199,8 @@ export default function App() {
   const toggleSaved = (title) =>
     setSaved((s) => {
       const next = new Set(s);
-      next.has(title) ? next.delete(title) : next.add(title);
+      if (next.has(title)) next.delete(title);
+      else next.add(title);
       return next;
     });
   const shown = POSTS.filter((p) => topic === 'all' || p.topic === topic);

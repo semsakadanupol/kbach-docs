@@ -2,9 +2,9 @@
 // the text on screen, in titles and in CSS-drawn text, on the pages, in the search box and in the
 // playground. A computer still shows them, even in a phone-narrow window.
 import { chromium } from 'playwright';
+import { check, finish } from './check.js';
+
 const BASE = process.env.BASE ?? 'http://localhost:5176';
-let failures = 0;
-const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FAIL ') + msg); if (!ok) failures++; };
 const b = await chromium.launch();
 
 /** Every key named on screen, outside the code being edited. */
@@ -102,5 +102,4 @@ for (const w of [1440, 390]) {
   await p.context().close();
 }
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

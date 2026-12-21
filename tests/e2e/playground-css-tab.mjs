@@ -1,16 +1,12 @@
 // The generated CSS as an editor tab (kbach.css), and scrolling past the last line.
 import { chromium } from 'playwright';
 import { cdnPage } from './example-link.js';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish, pageErrors } from './check.js';
+
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1920, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'] });
 const p = await ctx.newPage();
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+const errors = pageErrors(p);
 await p.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'networkidle' });
@@ -102,5 +98,4 @@ check(short.room > 0 && short.lastLineFromTop < short.lineHeight * 3, 'a short f
 
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

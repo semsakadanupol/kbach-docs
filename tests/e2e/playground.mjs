@@ -2,25 +2,14 @@
 // gets its fix, scripts run but can't reach the site, and a share link brings everything back.
 import { chromium } from 'playwright';
 import { cdnPage, openExample } from './example-link.js';
+import { check, finish, siteErrors } from './check.js';
 
 const base = 'http://localhost:5176';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push('pageerror: ' + e.message));
-// (the browser's "Failed to load resource" line repeats an HTTP error: the response check reports it)
-page.on('console', (m) => m.type() === 'error' && m.location().url !== 'about:srcdoc' && !/^Failed to load resource/.test(m.text()) && errors.push('console: ' + m.text()));
-// a file the site asks for and doesn't have; not the 404 page this suite opens on purpose (/nope)
-page.on('response', (r) => r.status() >= 400 && !(r.request().isNavigationRequest() && r.url().endsWith('/nope')) && r.frame().url() !== 'about:srcdoc' && errors.push('http ' + r.status() + ': ' + r.url()));
-// a request that broke; not one cancelled because the page moved on (Next.js prefetches the links it shows)
-page.on('requestfailed', (r) => !r.url().includes('fonts.g') && r.failure()?.errorText !== 'net::ERR_ABORTED' && r.frame().url() !== 'about:srcdoc' && errors.push('requestfailed: ' + r.url() + ' (' + r.failure()?.errorText + ')'));
+const errors = siteErrors(page);
 
 // playground: HTML + a script on a sandboxed canvas (an opaque origin: the page reaches it only through Playwright's frame API)
 await page.goto(base + '/playground', { waitUntil: 'networkidle' });
@@ -29,7 +18,7 @@ const canvasEval = async (fn, arg) => {
   for (let i = 0; i < 50; i++) {
     try {
       return await canvasFrame().evaluate(fn, arg);
-    } catch (e) {
+    } catch {
       // the canvas was just replaced (a fresh run): try again
       await page.waitForTimeout(100);
     }
@@ -173,5 +162,4 @@ check(restored.includes('id="t"') && restored.includes('bg-blue-6') && !!restore
 
 check(errors.length === 0, 'no page errors' + (errors.length ? ':\n   ' + errors.join('\n   ') : ''));
 await browser.close();
-console.log(failures === 0 ? '\nALL PASSED' : '\n' + failures + ' FAILED');
-process.exit(failures ? 1 : 0);
+finish();

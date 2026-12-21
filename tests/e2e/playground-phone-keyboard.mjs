@@ -3,11 +3,8 @@
 // typing at the cursor. Playwright has no on-screen keyboard, so the page gets a visualViewport
 // this test can change.
 import { chromium } from 'playwright';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish } from './check.js';
+
 const URL = (process.env.BASE ?? 'http://localhost:5176') + '/playground';
 const KEYS = ['<', '>', '/', '[', ']', '|', '\\', ':'];
 const b = await chromium.launch();
@@ -102,4 +99,4 @@ for (const [width, height] of [[360, 740], [390, 844], [412, 915]]) {
   await ctx.close();
 }
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

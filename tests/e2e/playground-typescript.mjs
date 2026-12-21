@@ -3,17 +3,12 @@
 // kbach.config.js's keys from @kbach/react's KbachConfig type. All from the real TypeScript,
 // @types/react and @kbach/react's own .d.ts (src/playground/ts/).
 import { chromium } from 'playwright';
+import { check, finish, pageErrors } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const encode = (t) => Buffer.from(t, 'utf-8').toString('base64url');
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+const errors = pageErrors(p);
 
 const page = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>React page</title>\n  </head>\n  <body>\n    <div id="root"></div>\n  </body>\n</html>\n';
 const app = `import { clsx } from '@kbach/react';
@@ -118,5 +113,4 @@ check(!!keys, 'in kbach.config.js, extend’s keys complete from KbachConfig (ke
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

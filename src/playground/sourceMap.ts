@@ -155,10 +155,3 @@ export function setClassesInSource(src: string, el: SourceElement, remove: strin
   for (const a of add) if (!tokens.includes(a)) tokens.push(a);
   return src.slice(0, el.classFrom) + tokens.join(' ') + src.slice(el.classTo);
 }
-
-/** The source with `cls` taken out of the element's class attribute. */
-export function removeClassInSource(src: string, el: SourceElement, cls: string): string {
-  if (el.classFrom === null || el.classTo === null) return src;
-  const kept = src.slice(el.classFrom, el.classTo).split(/\s+/).filter((c) => c && c !== cls);
-  return src.slice(0, el.classFrom) + kept.join(' ') + src.slice(el.classTo);
-}

@@ -8,16 +8,11 @@
 //   at the turned size, and the device turns without stretching
 // - Desktop: the mouse again, hover: works
 import { chromium } from 'playwright';
+import { check, finish, pageErrors } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const b = await chromium.launch();
 const p = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+const errors = pageErrors(p);
 await p.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'networkidle' });
@@ -180,5 +175,4 @@ check((await bg()) !== before, 'Desktop: hover: works again (' + (await bg()) + 
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

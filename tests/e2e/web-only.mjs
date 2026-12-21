@@ -3,12 +3,8 @@
 // on a phone says so, one that works doesn't, and a table where nothing works
 // says it once instead of on every row.
 import { chromium } from 'playwright';
+import { check, finish } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const BASE = 'http://localhost:5176';
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
@@ -68,4 +64,4 @@ check(row('ps-4')?.marked, 'ps-4 (a "16px" string React Native ignores) is marke
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

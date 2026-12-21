@@ -1,15 +1,11 @@
 // The playground's CodeMirror editor and the canvas link fix, in real Chromium.
 import { chromium } from 'playwright';
 import { cdnPage } from './example-link.js';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish, pageErrors } from './check.js';
+
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message)); // the canvas runs the reader's code: its errors are theirs
+const errors = pageErrors(p);
 await p.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
 await p.waitForSelector('.cm-content');
 await p.waitForTimeout(800);
@@ -118,5 +114,4 @@ check((await editorText()).includes('<section></section>'), 'typing <section> ad
 await p.screenshot({ path: 'shots/ide.png' });
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

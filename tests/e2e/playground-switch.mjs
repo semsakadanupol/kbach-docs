@@ -3,19 +3,15 @@
 // - Asking first: another example, HTML / React, or a blank page replaces the code, so with
 //   changes to lose a dialog asks first. Unchanged code switches at once.
 import { chromium } from 'playwright';
+import { check, finish, pageErrors } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const U = 'http://localhost:5176/playground';
 const b = await chromium.launch();
 const errors = [];
 
 const open = async (hash) => {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-  p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+  pageErrors(p, errors);
   await p.goto(U + hash, { waitUntil: 'networkidle' });
   await p.waitForTimeout(2500);
   return p;
@@ -295,5 +291,4 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

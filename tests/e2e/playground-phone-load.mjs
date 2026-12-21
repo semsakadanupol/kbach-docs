@@ -2,11 +2,8 @@
 // TypeScript until Code is opened, the engine once, and one loading message from the first frame
 // until the page shows.
 import { chromium } from 'playwright';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish } from './check.js';
+
 const URL = 'http://localhost:5176/playground';
 const b = await chromium.launch();
 
@@ -83,4 +80,4 @@ await s.close();
 
 check(errors.length === 0, 'no errors ' + errors.join(' | '));
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

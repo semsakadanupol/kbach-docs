@@ -3,17 +3,14 @@
 // after the editor. And a class list with the other kind of quote in it (content-['x']) is read
 // whole.
 import { chromium } from 'playwright';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish, pageErrors } from './check.js';
+
 const URL = 'http://localhost:5176/playground';
 const b = await chromium.launch();
 const errors = [];
 const open = async (route) => {
   const p = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
-  p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+  pageErrors(p, errors);
   if (route) await route(p);
   await p.goto(URL, { waitUntil: 'load' });
   await p.waitForSelector('.cm-editor:visible .cm-content');
@@ -94,5 +91,4 @@ const config = (colors) => 'window.kbachConfig = {\n  extend: { colors: ' + JSON
 
 check(!errors.length, 'no page errors ' + errors.join(' | '));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

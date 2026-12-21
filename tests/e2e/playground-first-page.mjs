@@ -1,11 +1,8 @@
 // The preview's first moments: an HTML page has Kbach's CSS from its first frame until the CDN
 // script's own rules take over, so nothing jumps; and what the first page doesn't need loads later.
 import { chromium } from 'playwright';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish } from './check.js';
+
 const URL = 'http://localhost:5176/playground';
 const ENGINE = '**/cdn.jsdelivr.net/**/*.wasm';
 const b = await chromium.launch();
@@ -114,4 +111,4 @@ for (const [width, height] of [[412, 823], [1350, 940]]) {
 }
 
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

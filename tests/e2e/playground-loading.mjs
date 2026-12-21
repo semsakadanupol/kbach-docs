@@ -1,11 +1,8 @@
 // While the playground's code loads, its outline shows: laid out as the
 // playground will be (the reader's layout and split), so nothing jumps.
 import { chromium } from 'playwright';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish } from './check.js';
+
 const URL = 'http://localhost:5176/playground';
 const b = await chromium.launch();
 
@@ -38,7 +35,7 @@ async function compare(viewport, saved) {
     );
   const loading = await p.evaluate(() => {
     const root = document.querySelector('[aria-label="Loading the playground"]');
-    const [header, body] = root.children;
+    const [header] = root.children;
     const r = (e) => {
       const b = e.getBoundingClientRect();
       return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) };
@@ -82,4 +79,4 @@ check(r.loading.status === 'rgb(199, 162, 93)', 'the placeholder’s editor has 
 check(r.loading.lines.length === 10 && r.loading.lines.every((w) => w > 20), 'every code line in the placeholder is drawn (' + r.loading.lines.join(', ') + ')');
 
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

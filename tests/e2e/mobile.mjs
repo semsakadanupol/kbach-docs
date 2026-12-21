@@ -6,13 +6,9 @@
 // press is checked with a pointer press; on a real phone :active follows the finger (iOS Safari
 // only with a touchstart listener on the page: Shell.tsx).
 import { chromium } from 'playwright';
+import { check, finish } from './check.js';
 
 const BASE = 'http://localhost:5176';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 
 const b = await chromium.launch();
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
@@ -101,4 +97,4 @@ check((await still.evaluate(() => getComputedStyle(document.querySelector('artic
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

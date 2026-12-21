@@ -6,17 +6,16 @@
 // them into content/ai-assistants.md. (No browser.)
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { check, finish } from './check.js';
 
 const require = createRequire(import.meta.url);
 const llms = readFileSync(require.resolve('@kbach/react/package.json').replace(/package\.json$/, 'llms.txt'), 'utf-8').replace(/\r\n/g, '\n');
 const rules = llms.split('## Rules for AI assistants\n')[1]?.trim();
 const version = require('@kbach/react/package.json').version;
-let failures = 0;
 for (const file of ['content/ai-assistants.md']) {
   const md = readFileSync(new URL('../../' + file, import.meta.url), 'utf-8').replace(/\r\n/g, '\n');
   const block = md.match(/^```text\n([\s\S]*?)^```/m)?.[1]?.trim();
   const ok = !!rules && block === rules;
-  if (!ok) failures++;
-  console.log((ok ? 'OK   ' : 'FAIL ') + file + ' has the AI rules of @kbach/react ' + version + (ok ? '' : ' (copy them from node_modules/@kbach/react/llms.txt)'));
+  check(ok, file + ' has the AI rules of @kbach/react ' + version + (ok ? '' : ' (copy them from node_modules/@kbach/react/llms.txt)'));
 }
-process.exit(failures ? 1 : 0);
+finish();

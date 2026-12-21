@@ -1,16 +1,12 @@
 // native-styles.js: the React Native style objects Kbach makes from the same classes, as a read-only editor tab.
 import { chromium } from 'playwright';
 import { cdnPage } from './example-link.js';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish, pageErrors } from './check.js';
+
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1920, height: 1000 }, colorScheme: 'light', permissions: ['clipboard-read', 'clipboard-write'] });
 const p = await ctx.newPage();
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+const errors = pageErrors(p);
 await p.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'networkidle' });
@@ -117,5 +113,4 @@ check(!(await p.$(shown + ' .cm-lintRange')), 'no class checks run on it');
 
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

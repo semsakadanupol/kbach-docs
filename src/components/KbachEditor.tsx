@@ -2024,7 +2024,6 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
       view.current?.dispatch({
         effects: tsCompartment.current.reconfigure(tsFor(tsPath)),
       });
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- tsFor reads refs only
     }, [tsPath]);
 
     // shown again after being hidden: measure, since sizes were zero meanwhile
@@ -2089,7 +2088,6 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
         lastStatus.current = "";
         reportStatus(view.current.state, view.current.hasFocus);
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [hidden]);
 
     return (

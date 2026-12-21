@@ -214,16 +214,6 @@ export const InspectIcon = (p: P) => (
     <path d="m12 12 8 3-3.5 1.5L15 20z" />
   </Icon>
 );
-export const MaximizeIcon = (p: P) => (
-  <Icon {...p}>
-    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-  </Icon>
-);
-export const MinimizeIcon = (p: P) => (
-  <Icon {...p}>
-    <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
-  </Icon>
-);
 export const KeyboardIcon = (p: P) => (
   <Icon {...p}>
     <rect x="2.5" y="6" width="19" height="12" rx="2" />

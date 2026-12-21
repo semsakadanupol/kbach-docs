@@ -3,17 +3,13 @@
 // real kbach.css, inline <script>/<style> in index.html, the VS Code look.
 import { chromium } from 'playwright';
 import { cdnPage } from './example-link.js';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish, pageErrors } from './check.js';
+
 const BASE = 'http://localhost:5176';
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
 const p = await ctx.newPage();
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+const errors = pageErrors(p);
 
 const frame = () => p.frames().find((f) => f !== p.mainFrame() && f.url() === 'about:srcdoc');
 const inCanvas = async (fn, arg) => {
@@ -46,7 +42,7 @@ await p.waitForTimeout(800);
 check(ctx.pages().length === 1 && new URL(p.url()).pathname === '/playground', 'the playground opens where the docs page was (one tab)');
 const pagesThere = await p.evaluate(() => history.length);
 // a few runs add nothing to the tab's history (an iframe navigated by srcdoc used to)
-for (const n of [1, 2, 3]) {
+for (let run = 0; run < 3; run++) {
   await p.click('button[aria-label="Reload"]');
   await p.waitForTimeout(500);
 }
@@ -272,5 +268,4 @@ check((await editorText()).includes('window.kbachConfig = {') && (await editorTe
 
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

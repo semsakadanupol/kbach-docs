@@ -6,7 +6,7 @@
     "dev": "node scripts/ts-files.mjs && next dev",
     "build": "node scripts/ts-files.mjs && next build && node scripts/fix-windows-export.mjs && node scripts/inline-css.mjs",
     "start": "node scripts/serve.mjs out 3000",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test:e2e": "npm run build && node tests/e2e/run.mjs",
     "indexnow": "node scripts/indexnow.mjs",

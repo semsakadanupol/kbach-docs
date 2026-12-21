@@ -3,17 +3,12 @@
 // color picker on an arbitrary color's swatch (bg-[#ff6600]). TypeScript's own features are
 // playground-typescript.mjs.
 import { chromium } from 'playwright';
+import { check, finish, pageErrors } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const encode = (t) => Buffer.from(t, 'utf-8').toString('base64url');
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+const errors = pageErrors(p);
 const canvas = () => p.frames().find((f) => f !== p.mainFrame() && f.url() === 'about:srcdoc');
 
 const html = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>Page</title>\n  </head>\n  <body>\n    <p id="x" class="bg-[#ff6600] p-4 text-white">Orange</p>\n  </body>\n</html>\n';
@@ -94,5 +89,4 @@ check(code.includes('bg-[#22c55e]') && !code.includes('#ff6600') && bg === 'rgb(
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

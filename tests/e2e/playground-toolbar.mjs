@@ -1,12 +1,8 @@
 // The preview's toolbar fits at every width: two rows at most, one where there's room,
 // and no button outside it or on top of another.
 import { chromium } from 'playwright';
+import { check, finish } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const b = await chromium.launch();
 // split: how much of a desktop the code takes, in percent
 const CASES = [{ w: 320 }, { w: 480 }, { w: 768 }, { w: 1024, split: 25 }, { w: 1024, split: 75 }, { w: 1440, split: 45 }, { w: 1920, split: 75 }];
@@ -38,4 +34,4 @@ for (const { w, split = 45 } of CASES) {
   await p.close();
 }
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

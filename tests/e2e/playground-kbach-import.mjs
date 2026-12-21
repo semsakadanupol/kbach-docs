@@ -3,12 +3,8 @@
 // is a plain page: no packages (an import is flagged), Kbach is window.Kbach. A sandboxed page gets
 // an in-memory localStorage (canvas-storage.js), which the dark mode store uses.
 import { chromium } from 'playwright';
+import { check, finish } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const BASE = 'http://localhost:5176';
 const encode = (text) => Buffer.from(text, 'utf-8').toString('base64url');
 const b = await chromium.launch();
@@ -108,5 +104,4 @@ const plain = await canvas().evaluate(() => ({ map: document.querySelector('scri
 check(plain.text === 'plain' && !plain.map.includes('@kbach/react'), 'a page that doesn’t import it gets no @kbach/react');
 
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

@@ -2,23 +2,18 @@
 // tags, picking one, Blank page), the edited dot and Reset, the wrap toggle and the right-edge gap, in real Chromium.
 import { existsSync, readFileSync } from 'fs';
 import { chromium } from 'playwright';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish, pageErrors } from './check.js';
+
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
 const p = await ctx.newPage();
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message)); // the canvas runs the reader's code: its errors are theirs
+const errors = pageErrors(p);
 await p.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'networkidle' });
 await p.waitForSelector('.cm-content >> visible=true');
 await p.waitForTimeout(800);
 const firstLine = () => p.$eval('.cm-line', (l) => l.textContent);
-const canvasStart = () => p.evaluate(() => document.querySelector('iframe[title="Playground canvas"]').contentDocument.body.innerHTML.trim().slice(0, 40));
 // the header's example name (the gallery button)
 const label = () => p.$eval('button[aria-haspopup="dialog"] .truncate.font-semibold', (e) => e.textContent.trim());
 const edited = () => p.$('[aria-label="(edited)"]');
@@ -226,5 +221,4 @@ check((await p.getAttribute(wrapBtn, 'aria-pressed')) === 'false' && !(await p.$
 // 8. a chip fix doesn't jump the cursor to the top
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

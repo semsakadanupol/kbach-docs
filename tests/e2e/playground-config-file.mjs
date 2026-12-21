@@ -1,13 +1,12 @@
 // kbach.config.js keeps its frame, as index.html keeps its skeleton: what select all, Delete,
 // typing and pasting leave, in the editor and on the page. The rules: tests/config-file.mjs.
 import { chromium } from 'playwright';
+import { check, finish, pageErrors } from './check.js';
+
 const BASE = process.env.BASE ?? 'http://localhost:5176';
-let failures = 0;
-const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FAIL ') + msg); if (!ok) failures++; };
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+const errors = pageErrors(p);
 await p.goto(BASE + '/playground', { waitUntil: 'networkidle' });
 
 const content = '.cm-editor:visible .cm-content';
@@ -107,5 +106,4 @@ for (const kind of ['HTML', 'React']) {
 }
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

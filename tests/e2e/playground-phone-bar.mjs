@@ -2,8 +2,8 @@
 // bar at the bottom, with a row of the keys a phone keyboard hides; nothing scrolls sideways, every
 // header button fits, and the ⋯ menu fits on screen.
 import { chromium } from 'playwright';
-let failures = 0;
-const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FAIL ') + msg); if (!ok) failures++; };
+import { check, finish } from './check.js';
+
 const b = await chromium.launch();
 const header = () => document.querySelector('section[aria-label="Code"]').parentElement.previousElementSibling;
 for (const [w, h] of [[320, 700], [360, 740], [390, 844], [768, 1024], [1440, 900]]) {
@@ -90,5 +90,4 @@ for (const [w, h] of [[320, 700], [360, 740], [390, 844], [768, 1024], [1440, 90
   await ctx.close();
 }
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

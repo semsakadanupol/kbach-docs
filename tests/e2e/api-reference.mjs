@@ -12,6 +12,7 @@ import { execFileSync } from 'child_process';
 import { createRequire } from 'module';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { check, finish } from './check.js';
 
 const require = createRequire(import.meta.url);
 const docs = new URL('../../', import.meta.url);
@@ -29,11 +30,6 @@ function pkgDir(pkg) {
   }
   return join(dir, 'package');
 }
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 
 /** The names an entry file exports: `export { a, b as c }`, `export type { T }`, `export function f`. */
 function exportsOf(src) {
@@ -65,4 +61,4 @@ for (const [pkg, page] of [
   const missingSub = subpaths.filter((s) => !md.includes(s));
   check(missingSub.length === 0, '/' + page + ' names its subpath exports' + (missingSub.length ? ' (missing: ' + missingSub.join(', ') + ')' : ''));
 }
-process.exit(failures ? 1 : 0);
+finish();

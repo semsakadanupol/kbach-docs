@@ -4,13 +4,9 @@
 import { chromium } from 'playwright';
 import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
+import { check, finish } from './check.js';
 
 const OUT = fileURLToPath(new URL('../../out/', import.meta.url));
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const BASE = 'http://localhost:5176';
 const REPO = 'https://github.com/semsakadanupol/kbach-docs'; // the docs' own repository
 const b = await chromium.launch();
@@ -145,4 +141,4 @@ check(llmsFull.includes('# Common mistakes') && llmsFull.includes('# React Nativ
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

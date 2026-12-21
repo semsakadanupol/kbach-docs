@@ -292,6 +292,7 @@ since a busy computer can make a wait too short. The fast checks with no browser
 | `home.mjs`, `mobile.mjs`, `layout-shift.mjs` | The home page, phones, nothing jumps |
 | `playground-*.mjs` | The playground, a file per feature |
 
+A new test starts from `check.js` (`check`, `pageErrors`, `siteErrors`, `finish`), as the others do.
 Tests that put an HTML page in the playground use `cdnPage(body)`, since a page without
 the CDN script isn't styled. On Windows, run from a path with a capital `C:`.
 

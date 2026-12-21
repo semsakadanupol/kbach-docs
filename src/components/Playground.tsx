@@ -504,13 +504,11 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
 
   useEffect(() => {
     if (canvas.current.ready) post({ type: 'dark', on: dark });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dark]);
 
   // a device picked or rotated: the running page hears it (no reload); a new canvas gets it built in
   useEffect(() => {
     if (canvas.current.ready) post({ type: 'device', device: canvasDevice });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canvasDevice]);
 
   // what the canvas says: ready, new classes, console output, the inspector's pick
@@ -593,7 +591,6 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the inspector picks in the preview: show it
     if (inspecting) setTab('preview');
     else post({ type: 'highlight-trail', trail: null });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inspecting]);
 
   // the picked element's tag, marked in the code
@@ -862,7 +859,6 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- toggleWrap only sets state
   }, []);
 
   /** The page as a standalone file: its HTML, CSS and script (without the playground's loop guard). */

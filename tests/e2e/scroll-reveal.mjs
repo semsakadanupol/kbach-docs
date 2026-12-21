@@ -1,14 +1,10 @@
 // The scroll reveal (components/scrollReveal.ts): blocks rise in as they reach the screen.
 // Every element.animate call is recorded, so the checks know which blocks played.
 import { chromium, firefox } from 'playwright';
+import { check, finish } from './check.js';
 
 const BASE = 'http://localhost:5176';
 const DONE = 1500; // a rise is 0.8s, after at most 150 + 8 × 70ms on load or 4 × 90ms later
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 
 const SCREENS = [
   { name: 'phone 390×844', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
@@ -175,4 +171,4 @@ for (const engine of [chromium, firefox]) {
   await rm.close();
   await b.close();
 }
-process.exit(failures ? 1 : 0);
+finish();

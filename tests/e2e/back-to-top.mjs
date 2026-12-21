@@ -3,12 +3,8 @@
 // corner on a phone without covering the page. Docs pages have it on every screen, and the "On this
 // page" column has no second one.
 import { chromium } from 'playwright';
+import { check, finish } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const U = 'http://localhost:5176';
 const b = await chromium.launch();
 const errors = [];
@@ -117,5 +113,4 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['deskto
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

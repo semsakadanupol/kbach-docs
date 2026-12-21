@@ -3,11 +3,8 @@
 import { chromium, firefox } from 'playwright';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish } from './check.js';
+
 const BASE = 'http://localhost:5176';
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -675,5 +672,4 @@ for (const motion of ['no-preference', 'reduce']) {
 
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

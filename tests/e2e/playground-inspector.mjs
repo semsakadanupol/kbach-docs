@@ -1,11 +1,8 @@
 // The inspector's state through realistic flows: nothing stale, nothing lost, nothing reordered.
 import { chromium } from 'playwright';
 import { cursorAfter, openExample } from './example-link.js';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish } from './check.js';
+
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
 const errors = [];
@@ -157,5 +154,4 @@ check((await panelText())?.includes('<h1>') && (await overlay()).selected, 'afte
 
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

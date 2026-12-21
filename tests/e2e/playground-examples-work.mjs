@@ -1,12 +1,8 @@
 // Every playground example, as HTML and as React: it opens with no problems and no console
 // errors, both versions are the same page, and its main controls do what they say.
 import { chromium } from 'playwright';
+import { check, finish } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const BASE = 'http://localhost:5176';
 const b = await chromium.launch();
 
@@ -202,5 +198,4 @@ for (const [size, steps] of [['desktop', DESKTOP], ['phone', PHONE]]) {
 }
 
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

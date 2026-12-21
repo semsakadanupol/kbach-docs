@@ -5,12 +5,8 @@
 //   in a card still works while a drag that starts on it doesn't click
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
+import { check, finish } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const b = await chromium.launch();
 
 // the snap points of a row: where each card's center lines up with the row's (scroll-snap-align: center)
@@ -119,5 +115,4 @@ const pEnd = await state();
 check(pg.held > 40 && pg.soon > 2 && pg.soon < pg.held && onPoint(pEnd), 'docs preview: the same, it glides back, no jump (' + JSON.stringify(pg) + ')');
 
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

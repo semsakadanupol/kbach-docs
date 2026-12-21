@@ -26,4 +26,5 @@ function previewClasses() {
   return [...out].sort();
 }
 
-export default { plugins: { '@kbach/react/postcss': { safelist: previewClasses() } } };
+const config = { plugins: { '@kbach/react/postcss': { safelist: previewClasses() } } };
+export default config;

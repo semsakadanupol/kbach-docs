@@ -5,12 +5,8 @@
 // - the arrow that opens a long value answers a tap in a 44px area, and a tap on the text opens
 //   and closes it; a text selection leaves it as it is
 import { chromium } from 'playwright';
+import { check, finish } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const b = await chromium.launch();
 
 // --- a phone
@@ -100,5 +96,4 @@ const selected = await p.evaluate(() => window.getSelection().toString());
 check(selected.length > 5 && (await expanded()) === 'true', 'selecting the open text to copy it leaves it open (' + JSON.stringify(selected.slice(0, 30)) + ')');
 
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

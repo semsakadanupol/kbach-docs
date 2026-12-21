@@ -3,12 +3,8 @@
 // docs list has finger-sized rows on a phone; and the playground's preview toolbar at tablet width
 // is two tidy rows, not one row that wraps.
 import { chromium } from 'playwright';
+import { check, finish } from './check.js';
 
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
 const U = 'http://localhost:5176';
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
@@ -70,5 +66,4 @@ t = await bar();
 check(t.view === t.devices && t.view === t.autorun, 'wide: the whole toolbar is one row ' + JSON.stringify(t));
 
 await b.close();
-console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
-process.exit(failures ? 1 : 0);
+finish();

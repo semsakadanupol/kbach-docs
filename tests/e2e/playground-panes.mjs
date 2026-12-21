@@ -1,16 +1,12 @@
 // The playground's Layout menu (where the code and the preview go), the
 // Auto-run switch's wording, and the rotate button's icon.
 import { chromium } from 'playwright';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish, pageErrors } from './check.js';
+
 const URL = 'http://localhost:5176/playground';
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-const errors = [];
-p.on('pageerror', (e) => !/about:srcdoc/.test(e.stack || '') && errors.push(e.message));
+const errors = pageErrors(p);
 await p.goto(URL, { waitUntil: 'networkidle' });
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'networkidle' });
@@ -123,4 +119,4 @@ await pick('Code left');
 await p.screenshot({ path: 'shots/playground-panes.png' });
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

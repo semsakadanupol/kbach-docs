@@ -1,11 +1,8 @@
 // The Installation page's setup tabs: each with its logo (a masked span, BrandIcon.tsx); when the bar is too
 // narrow for every name, the others show just their logo, and nothing is cut off.
 import { chromium } from 'playwright';
-let failures = 0;
-const check = (ok, msg) => {
-  console.log((ok ? 'OK   ' : 'FAIL ') + msg);
-  if (!ok) failures++;
-};
+import { check, finish } from './check.js';
+
 const URL = 'http://localhost:5176/installation';
 const b = await chromium.launch();
 
@@ -109,4 +106,4 @@ for (const [hash, tab] of [['next-groups', 'Next.js'], ['rn-babel', 'React Nativ
 }
 
 await b.close();
-process.exit(failures ? 1 : 0);
+finish();

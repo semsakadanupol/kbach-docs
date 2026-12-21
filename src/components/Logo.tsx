@@ -9,7 +9,7 @@ import { clsx } from '@kbach/react';
  * touch icon, the README and the playground's preview. The tab icon follows the browser's theme
  * instead.
  */
-export function Logo({ source, shown, className }: { source: 32 | 64 | 128 | 256; shown: number; className?: string }) {
+export function Logo({ source, shown, className }: { source: 32 | 64 | 128; shown: number; className?: string }) {
   return (
     <>
       <img src={'/kbach-logo-light-' + source + '.webp'} alt="" width={shown} height={shown} loading="lazy" decoding="async" className={clsx('block dark:hidden', className)} />
