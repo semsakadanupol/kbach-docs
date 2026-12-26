@@ -59,18 +59,18 @@ const sw = await p.$$eval('.cm-editor:visible .cm-kb-swatch', (s) => s.map((e) =
 check(sw.length === 1 && sw[0].includes('14, 165, 233'), 'a swatch sits in front of text-sky-6 (' + sw.join() + ')');
 
 // --- format + class sorting ---
-await setHtml('<div class="text-white flex p-4 bg-sky-6 hover:bg-sky-7 rounded-lg"><span>one</span><span>two</span></div>');
+await setHtml('<div class="hover:shadow-lg shadow-lg text-white flex p-4 bg-sky-6 hover:bg-sky-7 rounded-lg"><span>one</span><span>two</span></div>');
 await p.click('button:has-text("Format")');
 await p.waitForTimeout(2500);
 const formatted = await doc();
 check(/<div [^>]*>\n\s+<span>one<\/span>/.test(formatted), 'Format lays the HTML out:\n' + formatted);
 const order = /class="([^"]+)"/.exec(formatted)[1];
-check(order === 'flex rounded-lg bg-sky-6 p-4 text-white hover:bg-sky-7', 'and sorts the classes in engine order: ' + order);
+check(order === 'flex rounded-lg bg-sky-6 p-4 text-white shadow-lg hover:bg-sky-7 hover:shadow-lg', 'and sorts the classes in engine order: ' + order);
 check((await statusText()).includes('Formatted, classes sorted'), 'the status bar says so');
 await p.click(htmlEd);
 await p.keyboard.press('Control+z');
 await p.waitForTimeout(600);
-check((await body()).startsWith('<div class="text-white flex'), 'one Ctrl+Z undoes the whole format');
+check((await body()).startsWith('<div class="hover:shadow-lg shadow-lg text-white flex'), 'one Ctrl+Z undoes the whole format');
 await p.click(htmlEd);
 await p.keyboard.press('Shift+Alt+F');
 await p.waitForTimeout(1500);

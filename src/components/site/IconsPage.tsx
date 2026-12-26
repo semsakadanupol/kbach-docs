@@ -1,22 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clsx } from '@kbach/react';
 import { Icon, ICON_ANIMATIONS, ICON_MOTION_CSS, iconGroups, iconNames, iconSvg, type IconAnimation, type IconName, type IconVariant } from '@kbach/icons/react';
 import { BrandIcon, BRAND_ICONS, brandGroups, brandNames, brandSvg, brandTitle, hasBrandArt, isMonochrome, luminance, type BrandName, type BrandVariant } from '@kbach/icons/brands/react';
 import { ICON_WORDS } from '../../lib/iconWords';
+import { leave } from '../../lib/leave';
 import { useScrollLock } from '../../lib/scrollLock';
-import { ChevronRightIcon } from '../icons';
+import { useSwipeToClose } from './MobileNav';
+import { ArrowLeftIcon, ArrowRightIcon, BookIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DownloadIcon, GlobeIcon, GridIcon, ListIcon, ReloadIcon, SearchIcon } from '../icons';
 import { SiteLink } from '../SiteLink';
 import { BackToTop } from './BackToTop';
 import { Footer } from './Footer';
 
 // The icon browser, /kbach-icons: every icon and brand logo in @kbach/icons, drawn by the package.
-// It has the docs pages' three columns: the groups where the sidebar is, the icons, and the picked
-// icon where "On this page" is (a sheet from the bottom below xl, where that column has no room).
+// The groups are where the docs' sidebar is, and the icons fill the rest. A picked icon opens in a
+// popup over the page, laid out to fit without scrolling; its header stays put where it can't.
 // Search (names, groups and other words for them, lib/iconWords.ts) and the look
-// stay under the header; the picked icon has each look, the animations, and its code for React,
-// React Native, HTML and as an SVG file. Where you are is in the address (?set=, ?q=,
+// stay under the header; the picked icon has a stage with each look, the animations, its code for
+// React, React Native, HTML and as an SVG file, and its sizes. The page's own buttons use icons.tsx,
+// as on every page, so they play when pointed at. Where you are is in the address (?set=, ?q=,
 // ?group=, ?icon=), so a link shows the same thing.
 
 /** Which of the two the page shows: the icons or the brand logos. */
@@ -39,13 +42,14 @@ const IMPORTS: Record<Shelf, Record<Exclude<Kind, 'svg'>, string>> = {
 };
 
 /** The two sets, as the sidebar heads them. */
-const SHELVES: Record<Shelf, { label: string; icon: IconName }> = {
-  icons: { label: 'Icons', icon: 'grid' },
-  brands: { label: 'Brand logos', icon: 'globe' },
+const SHELVES: Record<Shelf, { label: string; icon: typeof GridIcon }> = {
+  icons: { label: 'Icons', icon: GridIcon },
+  brands: { label: 'Brand logos', icon: GlobeIcon },
 };
 
-/** Where a picked icon is drawn big: the dotted card of the docs' previews. */
-const STAGE = 'relative grid h-40 place-items-center rounded-xl border border-line bg-card shadow-sm [background-image:radial-gradient(circle,rgb(127_127_127/0.16)_1px,transparent_1px)] [background-size:16px_16px]';
+/** The sizes an icon is mostly used at: its class, and how many pixels that is. */
+const SIZES = { 'size-4': 16, 'size-5': 20, 'size-6': 24, 'size-8': 32, 'size-12': 48 } as const;
+type Size = keyof typeof SIZES;
 
 /** The words a search matches for each icon and logo: its name, its group, other words for it. */
 const HAYSTACK = new Map<string, string>([
@@ -67,24 +71,29 @@ function attrs(list: [string, string | number | true | undefined, unknown?][], h
 type Motion = IconAnimation | 'morph';
 const MOTIONS: readonly (Motion | undefined)[] = [undefined, 'morph', ...ICON_ANIMATIONS];
 
-function iconCode(kind: Kind, name: IconName, o: { variant: IconVariant; motion?: Motion }): string {
-  if (kind === 'svg') return iconSvg(name, { variant: o.variant }) ?? '';
+function iconCode(kind: Kind, name: IconName, o: { variant: IconVariant; motion?: Motion; size?: Size }): string {
+  const size = o.size ?? 'size-6';
+  if (kind === 'svg') return iconSvg(name, { variant: o.variant, size: SIZES[size] }) ?? '';
   const html = kind === 'html';
   const a = attrs([['name', name], ['variant', o.variant, 'outline'], o.motion === 'morph' ? ['morph', true] : ['animate', o.motion]], html);
-  if (html) return `<kb-icon${a} class="size-6"></kb-icon>`;
-  return `<Icon${a} className="${kind === 'native' ? 'size-6 text-ink' : 'size-6'}" />`;
+  if (html) return `<kb-icon${a} class="${size}"></kb-icon>`;
+  return `<Icon${a} className="${size}${kind === 'native' ? ' text-ink' : ''}" />`;
 }
 
-function brandCode(kind: Kind, name: BrandName, variant: BrandVariant): string {
-  if (kind === 'svg') return brandSvg(name, variant) ?? '';
+function brandCode(kind: Kind, name: BrandName, variant: BrandVariant, size: Size = 'size-6'): string {
+  if (kind === 'svg') return brandSvg(name, variant, { size: SIZES[size] }) ?? '';
   const a = attrs([['name', name], ['variant', variant, 'mono']], kind === 'html');
-  if (kind === 'html') return `<kb-brand${a} class="size-6"></kb-brand>`;
-  return `<BrandIcon${a} className="${kind === 'native' ? 'size-6 text-ink' : 'size-6'}" />`;
+  if (kind === 'html') return `<kb-brand${a} class="${size}"></kb-brand>`;
+  return `<BrandIcon${a} className="${size}${kind === 'native' ? ' text-ink' : ''}" />`;
 }
 
 /** A logo in a color as dark as the dark theme's page (navy, mostly), which would be lost on it: it gets a light tile there. */
 const lostOnDark = (name: BrandName, variant: BrandVariant) =>
   variant === 'brand' && !hasBrandArt(name) && !isMonochrome(BRAND_ICONS[name].hex) && luminance(BRAND_ICONS[name].hex) < 0.11;
+
+/** The looks to pick from, by name; on a phone each is a small drawing of itself, so they fit beside the set. */
+const lookLabels = <T extends string>(names: Record<T, string>, draw: (look: T) => ReactNode) =>
+  Object.fromEntries((Object.keys(names) as T[]).map((v) => [v, <span key={v} className="contents">{draw(v)}<span className="max-sm:sr-only">{names[v]}</span></span>])) as Record<T, ReactNode>;
 
 /** Copies text, and says so on the button for a moment. */
 function useCopy(): [string | null, (text: string, what: string) => void] {
@@ -126,7 +135,7 @@ function Segmented<T extends string>({ label, value, options, onChange, classNam
   );
 }
 
-function CopyButton({ text, what, copied, onCopy, children, className }: { text: string; what: string; copied: string | null; onCopy: (t: string, w: string) => void; children: ReactNode; className?: string }) {
+function CopyButton({ text, what, copied, onCopy, children, className, primary }: { text: string; what: string; copied: string | null; onCopy: (t: string, w: string) => void; children: ReactNode; className?: string; primary?: boolean }) {
   const done = copied === what;
   return (
     <button
@@ -134,11 +143,11 @@ function CopyButton({ text, what, copied, onCopy, children, className }: { text:
       onClick={() => onCopy(text, what)}
       className={clsx(
         'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition active:scale-[0.97] pointer-coarse:h-11',
-        done ? 'border-gold/60 bg-gold/10 text-ink' : 'border-line bg-card text-muted hover:border-gold/50 hover:text-ink',
+        primary ? 'border-transparent bg-accent text-accent-ink hover:opacity-90' : done ? 'border-gold/60 bg-gold/10 text-ink' : 'border-line bg-card text-muted hover:border-gold/50 hover:text-ink',
         className,
       )}
     >
-      <Icon name={done ? 'check' : 'copy'} morph className={clsx('size-4', done && 'text-gold')} />
+      <Icon name={done ? 'check' : 'copy'} morph className={clsx('size-4', done && !primary && 'text-gold')} />
       {done ? 'Copied' : children}
     </button>
   );
@@ -151,6 +160,8 @@ export function IconsPage() {
   const [variant, setVariant] = useState<IconVariant>('outline');
   const [brandVariant, setBrandVariant] = useState<BrandVariant>('brand');
   const [selected, setSelected] = useState<string | null>(null);
+  const [browsing, setBrowsing] = useState(false);
+  const closeGroups = useCallback(() => setBrowsing(false), []);
   const [copied, copy] = useCopy();
   const search = useRef<HTMLInputElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -187,16 +198,16 @@ export function IconsPage() {
     if (next !== window.location.pathname + window.location.search + window.location.hash) history.replaceState(history.state, '', next);
   }, [set, query, group, variant, brandVariant, selected]);
 
-  // "/" finds an icon here, not a docs page (the site's own search is still Ctrl+K); Esc closes the panel
+  // "/" finds an icon here, not a docs page (the site's own search is still Ctrl+K)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName));
-      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) {
+      if (e.key === '/' && !selected && !typing && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         e.stopPropagation();
         search.current?.focus();
         search.current?.select();
-      } else if (e.key === 'Escape' && selected && !typing) setSelected(null);
+      }
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
@@ -224,14 +235,13 @@ export function IconsPage() {
 
   const looks =
     set === 'icons' ? (
-      <Segmented label="Look" value={variant} options={ICON_LOOKS} onChange={setVariant} />
+      <Segmented label="Look" value={variant} options={lookLabels(ICON_LOOKS, (v) => <Icon name="star" variant={v} className="size-4 sm:hidden" />)} onChange={setVariant} />
     ) : (
-      <Segmented label="Logo look" value={brandVariant} options={BRAND_LOOKS} onChange={setBrandVariant} />
+      <Segmented label="Logo look" value={brandVariant} options={lookLabels(BRAND_LOOKS, (v) => <BrandIcon name="spotify" variant={v} className="size-4 sm:hidden" />)} onChange={setBrandVariant} />
     );
 
   const all = groups.reduce((n, g) => n + g.items.length, 0);
   const choices = [{ id: '', name: 'All', n: all }, ...groups.map((g) => ({ id: g.id, name: g.name, n: g.items.length }))];
-  const tileCode = (name: string) => (set === 'icons' ? iconCode('react', name as IconName, { variant }) : brandCode('react', name as BrandName, brandVariant));
   const pickGroup = (id: string) => {
     setGroup(id);
     // from far down a long list, the group's first icons would be above the screen
@@ -240,49 +250,22 @@ export function IconsPage() {
   };
   const icon = selected && set === 'icons' && (iconNames as readonly string[]).includes(selected) ? (selected as IconName) : null;
   const brand = selected && set === 'brands' && (brandNames as readonly string[]).includes(selected) ? (selected as BrandName) : null;
+  // the popup's arrows: through what the grid shows, or the whole set when that's one icon
+  const step = (by: 1 | -1) => {
+    const seen = shown.flatMap((g) => g.items);
+    const list: readonly string[] = seen.length > 1 ? seen : set === 'icons' ? iconNames : brandNames;
+    setSelected((name) => list[(list.indexOf(name ?? '') + by + list.length) % list.length] ?? name);
+  };
 
   return (
     <>
       {/* the motion CSS in the static HTML, as on the Icons page (with this id the package adds no second copy) */}
       <style id="kb-icon-motion" dangerouslySetInnerHTML={{ __html: ICON_MOTION_CSS }} />
-      <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-10 lg:px-8 xl:grid-cols-[15.5rem_minmax(0,1fr)_19rem]">
+      <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-10 lg:px-8">
         {/* the groups, drawn as the docs' sidebar */}
         <div className="hidden lg:block">
           <nav ref={sidebar} aria-label="Groups" className="sticky top-14 -ml-3 h-[calc(100dvh-3.5rem)] space-y-5 overflow-y-auto py-8 pr-2 text-sm [scrollbar-width:thin]">
-            {(Object.keys(SHELVES) as Shelf[]).map((s) => (
-              <div key={s}>
-                <button
-                  type="button"
-                  aria-expanded={set === s}
-                  onClick={() => set !== s && switchSet(s)}
-                  className="group flex w-full items-center gap-2.5 rounded-md px-2 py-1 text-left text-xs font-semibold tracking-[0.08em] text-ink uppercase transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-gold active:text-accent"
-                >
-                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-[#f5ead2] text-[13px] text-bronze shadow-sm ring-1 ring-gold/25 dark:bg-logo dark:text-gold" aria-hidden="true">
-                    <Icon name={SHELVES[s].icon} />
-                  </span>
-                  <span className="flex-1">{SHELVES[s].label}</span>
-                  <ChevronRightIcon className={clsx('text-sm text-faint transition-transform duration-200 group-hover:text-accent', set === s && 'rotate-90')} />
-                </button>
-                {set === s && (
-                  <ul className="mt-2 ml-5 space-y-px border-l border-line">
-                    {choices.map((g) => (
-                      <li key={g.id || 'all'}>
-                        <button
-                          type="button"
-                          aria-pressed={group === g.id}
-                          onClick={() => pickGroup(g.id)}
-                          disabled={g.n === 0}
-                          className="-ml-px flex w-[calc(100%+1px)] items-center justify-between border-l-2 border-transparent py-1.5 pr-3 pl-4 text-left text-muted transition-colors hover:border-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold disabled:opacity-40 aria-pressed:rounded-r-lg aria-pressed:border-gold aria-pressed:bg-gold/12 aria-pressed:font-semibold aria-pressed:text-accent"
-                        >
-                          {g.name}
-                          <span className="font-mono text-[11px] font-normal text-faint tabular-nums">{g.n}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
+            <GroupList set={set} group={group} choices={choices} onSet={switchSet} onPick={pickGroup} />
           </nav>
         </div>
 
@@ -293,9 +276,9 @@ export function IconsPage() {
             <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]">
               <SiteLink href="/icons" className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-gold/10 py-0.5 pr-2.5 pl-1 font-medium text-accent transition-colors hover:border-gold/60 active:border-gold/60">
                 <span className="grid size-5 place-items-center rounded-full bg-[#f5ead2] text-[11px] text-bronze dark:bg-logo dark:text-gold">
-                  <Icon name="book" />
+                  <BookIcon />
                 </span>
-                How to use them
+                Icons docs
               </SiteLink>
               <ChevronRightIcon className="text-xs text-faint" />
               <span className="text-muted">Kbach icons</span>
@@ -304,22 +287,40 @@ export function IconsPage() {
             <p className="mt-4 max-w-2xl text-lg leading-8 text-pretty text-muted">
               {iconNames.length} icons in three looks, with thirteen animations. And {brandNames.length} brand logos.
             </p>
+            <SiteLink href="/icons#set-it-up" className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-panel px-4 text-sm font-medium text-ink transition hover:border-gold/50 focus-visible:outline-2 focus-visible:outline-gold active:scale-[0.98] pointer-coarse:h-11">
+              Set up and use the icons
+              <ArrowRightIcon className="size-4 text-accent" />
+            </SiteLink>
             <div className="mt-8 h-px bg-linear-to-r from-gold/50 via-line to-transparent" />
           </header>
 
-          {/* the set and its looks: above the bar on a phone, where the bar holds only the search and
-              the groups (it would cover half the screen); from lg the looks are in the bar and the
-              set is in the sidebar */}
-          <div className="relative mt-6 flex flex-wrap items-center gap-3 lg:hidden">
+          {/* below lg the set and its looks are above the bar, which holds only the groups and the
+              search; from lg the looks are in the bar and the set is in the sidebar */}
+          <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 lg:hidden">
             <Segmented label="Show" value={set} onChange={switchSet} options={{ icons: SHELVES.icons.label, brands: SHELVES.brands.label }} />
             {looks}
           </div>
 
           {/* the tools stay in reach while the grid scrolls */}
           <div className="sticky top-14 z-20 -mx-4 mt-3 bg-page/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:mx-0 lg:mt-5 lg:px-0">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 lg:gap-4">
+              {/* the sidebar's groups, where there's no room for the sidebar */}
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={browsing}
+                onClick={() => setBrowsing(true)}
+                className="flex h-10 max-w-[45%] shrink-0 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-sm font-medium text-ink transition-colors hover:border-gold/50 focus-visible:outline-2 focus-visible:outline-gold active:border-gold/50 pointer-coarse:h-11 lg:hidden"
+              >
+                <ListIcon className="size-4 shrink-0 text-muted" />
+                <span className="truncate">
+                  <span className="sr-only">Groups: </span>
+                  {choices.find((g) => g.id === group)?.name}
+                </span>
+                <ChevronDownIcon className="size-3.5 shrink-0 text-faint" />
+              </button>
               <label className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-line bg-panel px-3 text-muted transition-colors focus-within:border-gold/60 focus-within:ring-2 focus-within:ring-gold/15 hover:border-gold/40 pointer-coarse:h-11">
-                <Icon name="search" className="size-4 shrink-0" />
+                <SearchIcon className="size-4 shrink-0" />
                 <input
                   ref={search}
                   type="search"
@@ -331,7 +332,7 @@ export function IconsPage() {
                 />
                 {query ? (
                   <button type="button" onClick={() => (setQuery(''), search.current?.focus())} aria-label="Clear the search" className="grid size-7 place-items-center rounded-md hover:bg-raised hover:text-ink pointer-coarse:size-9">
-                    <Icon name="close" className="size-4" />
+                    <CloseIcon className="size-4" />
                   </button>
                 ) : (
                   <kbd className="hidden rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted pointer-fine:block">/</kbd>
@@ -339,23 +340,9 @@ export function IconsPage() {
               </label>
               <div className="hidden items-center gap-4 lg:flex">{looks}</div>
             </div>
-            {/* the groups, as a row of chips on a narrow screen (the sidebar has them from lg) */}
-            <div className="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] lg:hidden">
-              {choices.map((g) => (
-                <button
-                  key={g.id || 'all'}
-                  type="button"
-                  aria-pressed={group === g.id}
-                  onClick={() => pickGroup(g.id)}
-                  className="shrink-0 rounded-full border border-line bg-panel px-3 py-1.5 text-[13px] whitespace-nowrap text-muted aria-pressed:border-gold/60 aria-pressed:bg-gold/10 aria-pressed:font-medium aria-pressed:text-accent pointer-coarse:py-2.5"
-                >
-                  {g.name} <span className="text-faint">{g.n}</span>
-                </button>
-              ))}
-            </div>
           </div>
 
-          <div ref={grid} className="relative scroll-mt-36 pt-3">
+          <div ref={grid} className="relative scroll-mt-32 pt-3">
             <p className="sr-only" aria-live="polite">
               {query || group ? count + (set === 'icons' ? ' icons' : ' logos') : ''}
             </p>
@@ -370,21 +357,7 @@ export function IconsPage() {
                 <ul className="-mx-2 grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-0.5">
                   {g.items.map((name) => (
                     <li key={name}>
-                      <button
-                        type="button"
-                        onClick={() => setSelected(name)}
-                        aria-label={set === 'icons' ? name : brandTitle(name as BrandName)}
-                        aria-pressed={selected === name}
-                        title={tileCode(name)}
-                        className="group flex h-[5.75rem] w-full flex-col items-center justify-center gap-3 rounded-2xl px-1 text-ink transition-colors hover:bg-gold/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:bg-gold/15 aria-pressed:bg-gold/12 aria-pressed:text-accent aria-pressed:ring-1 aria-pressed:ring-gold/50 aria-pressed:ring-inset"
-                      >
-                        {set === 'icons' ? (
-                          <TileIcon name={name as IconName} variant={variant} />
-                        ) : (
-                          <BrandIcon name={name as BrandName} variant={brandVariant} className={clsx('size-7 text-ink', lostOnDark(name as BrandName, brandVariant) && 'dark:rounded-md dark:bg-gray-1 dark:p-0.5')} />
-                        )}
-                        <span className="max-w-full truncate px-1 text-[11px] text-muted group-aria-pressed:text-accent">{name}</span>
-                      </button>
+                      <Tile set={set} name={name} look={set === 'icons' ? variant : brandVariant} picked={selected === name} onPick={setSelected} />
                     </li>
                   ))}
                 </ul>
@@ -392,7 +365,7 @@ export function IconsPage() {
             ))}
             {count === 0 && (
               <div className="px-6 py-16 text-center">
-                <Icon name="search" variant="duotone" className="mx-auto size-10 text-accent" />
+                <Icon name="search" variant="duotone" animate="auto" repeat={false} className="mx-auto size-10 text-accent" />
                 <p className="mt-4 font-display text-xl font-semibold text-ink">
                   Nothing called &ldquo;{query}&rdquo;{group ? ' in this group' : ''}
                 </p>
@@ -416,31 +389,28 @@ export function IconsPage() {
           <Footer />
         </main>
 
-        {icon ? (
-          <Panel onClose={() => setSelected(null)} label={icon}>
-            <IconDetail name={icon} variant={variant} setVariant={setVariant} copied={copied} copy={copy} onPick={setSelected} />
-          </Panel>
-        ) : brand ? (
-          <Panel onClose={() => setSelected(null)} label={brandTitle(brand)}>
-            <BrandDetail name={brand} variant={brandVariant} setVariant={setBrandVariant} copied={copied} copy={copy} />
-          </Panel>
-        ) : (
-          <div className="hidden xl:block">
-            <div className="sticky top-14 py-10 text-[13px] text-muted">
-              <p className="mb-3 font-semibold text-ink">Pick {set === 'icons' ? 'an icon' : 'a logo'}</p>
-              <div className={clsx(STAGE, 'mb-4')}>
-                <Icon name="pointer" variant="duotone" className="size-14 text-accent" />
-              </div>
-              <p className="leading-6 text-pretty">Its looks{set === 'icons' ? ', animations' : ''} and code for React, React Native and HTML show here. You can save it as an SVG file too.</p>
-              <p className="mt-6 mb-2 font-semibold text-ink">Install</p>
-              <div className="flex items-center gap-2 rounded-lg border border-line bg-panel py-1 pr-1 pl-3">
-                <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">npm install @kbach/icons</code>
-                <CopyButton text="npm install @kbach/icons" what="install" copied={copied} onCopy={copy} className="h-7 px-2 text-xs">
-                  Copy
-                </CopyButton>
-              </div>
-            </div>
-          </div>
+        <Drawer open={browsing} onClose={closeGroups}>
+          <GroupList
+            set={set}
+            group={group}
+            choices={choices}
+            onSet={switchSet}
+            onPick={(id) => {
+              closeGroups();
+              // two frames later, once the drawer is moving: drawing hundreds of icons first would hold it still
+              requestAnimationFrame(() => requestAnimationFrame(() => pickGroup(id)));
+            }}
+          />
+        </Drawer>
+        {icon && (
+          <Popup onClose={() => setSelected(null)} onStep={step} label={icon} name={icon} title={icon} note={iconNote(icon)} copied={copied} copy={copy}>
+            <IconDetail name={icon} look={variant} copied={copied} copy={copy} />
+          </Popup>
+        )}
+        {brand && (
+          <Popup onClose={() => setSelected(null)} onStep={step} label={brandTitle(brand)} name={brand} title={brandTitle(brand)} note={brandNote(brand)} copied={copied} copy={copy}>
+            <BrandDetail name={brand} look={brandVariant} copied={copied} copy={copy} />
+          </Popup>
         )}
       </div>
       <BackToTop />
@@ -448,9 +418,31 @@ export function IconsPage() {
   );
 }
 
+/** One icon or logo in the grid. Memoized: a copy, a pick or a typed letter would otherwise draw all of them again. */
+const Tile = memo(function Tile({ set, name, look, picked, onPick }: { set: Shelf; name: string; look: IconVariant | BrandVariant; picked: boolean; onPick: (name: string) => void }) {
+  const icon = set === 'icons';
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(name)}
+      aria-label={icon ? name : brandTitle(name as BrandName)}
+      aria-pressed={picked}
+      title={icon ? iconCode('react', name as IconName, { variant: look as IconVariant }) : brandCode('react', name as BrandName, look as BrandVariant)}
+      className="group flex h-[5.75rem] w-full flex-col items-center justify-center gap-3 rounded-2xl px-1 text-ink transition-colors hover:bg-gold/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:bg-gold/15 aria-pressed:bg-gold/12 aria-pressed:text-accent aria-pressed:ring-1 aria-pressed:ring-gold/50 aria-pressed:ring-inset"
+    >
+      {icon ? (
+        <TileIcon name={name as IconName} variant={look as IconVariant} />
+      ) : (
+        <BrandIcon name={name as BrandName} variant={look as BrandVariant} className={clsx('size-7 text-ink', lostOnDark(name as BrandName, look as BrandVariant) && 'dark:rounded-md dark:bg-gray-1 dark:p-0.5')} />
+      )}
+      <span className="max-w-full truncate px-1 text-[11px] text-muted group-aria-pressed:text-accent">{name}</span>
+    </button>
+  );
+});
+
 /**
  * A tile's icon: it plays its own motion while its button is hovered. Only then does it ask for
- * one, so the page doesn't start with 251 icons' keyframes.
+ * one, so the page doesn't start with every icon's keyframes.
  */
 function TileIcon({ name, variant }: { name: IconName; variant: IconVariant }) {
   const box = useRef<HTMLSpanElement>(null);
@@ -474,96 +466,383 @@ function TileIcon({ name, variant }: { name: IconName; variant: IconVariant }) {
   );
 }
 
-/** The picked icon: the docs' third column on a wide screen, a sheet from the bottom on a smaller one (with a backdrop, and the page held still). */
-function Panel({ children, onClose, label }: { children: ReactNode; onClose: () => void; label: string }) {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 1279px)');
-    const on = () => setNarrow(mq.matches);
-    on();
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  useScrollLock(narrow);
-  return (
-    <>
-      <div aria-hidden="true" onClick={onClose} className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] xl:hidden" />
-      <aside
-        aria-label={label}
-        className="kb-panel fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[85dvh] max-w-xl overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line bg-page px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl animate-[kb-sheet-in_220ms_cubic-bezier(0.22,1,0.36,1)] [scrollbar-width:thin] xl:sticky xl:top-14 xl:z-10 xl:mx-0 xl:h-[calc(100dvh-3.5rem)] xl:max-h-none xl:self-start xl:overscroll-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:px-1 xl:py-10 xl:shadow-none xl:animate-[kbd-fade_250ms_ease-out]"
+type Choice = { id: string; name: string; n: number };
+
+/** The two sets and the open one's groups: the sidebar, and the drawer that takes its place below lg. */
+function GroupList({ set, group, choices, onSet, onPick }: { set: Shelf; group: string; choices: Choice[]; onSet: (s: Shelf) => void; onPick: (id: string) => void }) {
+  return (Object.entries(SHELVES) as [Shelf, (typeof SHELVES)[Shelf]][]).map(([s, { label, icon: ShelfIcon }]) => (
+    <div key={s}>
+      <button
+        type="button"
+        aria-expanded={set === s}
+        onClick={() => set !== s && onSet(s)}
+        className="group flex w-full items-center gap-2.5 rounded-md px-2 py-1 text-left text-xs font-semibold tracking-[0.08em] text-ink uppercase transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-gold active:text-accent"
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line xl:hidden" aria-hidden="true" />
-        <div className="relative">
-          <button type="button" onClick={onClose} aria-label="Close" className="absolute -top-1 right-0 z-10 grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-gold pointer-coarse:size-11">
-            <Icon name="close" className="size-4" />
+        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-[#f5ead2] text-[13px] text-bronze shadow-sm ring-1 ring-gold/25 dark:bg-logo dark:text-gold" aria-hidden="true">
+          <ShelfIcon />
+        </span>
+        <span className="flex-1">{label}</span>
+        <ChevronRightIcon className={clsx('text-sm text-faint transition-transform duration-200 group-hover:text-accent', set === s && 'rotate-90')} />
+      </button>
+      {set === s && (
+        <ul className="mt-2 ml-5 space-y-px border-l border-line">
+          {choices.map((g) => (
+            <li key={g.id || 'all'}>
+              <button
+                type="button"
+                aria-pressed={group === g.id}
+                onClick={() => onPick(g.id)}
+                disabled={g.n === 0}
+                className="-ml-px flex w-[calc(100%+1px)] items-center justify-between border-l-2 border-transparent py-1.5 pr-3 pl-4 text-left text-muted transition-colors hover:border-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold disabled:opacity-40 pointer-coarse:py-2.5 aria-pressed:rounded-r-lg aria-pressed:border-gold aria-pressed:bg-gold/12 aria-pressed:font-semibold aria-pressed:text-accent"
+              >
+                {g.name}
+                <span className="font-mono text-[11px] font-normal text-faint tabular-nums">{g.n}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  ));
+}
+
+/**
+ * The groups below lg: the docs' phone menu again (from the left, and a finger can drag it back
+ * out), as a native <dialog>, which keeps the focus in it and gives it back to the button.
+ */
+function Drawer({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const swipe = useSwipeToClose(panel, onClose);
+  useEffect(() => {
+    const el = dialog.current!;
+    if (open) {
+      if (!el.open) el.showModal();
+      panel.current!.focus();
+      el.getBoundingClientRect(); // laid out off the screen first, so it slides in from there
+      el.dataset.shown = '';
+      return;
+    }
+    if (!el.open) return;
+    // it slides out while the dialog is still open, then closes (CSS's allow-discrete would do both,
+    // but only Chromium runs it on the way out). Only the panel's own slide counts: the icon just tapped
+    // may still be playing
+    let stay = false;
+    delete el.dataset.shown;
+    void Promise.allSettled(panel.current!.getAnimations().map((a) => a.finished)).then(() => stay || el.close());
+    return () => {
+      stay = true;
+    };
+  }, [open]);
+  useEffect(() => {
+    // a turned tablet gets the sidebar back
+    const wide = window.matchMedia('(min-width: 1024px)');
+    wide.addEventListener('change', onClose);
+    return () => wide.removeEventListener('change', onClose);
+  }, [onClose]);
+  useScrollLock(open);
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="Groups"
+      onClose={onClose} // (closed by the browser itself: a second Esc can)
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onKeyDown={(e) => {
+        // the site's search opens under a dialog, so this one makes way
+        if (e.key === 'k' && (e.ctrlKey || e.metaKey)) onClose();
+      }}
+      className="kb-drawer fixed inset-0 m-0 size-full max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-ink"
+    >
+      <div data-backdrop="" onClick={onClose} style={swipe.backdropStyle} className="absolute inset-0 bg-scrim/50 backdrop-blur-sm" />
+      <div ref={panel} tabIndex={-1} {...swipe.handlers} style={swipe.panelStyle} data-panel="" className="absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] touch-pan-y flex-col border-r border-line bg-page shadow-2xl outline-none">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line pr-2 pl-4">
+          <h2 className="font-display text-xl font-semibold text-ink">Groups</h2>
+          <button type="button" onClick={onClose} aria-label="Close the groups" className={clsx(HEAD_BUTTON)}>
+            <CloseIcon className="size-4.5" />
           </button>
-          {children}
         </div>
-      </aside>
-      <style>{'@keyframes kb-sheet-in{from{transform:translateY(100%)}}@media (prefers-reduced-motion:reduce){.kb-panel{animation:none!important}}'}</style>
-    </>
+        <nav aria-label="Groups" className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-sm">
+          {children}
+        </nav>
+      </div>
+      <style>
+        {'.kb-drawer::backdrop{background:none}.kb-drawer [data-panel]{transform:translateX(-100%);transition:transform 300ms ease-out}.kb-drawer [data-backdrop]{opacity:0;transition:opacity 200ms}.kb-drawer[data-shown] [data-panel]{transform:none}.kb-drawer[data-shown] [data-backdrop]{opacity:1}@media (prefers-reduced-motion:reduce){.kb-drawer,.kb-drawer *{transition:none!important}}'}
+      </style>
+    </dialog>
   );
 }
 
-function CodeBox({ code, kind, set, copied, copy, fileName }: { code: string; kind: Kind; set: Shelf; copied: string | null; copy: (t: string, w: string) => void; fileName: string }) {
+/** The popup's line under an icon's name: its group, and other words for it. */
+function iconNote(name: IconName): string {
+  const group = iconGroups.find((g) => (g.icons as readonly string[]).includes(name))!;
+  const words = ICON_WORDS[name];
+  return group.name + (words ? ' · also ' + words.split(' ').slice(0, 4).join(', ') : '');
+}
+
+const brandNote = (name: BrandName) => brandGroups.find((g) => (g.brands as readonly string[]).includes(name))!.name + ' · ' + name;
+
+const HEAD_BUTTON = clsx('grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-gold active:bg-raised pointer-coarse:size-11');
+
+/**
+ * The picked icon, in a popup over the page. A native <dialog>: the browser keeps the focus in it
+ * and gives it back to the tile after. The header doesn't scroll; what's under it does, only when
+ * the screen is too small for it. The left and right keys go through the icons.
+ */
+function Popup({ children, onClose, onStep, label, name, title, note, copied, copy }: { children: ReactNode; onClose: () => void; onStep: (by: 1 | -1) => void; label: string; name: string; title: string; note: string; copied: string | null; copy: (t: string, w: string) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const outer = useCallback((el: HTMLDialogElement | null) => {
+    dialog.current = el;
+    return leave(el);
+  }, []);
+  // a layout effect: its cleanup closes the dialog while it's still in the page, which gives the focus back
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    el?.showModal();
+    el?.focus(); // the popup, not its first button, which would open with a ring around it
+    return () => el?.close();
+  }, []);
+  useScrollLock(true);
   return (
-    <div className="mt-3 space-y-2">
+    <dialog
+      ref={outer}
+      data-leave="pop"
+      tabIndex={-1}
+      aria-label={label}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // the dialog itself is only hit outside its content: on the backdrop
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') onStep(-1);
+        else if (e.key === 'ArrowRight') onStep(1);
+        else if (e.key === '/') e.stopPropagation();
+        // the site's search opens under a dialog, so this one makes way
+        else if (e.key === 'k' && (e.ctrlKey || e.metaKey)) onClose();
+      }}
+      className="kb-popup fixed inset-0 m-auto h-fit max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-4xl overflow-hidden rounded-2xl border border-line bg-page p-0 text-ink shadow-2xl outline-none"
+    >
+      <div className="flex max-h-[calc(100dvh-1.625rem)] flex-col">
+        <header className="flex shrink-0 items-center border-b border-line py-1.5 pr-2 pl-4 sm:gap-1 sm:py-2.5 sm:pr-2.5 sm:pl-6">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <h2 className="min-w-0 font-display text-lg leading-tight font-semibold wrap-break-word text-ink sm:text-2xl">{title}</h2>
+              <button type="button" onClick={() => copy(name, 'name')} aria-label={'Copy the name ' + name} title="Copy the name" className="grid size-7 shrink-0 place-items-center rounded-md text-faint hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-gold">
+                <Icon name={copied === 'name' ? 'check' : 'copy'} morph className="size-3.5" />
+              </button>
+            </div>
+            <p className="truncate text-[13px] text-muted">{note}</p>
+          </div>
+          <button type="button" onClick={() => onStep(-1)} aria-label="Previous" title="Previous (left arrow key)" className={HEAD_BUTTON}>
+            <ArrowLeftIcon className="size-4.5" />
+          </button>
+          <button type="button" onClick={() => onStep(1)} aria-label="Next" title="Next (right arrow key)" className={HEAD_BUTTON}>
+            <ArrowRightIcon className="size-4.5" />
+          </button>
+          <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className={HEAD_BUTTON}>
+            <CloseIcon className="size-4.5" />
+          </button>
+        </header>
+        <div data-popup-body="" className="grid min-h-0 overflow-y-auto overscroll-contain p-4 [scrollbar-width:thin] max-sm:gap-[clamp(0.5rem,3.5dvh_-_0.75rem,1.25rem)] sm:grid-cols-2 sm:gap-5 sm:p-5 md:gap-7 md:p-6">{children}</div>
+      </div>
+      <style>
+        {'.kb-popup{animation:kb-popup-in 220ms cubic-bezier(0.22,1,0.36,1)}.kb-popup::backdrop{background:rgb(0 0 0/.45);backdrop-filter:blur(3px);animation:kbd-fade 200ms ease-out}@keyframes kb-popup-in{from{opacity:0;transform:translateY(12px) scale(.97)}}@keyframes kb-stage-in{from{transform:scale(.8);opacity:0}}@media (prefers-reduced-motion:reduce){.kb-popup,.kb-popup::backdrop{animation:none}}'}
+      </style>
+    </dialog>
+  );
+}
+
+/** One of the popup's two columns; on a phone they follow each other, further apart the taller it is. */
+function Column({ children }: { children: ReactNode }) {
+  return <div className="flex min-w-0 flex-col max-sm:gap-[clamp(0.5rem,3.5dvh_-_0.75rem,1.25rem)] sm:gap-5">{children}</div>;
+}
+
+/** The dotted card a picked icon is drawn big on, with its looks along the bottom (on a phone, down its side: the picture keeps its height). */
+function Stage({ children, looks }: { children: ReactNode; looks?: ReactNode }) {
+  return (
+    <div className="flex overflow-hidden rounded-2xl border border-line bg-card shadow-sm sm:flex-1 sm:flex-col">
+      <div className="relative grid min-w-0 flex-1 place-items-center [background-image:radial-gradient(circle,rgb(127_127_127/0.16)_1px,transparent_1px)] [background-size:16px_16px] sm:min-h-52">{children}</div>
+      {looks}
+    </div>
+  );
+}
+
+/** The looks, along the bottom of the stage, or down its side on a phone. */
+function Looks<T extends string>({ value, options, onChange, draw }: { value: T; options: Record<T, string>; onChange: (v: T) => void; draw: (v: T) => ReactNode }) {
+  return (
+    <div role="radiogroup" aria-label="Look" className="grid w-32 shrink-0 divide-y divide-line border-l border-line sm:w-auto sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:border-t sm:border-l-0">
+      {(Object.keys(options) as T[]).map((v) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={value === v}
+          onClick={() => onChange(v)}
+          className="flex h-11 items-center gap-2 px-3 text-xs whitespace-nowrap text-muted transition-colors hover:bg-gold/8 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:bg-gold/12 aria-checked:bg-gold/12 aria-checked:font-medium aria-checked:text-accent sm:h-auto sm:flex-col sm:justify-center sm:gap-1.5 sm:px-0 sm:py-2.5"
+        >
+          {draw(v)}
+          {options[v]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The sizes, each drawn at its own. The one picked is in the code. */
+function Sizes({ value, onChange, draw }: { value: Size; onChange: (v: Size) => void; draw: (px: number) => ReactNode }) {
+  return (
+    <div role="radiogroup" aria-label="Size" className="flex flex-1 items-stretch justify-between">
+      {(Object.keys(SIZES) as Size[]).map((v) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={value === v}
+          title={v}
+          onClick={() => onChange(v)}
+          className="flex min-w-10 flex-1 flex-col items-center justify-end gap-2 rounded-xl px-1 py-2 font-mono text-xs text-muted sm:flex-none sm:pb-1.5 sm:text-[11px] transition-colors hover:bg-gold/8 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:bg-gold/12 aria-checked:bg-gold/12 aria-checked:text-accent"
+        >
+          {/* a phone has room for the numbers only */}
+          <span className="hidden sm:block">{draw(SIZES[v])}</span>
+          <span>
+            {SIZES[v]}
+            <span className="sr-only"> pixels</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The code in one card: what it's for, the import line, the code, and the buttons that take it. */
+function CodeCard({ kind, setKind, code, set, copied, copy, fileName }: { kind: Kind; setKind: (k: Kind) => void; code: string; set: Shelf; copied: string | null; copy: (t: string, w: string) => void; fileName: string }) {
+  return (
+    <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-panel sm:h-56">
+      <div role="radiogroup" aria-label="Code for" className="flex shrink-0 border-b border-line px-1.5">
+        {(Object.keys(KINDS) as Kind[]).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={kind === k}
+            onClick={() => setKind(k)}
+            className="-mb-px flex-auto border-b-2 border-transparent px-1.5 py-2 text-[12.5px] font-medium whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:text-ink aria-checked:border-gold aria-checked:text-ink pointer-coarse:py-2.5"
+          >
+            {KINDS[k]}
+          </button>
+        ))}
+      </div>
       {kind !== 'svg' && (
-        <div className="flex items-center gap-2 rounded-lg border border-line bg-panel py-1 pr-1 pl-3">
-          <code className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{IMPORTS[set][kind]}</code>
-          <CopyButton text={IMPORTS[set][kind]} what="import" copied={copied} onCopy={copy} className="h-7 px-2 text-xs pointer-coarse:h-9">
-            Import
-          </CopyButton>
-        </div>
-      )}
-      <pre className={clsx('overflow-x-auto rounded-lg border border-line bg-panel p-3 font-mono text-[12.5px] leading-relaxed text-ink', kind === 'svg' ? 'max-h-40 break-all whitespace-pre-wrap' : 'whitespace-pre-wrap')}>
-        <code>{code}</code>
-      </pre>
-      <div className="flex flex-wrap gap-2">
-        <CopyButton text={code} what="code" copied={copied} onCopy={copy} className="flex-1">
-          {kind === 'svg' ? 'Copy SVG' : 'Copy code'}
-        </CopyButton>
-        {kind === 'svg' && (
+        <div className="flex shrink-0 items-start gap-1 border-b border-line/70 py-1.5 pr-1.5 pl-3">
+          <code className={clsx('min-w-0 flex-1 py-1 font-mono text-[11px] leading-4 text-muted sm:text-[11.5px] sm:leading-5', kind === 'html' ? 'break-all' : 'wrap-break-word')}>{IMPORTS[set][kind]}</code>
           <button
             type="button"
-            onClick={() => download(fileName, code)}
-            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-sm font-medium text-muted transition hover:border-gold/50 hover:text-ink active:scale-[0.97] pointer-coarse:h-11"
+            onClick={() => copy(IMPORTS[set][kind], 'import')}
+            aria-label="Copy the import line"
+            title="Copy the import line"
+            className="grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-gold active:bg-raised pointer-coarse:size-10"
           >
-            <Icon name="download" className="size-4" />
-            Download {fileName}
+            <Icon name={copied === 'import' ? 'check' : 'copy'} morph className={clsx('size-3.5', copied === 'import' && 'text-gold')} />
           </button>
-        )}
+        </div>
+      )}
+      {/* on a phone the buttons are beside the code, not under it */}
+      <div className="flex items-center sm:min-h-0 sm:flex-1 sm:flex-col sm:items-stretch">
+        <pre className={clsx('m-0 min-w-0 flex-1 overflow-auto py-2 pl-3 font-mono text-[11.5px] leading-normal whitespace-pre-wrap text-ink [scrollbar-width:thin] sm:min-h-0 sm:py-3 sm:pr-3 sm:text-[12.5px] sm:leading-relaxed', kind === 'svg' && 'max-h-28 break-all sm:max-h-none')}>
+          <code>{code}</code>
+        </pre>
+        <div className="flex shrink-0 flex-col gap-2 p-2 sm:flex-row sm:pt-1">
+          <CopyButton primary text={code} what="code" copied={copied} onCopy={copy} className="min-w-[5.25rem] max-sm:px-2 sm:flex-1">
+            <span>
+              Copy<span className="max-sm:sr-only">{kind === 'svg' ? ' SVG' : ' code'}</span>
+            </span>
+          </CopyButton>
+          {kind === 'svg' && (
+            <button
+              type="button"
+              onClick={() => download(fileName, code)}
+              aria-label={'Download ' + fileName}
+              title={'Download ' + fileName}
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-sm font-medium text-muted transition hover:border-gold/50 hover:text-ink active:scale-[0.97] pointer-coarse:h-11 sm:flex-1"
+            >
+              <DownloadIcon className="size-4" />
+              <span className="max-sm:sr-only">Download</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** `phone`: where a phone has the heading. Beside a one-line row, or nowhere for the code, whose tabs say it. */
+function Section({ title, phone = 'above', children }: { title: string; phone?: 'above' | 'beside' | 'none'; children: ReactNode }) {
   return (
-    <section className="border-t border-line py-4">
-      <h3 className="mb-2.5 text-[13px] font-semibold text-ink">{title}</h3>
+    <section className={clsx(phone === 'beside' && 'max-sm:flex max-sm:items-center max-sm:gap-3')}>
+      <h3 className={clsx('text-[13px] font-semibold text-ink sm:mb-2', phone === 'above' && 'max-sm:mb-1', phone === 'none' && 'max-sm:sr-only')}>{title}</h3>
       {children}
     </section>
   );
 }
 
-function IconDetail({ name, variant, setVariant, copied, copy, onPick }: { name: IconName; variant: IconVariant; setVariant: (v: IconVariant) => void; copied: string | null; copy: (t: string, w: string) => void; onPick: (n: string) => void }) {
+/** One animation, as the icon itself: it plays while it's pointed at or holds the focus, and a click puts it on the stage. */
+function MotionTile({ motion, name, next, variant, picked, onPick }: { motion?: Motion; name: IconName; next: IconName; variant: IconVariant; picked: boolean; onPick: () => void }) {
+  const [on, setOn] = useState(false);
+  const morph = motion === 'morph';
+  return (
+    <button
+      type="button"
+      aria-pressed={picked}
+      onClick={() => {
+        // on the stage now: the same thing twice, out of step, would only distract
+        setOn(false);
+        onPick();
+      }}
+      onPointerEnter={(e) => setOn(e.pointerType !== 'touch')}
+      onPointerLeave={() => setOn(false)}
+      onFocus={(e) => setOn(e.currentTarget.matches(':focus-visible'))}
+      onBlur={() => setOn(false)}
+      className="flex min-w-0 flex-col items-center gap-1 rounded-xl border border-transparent py-[clamp(0.1875rem,2dvh_-_0.625rem,0.5rem)] text-[11px] sm:gap-1.5 sm:py-2 text-muted transition-colors hover:bg-gold/8 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:bg-gold/12 aria-pressed:bg-gold/12 aria-pressed:font-medium aria-pressed:border-gold/40 aria-pressed:text-accent"
+    >
+      {/* (a new icon or look is a new picture here: only pointing at the tile morphs it) */}
+      <Icon key={name + variant} name={morph && on ? next : name} variant={variant} animate={on && !morph ? motion : undefined} morph={morph} className="size-5 sm:size-6" />
+      {motion ?? 'Default'}
+    </button>
+  );
+}
+
+/** `look`: the grid's, to start from. The popup's own is apart: drawing the whole grid again with each change would lag. */
+function IconDetail({ name, look, copied, copy }: { name: IconName; look: IconVariant; copied: string | null; copy: (t: string, w: string) => void }) {
+  const [variant, setVariant] = useState(look);
   const [motion, setMotion] = useState<Motion | undefined>(undefined);
-  const animate = motion === 'morph' ? undefined : motion;
   const [replay, setReplay] = useState(0);
   const [kind, setKind] = useState<Kind>('react');
+  const [size, setSize] = useState<Size>('size-6');
   const group = iconGroups.find((g) => (g.icons as readonly string[]).includes(name))!;
-  const words = ICON_WORDS[name];
-  const code = iconCode(kind, name, { variant, motion });
+  const here = name + ' ' + variant;
+  // With no animation picked, an icon plays its own motion once as it opens, then stands still.
+  // `hello` names the icon and look that does, so another look of it just shows.
+  const [opened, setOpened] = useState(name);
+  const [hello, setHello] = useState<string | null>(here);
+  if (opened !== name) {
+    setOpened(name);
+    setHello(here);
+  }
+  const once = !motion && hello === here;
+  const animate = motion === 'morph' ? undefined : (motion ?? (once ? 'auto' : undefined));
   // to show a morph there must be something to change into: the next icon of the group, and back.
   // `away` names the icon and look it left, so picking another one ends the trip
   const [away, setAway] = useState<string | null>(null);
   const trip = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => trip.current.forEach(clearTimeout), []);
-  const here = name + ' ' + variant;
-  const next = group.icons[(group.icons.indexOf(name) + 1) % group.icons.length];
-  const pick = (m: Motion | undefined) => {
+  const next = group.icons[(group.icons.indexOf(name) + 1) % group.icons.length] as IconName;
+  const play = (m: Motion | undefined, greet: boolean) => {
     setMotion(m);
+    setHello(greet ? here : null);
     setReplay((r) => r + 1);
     trip.current.forEach(clearTimeout);
     setAway(null);
@@ -571,142 +850,105 @@ function IconDetail({ name, variant, setVariant, copied, copy, onPick }: { name:
   };
   return (
     <>
-      <div className="pb-5">
-        <div className="flex items-start gap-2 pr-10">
-          <h2 className="min-w-0 font-display text-2xl leading-tight font-semibold wrap-break-word text-ink">{name}</h2>
-          <button type="button" onClick={() => copy(name, 'name')} aria-label={'Copy the name ' + name} title="Copy the name" className="grid size-7 shrink-0 place-items-center rounded-md text-faint hover:bg-raised hover:text-ink">
-            <Icon name={copied === 'name' ? 'check' : 'copy'} morph className="size-3.5" />
-          </button>
-        </div>
-        <p className="mt-0.5 text-sm text-muted">
-          {group.name}
-          {words ? <span className="text-faint"> · also {words.split(' ').slice(0, 4).join(', ')}</span> : null}
-        </p>
-        <div className={clsx(STAGE, 'mt-4')}>
+      <Column>
+        <Stage looks={<Looks value={variant} options={ICON_LOOKS} onChange={setVariant} draw={(v) => <Icon name={name} variant={v} className="size-6" />} />}>
           {/* With an animation picked, each icon and look is a new picture that plays it from the start. With morph, the one picture changes into the next. */}
-          <Icon key={animate ? [animate, name, variant, replay].join() : 'still'} name={away === here && motion === 'morph' ? next : name} variant={variant} animate={animate} morph={motion === 'morph'} className="size-24 text-ink" />
-          {motion && (
-            <button type="button" onClick={() => pick(motion)} className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-panel/90 px-2 py-1 text-xs text-muted ring-1 ring-line hover:text-ink">
-              <Icon name="refresh" className="size-3.5" /> Play again
-            </button>
-          )}
-        </div>
-      </div>
-
-      <Section title="Look">
-        <div role="radiogroup" aria-label="Look" className="grid grid-cols-3 gap-2">
-          {(Object.keys(ICON_LOOKS) as IconVariant[]).map((v) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={variant === v}
-              onClick={() => setVariant(v)}
-              className="flex flex-col items-center gap-2 rounded-2xl border border-line py-3 text-xs text-muted transition-colors hover:border-gold/50 hover:text-ink aria-checked:border-gold/60 aria-checked:bg-gold/12 aria-checked:font-medium aria-checked:text-accent"
-            >
-              <Icon name={name} variant={v} className="size-7" />
-              {ICON_LOOKS[v]}
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Animation">
-        <div className="flex flex-wrap gap-1.5">
-          {MOTIONS.map((a) => (
-            <button
-              key={a ?? 'default'}
-              type="button"
-              aria-pressed={motion === a}
-              onClick={() => pick(a)}
-              className="rounded-full border border-line px-2.5 py-1 text-xs text-muted transition-colors hover:border-gold/50 hover:text-ink aria-pressed:border-gold/60 aria-pressed:bg-gold/12 aria-pressed:text-accent pointer-coarse:py-2"
-            >
-              {a ?? 'Default'}
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Code">
-        <Segmented label="Code for" value={kind} options={KINDS} onChange={setKind} className="w-full [&>button]:px-1.5" />
-        <CodeBox code={code} kind={kind} set="icons" copied={copied} copy={copy} fileName={name + (variant === 'outline' ? '' : '-' + variant) + '.svg'} />
-      </Section>
-
-      <Section title={'More in ' + group.name}>
-        <div className="grid grid-cols-6 gap-1.5">
-          {group.icons
-            .filter((n) => n !== name)
-            .slice(0, 12)
-            .map((n) => (
-              <button key={n} type="button" onClick={() => onPick(n)} aria-label={n} title={n} className="grid aspect-square place-items-center rounded-xl text-muted transition-colors hover:bg-gold/10 hover:text-ink">
-                <Icon name={n} variant={variant} className="size-5" />
-              </button>
+          <Icon
+            key={animate ? [animate, once, name, variant, replay].join() : 'still'}
+            name={away === here && motion === 'morph' ? next : name}
+            variant={variant}
+            animate={animate}
+            repeat={once ? false : undefined}
+            morph={motion === 'morph'}
+            width={SIZES[size]}
+            height={SIZES[size]}
+            className="text-ink motion-safe:transition-[width,height] motion-safe:duration-200"
+            data-stage=""
+          />
+          <button
+            type="button"
+            onClick={() => play(motion, true)}
+            aria-label="Play again"
+            title="Play again"
+            className="absolute right-2 bottom-2 grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-gold active:bg-raised pointer-coarse:size-11"
+          >
+            <ReloadIcon data-icon-still="" className="size-4" />
+          </button>
+        </Stage>
+        <Section title="Size" phone="beside">
+          <Sizes value={size} onChange={setSize} draw={(px) => <Icon name={name} variant={variant} width={px} height={px} />} />
+        </Section>
+      </Column>
+      <Column>
+        <Section title="Animation">
+          <div className="-mx-1 grid grid-cols-5 gap-0.5">
+            {MOTIONS.map((m) => (
+              <MotionTile key={m ?? 'default'} motion={m} name={name} next={next} variant={variant} picked={motion === m} onPick={() => play(m, false)} />
             ))}
-        </div>
-      </Section>
+          </div>
+        </Section>
+
+        <Section title="Code" phone="none">
+          <CodeCard kind={kind} setKind={setKind} code={iconCode(kind, name, { variant, motion, size })} set="icons" copied={copied} copy={copy} fileName={name + (variant === 'outline' ? '' : '-' + variant) + '.svg'} />
+        </Section>
+      </Column>
     </>
   );
 }
 
-function BrandDetail({ name, variant, setVariant, copied, copy }: { name: BrandName; variant: BrandVariant; setVariant: (v: BrandVariant) => void; copied: string | null; copy: (t: string, w: string) => void }) {
+function BrandDetail({ name, look, copied, copy }: { name: BrandName; look: BrandVariant; copied: string | null; copy: (t: string, w: string) => void }) {
   const [kind, setKind] = useState<Kind>('react');
+  const [size, setSize] = useState<Size>('size-6');
+  const [variant, setVariant] = useState(look);
   const hex = '#' + BRAND_ICONS[name].hex;
-  const group = brandGroups.find((g) => (g.brands as readonly string[]).includes(name))!;
   return (
     <>
-      <div className="pb-5">
-        <div className="flex items-start gap-2 pr-10">
-          <h2 className="min-w-0 font-display text-2xl leading-tight font-semibold wrap-break-word text-ink">{brandTitle(name)}</h2>
-          <button type="button" onClick={() => copy(name, 'name')} aria-label={'Copy the name ' + name} title="Copy the name" className="grid size-7 shrink-0 place-items-center rounded-md text-faint hover:bg-raised hover:text-ink">
-            <Icon name={copied === 'name' ? 'check' : 'copy'} morph className="size-3.5" />
-          </button>
-        </div>
-        <p className="mt-0.5 text-sm text-muted">
-          {group.name} <span className="text-faint">· <span className="font-mono text-[13px] whitespace-nowrap">{name}</span></span>
-        </p>
-        <div className={clsx(STAGE, 'mt-4')}>
-          {/* ids of its own: the same logo is in the grid, and a hidden one's gradients paint nothing */}
-          <BrandIcon name={name} variant={variant} id={`panel-${name}`} className={clsx('size-24 text-ink', lostOnDark(name, variant) && 'dark:rounded-2xl dark:bg-gray-1 dark:p-3')} />
-        </div>
-        <button
-          type="button"
-          onClick={() => copy(hex, 'hex')}
-          className="mt-3 inline-flex items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-muted hover:text-ink"
-          title="Copy the brand color"
+      <Column>
+        <Stage
+          looks={
+            <Looks
+              value={variant}
+              options={BRAND_LOOKS}
+              onChange={setVariant}
+              draw={(v) => <BrandIcon name={name} variant={v} className={clsx('size-6 text-ink', lostOnDark(name, v) && 'dark:rounded-md dark:bg-gray-1 dark:p-0.5')} />}
+            />
+          }
         >
-          <span className="size-4 rounded ring-1 ring-black/10 dark:ring-white/15" style={{ background: hex }} />
-          {copied === 'hex' ? 'Copied' : hex}
-        </button>
-      </div>
+          {/* ids of its own: the same logo is in the grid, and a hidden one's gradients paint nothing */}
+          <BrandIcon
+            key={name + variant}
+            name={name}
+            variant={variant}
+            id={`panel-${name}`}
+            width={SIZES[size]}
+            height={SIZES[size]}
+            className={clsx('text-ink motion-safe:animate-[kb-stage-in_260ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:transition-[width,height] motion-safe:duration-200', lostOnDark(name, variant) && 'dark:rounded-lg dark:bg-gray-1 dark:p-0.5')}
+          />
+          <button
+            type="button"
+            onClick={() => copy(hex, 'hex')}
+            className="inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-card px-2 font-mono text-xs text-muted transition-colors hover:border-gold/50 hover:text-ink sm:absolute sm:bottom-2 sm:left-2 pointer-coarse:h-11"
+            title="Copy the brand color"
+          >
+            <span className="size-4 rounded ring-1 ring-black/10 dark:ring-white/15" style={{ background: hex }} />
+            {copied === 'hex' ? 'Copied' : hex}
+          </button>
+        </Stage>
+      </Column>
+      <Column>
+        <Section title="Size" phone="beside">
+          <Sizes value={size} onChange={setSize} draw={(px) => <BrandIcon name={name} variant={variant} width={px} height={px} className={clsx('text-ink', lostOnDark(name, variant) && 'dark:rounded dark:bg-gray-1 dark:p-px')} />} />
+        </Section>
+        <Section title="Code" phone="none">
+          <CodeCard kind={kind} setKind={setKind} code={brandCode(kind, name, variant, size)} set="brands" copied={copied} copy={copy} fileName={name + (variant === 'mono' ? '' : '-' + variant) + '.svg'} />
+        </Section>
 
-      <Section title="Look">
-        <div role="radiogroup" aria-label="Look" className="grid grid-cols-3 gap-2">
-          {(Object.keys(BRAND_LOOKS) as BrandVariant[]).map((v) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={variant === v}
-              onClick={() => setVariant(v)}
-              className="flex flex-col items-center gap-2 rounded-2xl border border-line py-3 text-xs text-muted transition-colors hover:border-gold/50 hover:text-ink aria-checked:border-gold/60 aria-checked:bg-gold/12 aria-checked:font-medium aria-checked:text-accent"
-            >
-              <BrandIcon name={name} variant={v} className={clsx('size-7 text-ink', lostOnDark(name, v) && 'dark:rounded-md dark:bg-gray-1 dark:p-0.5')} />
-              {BRAND_LOOKS[v]}
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Code">
-        <Segmented label="Code for" value={kind} options={KINDS} onChange={setKind} className="w-full [&>button]:px-1.5" />
-        <CodeBox code={brandCode(kind, name, variant)} kind={kind} set="brands" copied={copied} copy={copy} fileName={name + (variant === 'mono' ? '' : '-' + variant) + '.svg'} />
-      </Section>
-
-      <Section title="Use">
-        <p className="text-sm text-pretty text-muted">
-          The {brandTitle(name)} logo is its owner&rsquo;s trademark. Use it to point to {brandTitle(name)}, as its brand guidelines allow; some don&rsquo;t allow a changed color or a badge. The package&rsquo;s BRANDS.md links each brand&rsquo;s guidelines.
-        </p>
-      </Section>
+        <Section title="Use">
+          <p className="text-sm text-pretty text-muted">
+            The {brandTitle(name)} logo is its owner&rsquo;s trademark. Use it to point to {brandTitle(name)}, as its brand guidelines allow; some don&rsquo;t allow a changed color or a badge. The package&rsquo;s BRANDS.md links each brand&rsquo;s guidelines.
+          </p>
+        </Section>
+      </Column>
     </>
   );
 }

@@ -6,8 +6,8 @@ import type { EditorHandle, EditorStatus, RunError } from './KbachEditor';
 import { Inspector, type InspectInfo } from './Inspector';
 import { ExamplesGallery } from './ExamplesGallery';
 import { CommandPalette, type PaletteItem } from './CommandPalette';
-import { Logo } from './Logo';
-import { ThemeSwitch } from './ThemeSwitch';
+import { Brand, GitHubLink, SiteNav, ThemeToggle, iconButton } from './site/Header';
+import { MobileNav } from './site/MobileNav';
 import { PHONE_MAX, SIDE_BY_SIDE_MIN } from '../playground/panes';
 import { ConfirmDialog, ConsolePanel, FileTab, LayoutMenu, MoreMenu, PhoneBar, ShortcutSheet, Splitter, StatusBar, Switch, type Confirm, type LogLine, type Notice, type PaneLayout } from './PlaygroundParts';
 import { loadPlaygroundEngine, setPlaygroundTheme, setProjectClasses, suggestFor, warmRules, type PlaygroundCss } from '../playground/engine';
@@ -16,12 +16,15 @@ import { pastedConfig } from '../playground/configFile';
 import { useRouter } from 'next/navigation';
 import { previousSitePage } from '../lib/location';
 import { useKeyboardRoom } from '../lib/useKeyboardRoom';
+import { scrollStrip } from '../lib/scrollStrip';
+import { leave } from '../lib/leave';
 import { useTouch } from '../lib/browser';
 import type { ThemeConfig } from '@kbach/react';
-import { EXAMPLES, exampleById, exampleFiles, exampleOf, isExampleAsIs, loadExamples } from '../playground/examples';
+import { exampleById, exampleFiles, exampleOf, isExampleAsIs, loadExamples } from '../playground/examples';
 import { EMPTY_DOCUMENT, STARTER_DOCUMENT, STARTER_TEXT, ensureDocument, pageParts } from '../playground/document';
 import { REACT_NOTE, hasCode, htmlToReact, renderedToHtml } from '../playground/convert';
 import { kbachModuleUrl, usesKbach } from '../playground/kbachModule';
+import { expoImports } from '../playground/expoModules';
 import { iconImports } from '../playground/iconsModule';
 import { cdnProblems, configAsScript, hasCdnScript, hasConfigScript, hasScriptTag, packageImports, renameScriptTag, scriptAsConfig, scriptProblems, withCdnSetup, withConfigInline, withLocalCdn, withoutCdnSetup, withoutScriptTag, withScriptMark, withScriptTag } from '../playground/cdn';
 import { BROWSER_TYPES, BROWSER_TYPES_PATH } from '../playground/ts/browserTypes';
@@ -39,7 +42,7 @@ import { applyChange } from '../playground/design';
 import { elementAt, elementForTrail, loadSourceParser, setClassesInSource, sourceTree, trailForElement, type Trail } from '../playground/sourceMap';
 import { nativeStylesFile } from '../playground/nativeStyles';
 import { NATIVE_INDEX_HTML, nativeImports } from '../playground/nativeModule';
-import { setupFiles, usesBrands, usesIcons, usesSafeArea, usesSvg } from '../playground/setupFiles';
+import { nativePackages, setupFiles, usesBrands, usesIcons, usesSafeArea, usesSvg } from '../playground/setupFiles';
 import { DEV_URLS, DeviceFrame, SYSTEM_NAMES, deviceInsets, ownSystem, safeAreaInsets, type DeviceSystem, type NavMode, type PageLook } from './DeviceFrame';
 import { Explorer, type ExplorerFile } from './Explorer';
 import { added, clashes, editorModeFor, extensionOf, folderOf, isCode, isFolder, moveInto, movedImports, movedLinks, nameProblem, pageUsesUserFiles, removed, withUserFiles, type UserFiles } from '../playground/userFiles';
@@ -48,12 +51,13 @@ import { buildScript, canvasClasses, canvasCss, canvasSheet, mainScriptPath, pag
 import { BLANK_APP, BLANK_NATIVE_APP, NATIVE_STARTER, NATIVE_STARTER_TEXT } from '../playground/starters';
 import { KIND_NAMES, LANGUAGE_NAMES, kindFiles, mainFile, openTabs, opensOnDemand, scriptName as scriptNameFor, userFile, type FileId } from './projectFiles';
 import {
-  ArrowLeftIcon,
+  MenuIcon,
   FilesIcon,
   ChevronDownIcon,
   InspectIcon,
   LayersIcon,
-  LinkIcon,
+  ShareIcon,
+  CheckIcon,
   MonitorIcon,
   MoonIcon,
   PhoneIcon,
@@ -305,6 +309,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   const [canvasKey, setCanvasKey] = useState(0);
   const [run, setRun] = useState(0);
   const [shared, setShared] = useState(false);
+  const [siteMenu, setSiteMenu] = useState(false);
+  const closeSiteMenu = useCallback(() => setSiteMenu(false), []);
   const [panel, setPanel] = useState({ w: 0, h: 0 });
   // IDE parts
   const [status, setStatus] = useState<EditorStatus | null>(null);
@@ -452,7 +458,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     const code = [script, ...Object.values(extra)];
     // @kbach/icons, and react-native-svg on a phone (iconsModule.ts): when the code imports them
     const icons = code.some(usesIcons) || (kind === 'native' && code.some(usesSvg)) ? await iconImports(kind, code.some(usesBrands)) : {};
-    if (kind === 'native') return { ...(await nativeImports(parsedConfig.config ?? {})), ...icons };
+    if (kind === 'native') return { ...(await nativeImports(parsedConfig.config ?? {})), ...icons, ...expoImports(code) };
     const kbach: Record<string, string> = code.some(usesKbach) ? { '@kbach/react': await kbachModuleUrl(parsedConfig.config ?? {}) } : {};
     const all = { ...kbach, ...icons };
     return Object.keys(all).length ? all : undefined;
@@ -902,10 +908,9 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     );
   const preloadExamples = () => void loadExamples().catch(() => {});
   /** An example, in the language open now when it has that one (React and React Native are in both). */
-  const pickExample = (id: string) => {
-    const ex = exampleById(id);
-    const files = ex && exampleFiles(ex, ex.kind, lang);
-    if (ex && files) replaceCode(files, ex.id, 'Loaded ' + ex.name + (ex.kind === 'html' ? '' : ' (' + KIND_NAMES[ex.kind] + ')'));
+  const pickExample = (id: string, kind: PlaygroundMode) => {
+    const ex = exampleById(id, kind);
+    if (ex) replaceCode(exampleFiles(ex, lang), ex.id, 'Loaded ' + ex.name + (ex.kind === 'html' ? '' : ' (' + KIND_NAMES[ex.kind] + ')'));
   };
   const restoreLastCode = () => {
     if (!lastCode) return;
@@ -1151,7 +1156,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     post({ type: 'eval', code });
   };
 
-  const example = exampleById(exampleId);
+  const example = exampleById(exampleId, mode);
   const edited = !!example && !isExampleAsIs(example, { html, script, lang, config, mode, extra });
   /** The project's folder: the example's id while it's as it is (ledger), else kbach-playground. */
   const projectName = example && !edited ? example.id : 'kbach-playground';
@@ -1163,8 +1168,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   /** Whether switching kind opens that kind's first example: an example is open, as it is. */
   const switchesExample = !!example && !edited;
   /**
-   * HTML, React or React Native. An example (each is one kind of page) switches to that kind's
-   * first example, in the language it's in when that one has it. Any other page is converted
+   * HTML, React or React Native. An example, as it is, switches to the same design made
+   * in that kind, in the language it's in when that one has it. Any other page is converted
    * between HTML and React (convert.ts): HTML becomes App.jsx (markup as JSX, script in a
    * useEffect); React becomes index.html from what React drew. React Native has other elements
    * (View, Text), so to or from it there's a starter instead. Undo brings the old code back.
@@ -1173,10 +1178,9 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     if (next === mode) return;
     if (switchesExample) {
       await loadExamples().catch(() => {});
-      const first = EXAMPLES.find((e) => e.kind === next);
-      const files = first && exampleFiles(first, next, lang);
-      if (first && files) {
-        replaceCode(files, first.id, KIND_NAMES[next] + ': ' + first.name);
+      const same = exampleById(example.id, next);
+      if (same) {
+        replaceCode(exampleFiles(same, lang), same.id, same.name + ', in ' + KIND_NAMES[next]);
         return;
       }
     }
@@ -1272,10 +1276,10 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
       () => void switchMode(next),
     );
   };
-  const askExample = (id: string, then?: () => void) => {
+  const askExample = (id: string, kind: PlaygroundMode, then?: () => void) => {
     const name = exampleById(id)?.name ?? 'the example';
     askFirst({ title: 'Open ' + name + '?', text: name + ' takes the place of the code in the editor. ' + LOST, ok: 'Open ' + name }, () => {
-      pickExample(id);
+      pickExample(id, kind);
       then?.();
     });
   };
@@ -1325,7 +1329,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     const followTag = () => {
       if (!app) setHtml((h) => renameScriptTag(h, next));
     };
-    const typed = example && !edited ? exampleFiles(example, mode, next) : undefined;
+    const typed = example && !edited ? exampleFiles(example, next) : undefined;
     if (typed?.lang === next) {
       const twins = extraOf(typed);
       const twin = (path: string) => [path, path.replace(/\.([jt])s(x?)$/, (_, l: string, x: string) => '.' + (l === 'j' ? 't' : 'j') + 's' + x)].find((p) => p in twins) ?? null;
@@ -1384,6 +1388,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     safeArea: mode === 'native' && ownCode.some(usesSafeArea),
     icons: mode !== 'html' && ownCode.some(usesIcons),
     svg: mode === 'native' && ownCode.some(usesSvg),
+    packages: mode === 'native' ? nativePackages(ownCode) : undefined,
   });
   const setupShown = setup.find((f) => 'setup-' + f.id === file) ?? null;
   // (README.md and .gitignore are plain text; style.css is CSS; the rest is JavaScript or JSON)
@@ -1535,6 +1540,10 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   const explorerShown = explorerOver ? explorerOverOpen : explorer;
   // the open file's tab scrolled into the tab bar (a new file's tab is at its end), as VS Code's
   const tabList = useRef<HTMLDivElement>(null);
+  const tabStrip = useCallback((row: HTMLDivElement | null) => {
+    tabList.current = row;
+    return scrollStrip(row);
+  }, []);
   useEffect(() => {
     const list = tabList.current;
     const tab = list?.querySelector('[role="tab"][aria-selected="true"]')?.parentElement;
@@ -1595,7 +1604,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
           label: 'Layout: code ' + (l === 'left' ? 'left' : l === 'right' ? 'right' : l === 'top' ? 'on top' : 'below'),
           run: () => switchLayout(l),
         }))),
-    ...(example && edited ? [{ id: 'reset', label: 'Reset ' + example.name, run: () => pickExample(example.id) }] : []),
+    ...(example && edited ? [{ id: 'reset', label: 'Reset ' + example.name, run: () => pickExample(example.id, mode) }] : []),
     ...(lastCode ? [{ id: 'restore', label: 'Restore your last code', run: restoreLastCode }] : []),
     { id: 'keys', label: 'Keyboard shortcuts', run: () => setShortcuts(true) },
     { id: 'back', label: 'Back to the docs', run: () => askLeave(goBack) },
@@ -1678,104 +1687,106 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
 
   return (
     <div ref={rootRef} className={clsx('flex flex-col', fullscreen ? 'fixed inset-0 z-50 bg-page p-2 md:p-3' : 'my-6 h-[calc(100dvh-5.5rem)] min-h-[32rem]')}>
-      {/* the project: which code, running it, the layout, export, share. Fits a
-          320px phone: the example name truncates, Run and Share drop their words. */}
-      <div className="@container mb-2 flex min-w-0 shrink-0 items-center gap-1">
-        {/* Kbach's logo: back to the docs (the page the reader came from, else the docs' home) */}
-        <button
-          type="button"
-          onClick={() => askLeave(goBack)}
-          aria-label="Back to the docs"
-          title="Back to the Kbach docs"
-          className="group flex h-8 shrink-0 items-center gap-2 rounded-lg pr-2 pl-1 transition-colors hover:bg-raised active:bg-raised"
-        >
-          <ArrowLeftIcon className="text-[13px] text-faint transition-transform group-hover:-translate-x-0.5 group-active:-translate-x-0.5" />
-          <Logo source={64} shown={24} className="size-6 rounded-md shadow-xs ring-1 ring-gold/30" />
-          <span className="hidden font-display text-[15px] font-semibold text-ink @min-[60rem]:inline">Playground</span>
-        </button>
-        <span className="mx-0.5 hidden h-5 w-px shrink-0 bg-line @min-[30rem]:block" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          {/* the example the code came from (a dot once it's edited): opens the examples gallery */}
-          <button
-            type="button"
-            onClick={openGallery}
-            // (they're a file of their own: on the way before the click)
-            onPointerEnter={preloadExamples}
-            onFocus={preloadExamples}
-            aria-haspopup="dialog"
-            title="Examples: open another page made with Kbach"
-            className="flex h-8 max-w-full min-w-0 items-center gap-2 rounded-lg px-2 text-[13px] transition-colors hover:bg-raised active:bg-raised"
-          >
-            <span className="hidden shrink-0 text-muted @min-[30rem]:inline">Examples /</span>
-            <span className="min-w-0 truncate font-semibold">{example ? example.name : 'Your page'}</span>
-            {(edited || !example) && <span className="size-1.5 shrink-0 rounded-full bg-gold" title="Edited" aria-label="(edited)" />}
-            <ChevronDownIcon className="shrink-0 text-[12px] text-faint" />
-          </button>
-        </div>
-        {/* HTML, React or React Native: the kind of page (an example switches to its own version) */}
-        <div role="group" aria-label="Kind of page" className="mr-1 hidden shrink-0 rounded-lg bg-raised p-0.5 text-[12px] font-semibold @min-[44rem]:flex">
-          {(['html', 'react', 'native'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              aria-label={KIND_NAMES[m]}
-              onClick={() => askSwitchMode(m)}
-              title={
-                m === 'native'
-                  ? 'React Native: write App.jsx with View and Text, drawn as a phone draws it (web-only classes do nothing)'
-                  : m === 'react'
-                    ? 'React: write App.jsx, a component with className, run with real React'
-                    : 'HTML: write index.html, with an optional script'
-              }
-              className={clsx('rounded-md px-2.5 py-1 whitespace-nowrap transition-colors', mode === m ? 'bg-card text-ink shadow-xs' : 'text-muted hover:text-ink active:text-ink')}
-            >
-              {/* (a short name until there's room for the whole one) */}
-              {m === 'native' ? (
-                <>
-                  <span className="@min-[60rem]:hidden">RN</span>
-                  <span className="hidden @min-[60rem]:inline">React Native</span>
-                </>
-              ) : (
-                KIND_NAMES[m]
-              )}
-            </button>
-          ))}
-        </div>
-        {/* the site's light / system / dark, as on every other page; below 48rem it's in ⋯ */}
-        <div className="mr-1 hidden shrink-0 @min-[48rem]:block">
-          <ThemeSwitch compact />
-        </div>
-        {/* the project: layout, ⋯, Share (Run, Auto-run and Reload are the preview's, on its toolbar) */}
-        <div className="flex shrink-0 items-center gap-0.5 @min-[30rem]:gap-1">
-          {/* phone-wide: no room for it, and only the stacked layouts fit; they're under ⋯ */}
-          <div className="hidden @min-[30rem]:block">
-            <LayoutMenu layout={layout} shown={shownLayout} narrow={narrow} onChange={switchLayout} />
+      {/* the site's bar (Header.tsx: the brand, the parts of the site, the theme, GitHub), with the
+          project's own things in it: the example and the kind of page after the brand; the layout,
+          ⋯ and Share on the right. Under lg the parts of the site are in the site's phone menu.
+          It fits a 320px phone: the example's name truncates. */}
+      <header className="relative z-30 -mx-2 -mt-2 mb-2 shrink-0 border-b border-line md:-mx-3 md:-mt-3 md:mb-3">
+        <div className="px-4 sm:px-6">
+          <div className="@container flex h-14 items-center gap-1 sm:gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
+              <button type="button" onClick={() => setSiteMenu(true)} aria-label="Open navigation" className={clsx(iconButton, '-ml-2 lg:hidden')}>
+                <MenuIcon />
+              </button>
+              <Brand short />
+              <span className="mx-0.5 hidden h-5 w-px shrink-0 bg-line @min-[30rem]:block" aria-hidden="true" />
+              {/* the example the code came from (a dot once it's edited): opens the examples gallery */}
+              <button
+                type="button"
+                onClick={openGallery}
+                // (they're a file of their own: on the way before the click)
+                onPointerEnter={preloadExamples}
+                onFocus={preloadExamples}
+                aria-haspopup="dialog"
+                title="Examples: open another page made with Kbach"
+                className="flex h-9 min-w-0 items-center gap-2 rounded-lg px-2 text-sm transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-gold active:bg-raised pointer-coarse:h-11"
+              >
+                <span className="min-w-0 truncate font-semibold">{example ? example.name : 'Your page'}</span>
+                {(edited || !example) && <span className="size-1.5 shrink-0 rounded-full bg-gold" title="Edited" aria-label="(edited)" />}
+                <ChevronDownIcon className="shrink-0 text-[12px] text-faint" />
+              </button>
+          {/* HTML, React or React Native: the kind of page (an example switches to its own version) */}
+          <div role="group" aria-label="Kind of page" className="hidden shrink-0 rounded-lg bg-raised p-0.5 text-[12px] font-semibold @min-[44rem]:flex">
+            {(['html', 'react', 'native'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                aria-label={KIND_NAMES[m]}
+                onClick={() => askSwitchMode(m)}
+                title={
+                  m === 'native'
+                    ? 'React Native: write App.jsx with View and Text, drawn as a phone draws it (web-only classes do nothing)'
+                    : m === 'react'
+                      ? 'React: write App.jsx, a component with className, run with real React'
+                      : 'HTML: write index.html, with an optional script'
+                }
+                className={clsx('rounded-md px-2.5 py-1 whitespace-nowrap transition-colors', mode === m ? 'bg-card text-ink shadow-xs' : 'text-muted hover:text-ink active:text-ink')}
+              >
+                {/* (a short name until there's room for the whole one) */}
+                {m === 'native' ? (
+                  <>
+                    <span className="@min-[60rem]:hidden">RN</span>
+                    <span className="hidden @min-[60rem]:inline">React Native</span>
+                  </>
+                ) : (
+                  KIND_NAMES[m]
+                )}
+              </button>
+            ))}
           </div>
-          <MoreMenu
-            onBlank={() => askBlank(mode, () => setPhoneView('code'))}
-            onOpenTab={openInTab}
-            onDownload={download}
-            onReset={example && edited ? { name: example.name, run: () => pickExample(example.id) } : null}
-            onRestore={lastCode ? restoreLastCode : null}
-            layout={phone ? undefined : { shown: shownLayout, onChange: switchLayout }}
-            kind={{ mode, onChange: askSwitchMode }}
-          />
-          <button
-            type="button"
-            onClick={share}
-            aria-label={shared ? 'Link copied' : 'Share'}
-            title="Copy a link with your code in it"
-            className={clsx(
-              'flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold whitespace-nowrap transition-colors @min-[30rem]:min-w-[5rem] @min-[30rem]:px-3',
-              shared ? 'bg-emerald-6/15 text-emerald-7 dark:text-emerald-4' : 'bg-accent text-accent-ink hover:opacity-90 active:opacity-90',
-            )}
-          >
-            <LinkIcon className="text-[14px] @min-[30rem]:hidden" aria-hidden="true" />
-            <span className="hidden @min-[30rem]:inline">{shared ? 'Link copied' : 'Share'}</span>
-          </button>
+            </div>
+            <SiteNav at="playground" className="hidden shrink-0 lg:flex" />
+            <div className="flex shrink-0 items-center justify-end xl:flex-1">
+              {/* phone-wide: no room for it, and only the stacked layouts fit; they're under ⋯ */}
+              <div className="hidden @min-[30rem]:block">
+                <LayoutMenu layout={layout} shown={shownLayout} narrow={narrow} onChange={switchLayout} />
+              </div>
+              <MoreMenu
+                onBlank={() => askBlank(mode, () => setPhoneView('code'))}
+                onOpenTab={openInTab}
+                onDownload={download}
+                onReset={example && edited ? { name: example.name, run: () => pickExample(example.id, mode) } : null}
+                onRestore={lastCode ? restoreLastCode : null}
+                layout={phone ? undefined : { shown: shownLayout, onChange: switchLayout }}
+                kind={{ mode, onChange: askSwitchMode }}
+              />
+              {/* (a narrower phone has it in ⋯) */}
+              <div className="hidden @min-[20rem]:block">
+                <ThemeToggle />
+              </div>
+              <div className="hidden @min-[48rem]:block">
+                <GitHubLink />
+              </div>
+              <button
+                type="button"
+                onClick={share}
+                aria-label={shared ? 'Link copied' : 'Share'}
+                title={shared ? 'Link copied' : 'Share: copy a link with your code in it'}
+                className={clsx(
+                  'ml-1 grid size-9 shrink-0 place-items-center rounded-lg text-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold pointer-coarse:size-11',
+                  shared ? 'bg-emerald-6/15 text-emerald-7 dark:text-emerald-4' : 'bg-accent text-accent-ink hover:opacity-90 active:opacity-90',
+                )}
+              >
+                {shared ? <CheckIcon /> : <ShareIcon />}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+        {/* the site's thin gold line */}
+        <div className="absolute inset-x-0 -bottom-px h-px bg-linear-to-r from-transparent via-gold/50 to-transparent" />
+      </header>
+      <MobileNav open={siteMenu} current="" at="playground" onClose={closeSiteMenu} />
 
       <div ref={bodyRef} className={clsx('flex min-h-0 min-w-0 flex-1', horizontal ? (codeLast ? 'flex-row-reverse' : 'flex-row') : codeLast ? 'flex-col-reverse' : 'flex-col')}>
         {/* editor. Not overflow-hidden: only the code area is clipped (to the
@@ -1793,7 +1804,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
           <div className="relative flex min-h-0 flex-1">
             {/* the Explorer, VS Code's side bar: the project's files as a tree (Explorer.tsx); on a phone over the code */}
             {explorerShown && (
-              <div className={clsx('min-h-0 shrink-0 overflow-hidden rounded-tl-md border-r border-(--ed-border)', explorerOver ? 'absolute inset-y-0 left-0 z-30 w-[min(18rem,85%)] shadow-2xl' : 'w-48 @min-[56rem]:w-60')}>
+              <div ref={explorerOver ? leave : undefined} data-leave="left" className={clsx('min-h-0 shrink-0 overflow-hidden rounded-tl-md border-r border-(--ed-border)', explorerOver ? 'absolute inset-y-0 left-0 z-30 w-[min(18rem,85%)] shadow-2xl' : 'w-48 @min-[56rem]:w-60')}>
                 <Explorer
                   project={projectName}
                   files={explorerFiles}
@@ -1832,7 +1843,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                 >
                   <FilesIcon className="text-[16px]" />
                 </button>
-                <div ref={tabList} role="tablist" aria-label="Files" className="flex min-w-0 shrink items-stretch overflow-x-auto [scrollbar-width:none]">
+                <div ref={tabStrip} role="tablist" aria-label="Files" className="flex min-w-0 shrink items-stretch overflow-x-auto [scrollbar-width:none]">
                   {tabs.map((f, i) => (
                     <FileTab
                       key={f.id}
@@ -2364,10 +2375,10 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
           current={exampleId}
           mode={mode}
           edited={hasEdits}
-          onPick={(id) => {
+          onPick={(id, kind) => {
             setGallery(false);
             // on a phone, see what was picked first
-            if (id !== exampleId || edited) askExample(id, () => setPhoneView('preview'));
+            if (id !== exampleId || kind !== mode || edited) askExample(id, kind, () => setPhoneView('preview'));
             else setPhoneView('preview');
           }}
           onBlank={(kind) => {

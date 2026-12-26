@@ -1,14 +1,15 @@
-// Every class in every playground example (content/playground/*/: each file, components
-// included) is a real Kbach class with the example's own kbach.config.js, as the engine says. In
+// Every class in every playground example (content/playground/<id>/<kind>/ and the files its
+// kinds share: each file, components included) is a real Kbach class with the example's own kbach.config.js, as the engine says. In
 // a React Native example, none is web only (grid, gradients, animations…: a phone has no style for
 // them). Classes are read where Kbach's build finds them: class="…", className="…" and the
 // strings in a clsx(…) call. (No browser.)
 //
 //   node tests/example-classes.mjs [id]
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { generate_css, expand_groups } from '@kbach/core-engine/node';
 import { withColorVariables } from '@kbach/react/tools';
 import { parseConfig, themeFromConfig } from '../src/playground/config.ts';
+import { listExamples } from '../scripts/example-folder.cjs';
 
 const DIR = 'content/playground';
 const only = process.argv[2];
@@ -56,10 +57,9 @@ function classStrings(path, text) {
   return out;
 }
 
-const ids = readdirSync(DIR, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(`${DIR}/${d.name}/example.json`)).map((d) => d.name);
-for (const id of ids.filter((i) => !only || i === only)) {
-  const meta = JSON.parse(readFileSync(`${DIR}/${id}/example.json`, 'utf8'));
-  const configText = existsSync(`${DIR}/${id}/kbach.config.js`) ? readFileSync(`${DIR}/${id}/kbach.config.js`, 'utf8') : 'module.exports = {};';
+for (const { id: design, kind, sources } of listExamples(DIR).filter((e) => !only || e.id === only)) {
+  const id = `${design} (${kind})`;
+  const configText = sources['kbach.config.js'] ? readFileSync(sources['kbach.config.js'], 'utf8') : 'module.exports = {};';
   const parsed = parseConfig(configText);
   if (parsed.error) {
     fail(`${id}: kbach.config.js: ${parsed.error.message}`);
@@ -74,32 +74,26 @@ for (const id of ids.filter((i) => !only || i === only)) {
   };
   let count = 0;
   const bad = [];
-  const walk = (sub) => {
-    for (const e of readdirSync(`${DIR}/${id}/${sub}`, { withFileTypes: true })) {
-      const rel = sub ? sub + '/' + e.name : e.name;
-      if (e.isDirectory()) walk(rel);
-      else if (/\.(html|[jt]sx?)$/.test(e.name) && e.name !== 'kbach.config.js') {
-        const text = readFileSync(`${DIR}/${id}/${rel}`, 'utf8');
-        for (const { s, line, loose } of classStrings(rel, text)) {
-          const all = expand_groups(s).split(/\s+/).filter(Boolean);
-          // (a loose string: only when most of its words are classes)
-          if (loose && all.filter(isKnown).length * 2 <= all.length) continue;
-          for (const cls of all) {
-            if (/[${}]/.test(cls)) continue;
-            count++;
-            if (!isKnown(cls)) bad.push(`${rel}:${line}  ${cls}: not a Kbach class`);
-            else if (meta.kind === 'native' && (WEB_ONLY.test(cls) || NATIVE_VARIANTS.test(cls))) bad.push(`${rel}:${line}  ${cls}: web only, no style on a phone`);
-          }
-        }
+  for (const [rel, path] of Object.entries(sources)) {
+    if (!/\.(html|[jt]sx?)$/.test(rel) || rel === 'kbach.config.js') continue;
+    const text = readFileSync(path, 'utf8');
+    for (const { s, line, loose } of classStrings(rel, text)) {
+      const all = expand_groups(s).split(/\s+/).filter(Boolean);
+      // (a loose string: only when most of its words are classes)
+      if (loose && all.filter(isKnown).length * 2 <= all.length) continue;
+      for (const cls of all) {
+        if (/[${}]/.test(cls)) continue;
+        count++;
+        if (!isKnown(cls)) bad.push(`${rel}:${line}  ${cls}: not a Kbach class`);
+        else if (kind === 'native' && (WEB_ONLY.test(cls) || NATIVE_VARIANTS.test(cls))) bad.push(`${rel}:${line}  ${cls}: web only, no style on a phone`);
       }
     }
-  };
-  walk('');
+  }
   const unique = [...new Set(bad)];
   if (unique.length) {
     fail(`${id}: ${unique.length} class problems`);
     for (const b of unique) console.log('       ' + b);
-  } else console.log(`OK   ${id}: ${count} classes, all Kbach classes${meta.kind === 'native' ? ', none web only' : ''}`);
+  } else console.log(`OK   ${id}: ${count} classes, all Kbach classes${kind === 'native' ? ', none web only' : ''}`);
 }
 if (failures) {
   console.log(`\n${failures} failed`);

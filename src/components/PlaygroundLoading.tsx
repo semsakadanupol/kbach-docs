@@ -85,18 +85,31 @@ export function PlaygroundLoading() {
   const auto = code === 'auto';
   return (
     <div role="status" aria-label="Loading the playground" className="fixed inset-0 z-50 flex flex-col bg-page p-2 md:p-3">
-      {/* the header: the logo, the example, then HTML/React (from 40rem), Layout, ⋯, Share */}
-      <div className="@container mb-2 flex h-8 shrink-0 items-center gap-1">
-        <span className="flex h-8 shrink-0 items-center gap-2 pr-2 pl-1">
-          <span className="w-[13px]" />
-          <Logo source={64} shown={24} className="size-6 rounded-md shadow-xs ring-1 ring-gold/30" />
-          <span className="hidden font-display text-[15px] font-semibold text-ink @min-[60rem]:inline">Playground</span>
-        </span>
-        <span className="flex-1" />
-        <span className="hidden h-6 w-28 animate-pulse rounded-lg bg-raised @min-[40rem]:block" />
-        <span className="hidden size-6 animate-pulse rounded-full bg-raised @min-[30rem]:block" />
-        <span className="size-6 animate-pulse rounded-full bg-raised" />
-        <span className="h-8 w-20 animate-pulse rounded-lg bg-accent/30" />
+      {/* the site's bar with the project's things in it: the menu (under lg), the brand, the
+          example, the kind of page; then the site's links, Layout, ⋯, the theme, GitHub and Share */}
+      <div className="relative -mx-2 -mt-2 mb-2 shrink-0 border-b border-line md:-mx-3 md:-mt-3 md:mb-3">
+        <div className="px-4 sm:px-6">
+          <div className="@container flex h-14 items-center gap-1 sm:gap-2">
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="size-5 shrink-0 animate-pulse rounded bg-raised lg:hidden" />
+              <Logo source={64} shown={28} className="size-7 rounded-md ring-1 ring-gold/30" />
+              <span className="ml-3 h-5 w-20 animate-pulse rounded-full bg-raised" />
+              <span className="ml-2 hidden h-7 w-44 animate-pulse rounded-lg bg-raised @min-[44rem]:block" />
+            </span>
+            <span className="hidden shrink-0 animate-pulse gap-6 px-3 lg:flex">
+              <span className="h-3 w-9 rounded-full bg-raised" />
+              <span className="h-3 w-9 rounded-full bg-raised" />
+              <span className="h-3 w-20 rounded-full bg-raised" />
+            </span>
+            <span className="flex shrink-0 animate-pulse items-center justify-end gap-3 xl:flex-1">
+              <span className="hidden size-5 rounded-full bg-raised @min-[30rem]:block" />
+              <span className="size-5 rounded-full bg-raised" />
+              <span className="hidden size-5 rounded-full bg-raised @min-[20rem]:block" />
+              <span className="hidden size-5 rounded-full bg-raised @min-[48rem]:block" />
+              <span className="ml-1 size-9 rounded-lg bg-accent/30 pointer-coarse:size-11" />
+            </span>
+          </div>
+        </div>
       </div>
 
       <div

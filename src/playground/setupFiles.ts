@@ -33,6 +33,10 @@ export const EXPO_VERSIONS = {
   // (the version Expo's bundledNativeModules.json names for this SDK)
   'react-native-safe-area-context': '~5.11.1',
   'react-native-svg': '15.16.0',
+  'expo-linear-gradient': '~58.0.4',
+  'expo-blur': '~58.0.7',
+  'expo-font': '~58.0.12',
+  '@react-native-masked-view/masked-view': '0.3.2',
   typescript: '~6.0.3',
   '@types/react': '~19.3.0',
 } as const;
@@ -52,6 +56,16 @@ export const usesBrands = (code: string) => /['"]@kbach\/icons\/brands(?:\/[\w-]
 /** Whether code imports react-native-svg itself (a drawing of its own). */
 export const usesSvg = (code: string) => code.includes("'" + SVG_PACKAGE + "'") || code.includes('"' + SVG_PACKAGE + '"');
 
+/** Whether code imports a package by this exact name. */
+export const usesPackage = (code: string, name: string) => code.includes("'" + name + "'") || code.includes('"' + name + '"');
+
+/** The Expo packages React Native code imports (expoModules.ts has the preview's), with the versions a download asks for. */
+export function nativePackages(code: string[]): Record<string, string> {
+  const fonts = [...new Set(code.flatMap((c) => c.match(/@expo-google-fonts\/[\w-]+/g) ?? []))].sort();
+  const expo = (['@react-native-masked-view/masked-view', 'expo-blur', 'expo-font', 'expo-linear-gradient'] as const).filter((name) => code.some((c) => usesPackage(c, name)) || (name === 'expo-font' && fonts.length > 0));
+  return { ...Object.fromEntries(fonts.map((name) => [name, '^0.4.0'])), ...Object.fromEntries(expo.map((name) => [name, EXPO_VERSIONS[name]])) };
+}
+
 /** A folder name made from the project's name: a download's folder, package.json's name. */
 export function packageName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'kbach-playground';
@@ -65,7 +79,8 @@ const SITE = 'https://kbach.vercel.app';
 /**
  * What else the files say: whether the page has a script (README.md), the preview's page basics
  * (style.css), and what package.json needs besides Kbach: react-native-safe-area-context, Kbach's
- * icons, react-native-svg (on React Native, for the icons or a drawing of its own).
+ * icons, react-native-svg (on React Native, for the icons or a drawing of its own), and the Expo
+ * packages (nativePackages).
  */
 export interface SetupOptions {
   hasScript?: boolean;
@@ -73,6 +88,7 @@ export interface SetupOptions {
   safeArea?: boolean;
   icons?: boolean;
   svg?: boolean;
+  packages?: Record<string, string>;
 }
 
 /** CSS a rule to a line ("a { … } b { … }" → one rule per line). */
@@ -212,6 +228,7 @@ export function setupFiles(kind: Kind, lang: 'js' | 'ts', name: string, kbachVer
           scripts: { start: 'expo start', android: 'expo start --android', ios: 'expo start --ios' },
           dependencies: {
             '@kbach/react-native': '^' + kbachVersion,
+            ...opts.packages,
             ...(opts.icons ? { [ICONS_PACKAGE]: '^' + kbachVersion } : {}),
             expo: EXPO_VERSIONS.expo,
             react: EXPO_VERSIONS.react,

@@ -1,28 +1,24 @@
-// `import folder from '…/content/playground/<id>/example.json?example'` (next.config.ts): the
-// example's whole folder as one module: example.json's name, kind, hint and tags, its id (the
-// folder's name), and every other file by its path in the project (src/components/Card.tsx).
+// `import folder from '…/content/playground/<id>/<kind>/example.json?example'` (next.config.ts):
+// the example's whole project as one module: example.json's name, hint and tags, its id and kind
+// (the folders' names), and every file by its path in the project (src/components/Card.tsx).
 // (a loader is CommonJS)
 /* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require('fs');
 const path = require('path');
+const { readExample } = require('./example-folder.cjs');
 
-module.exports = function exampleLoader(source) {
-  const dir = path.dirname(this.resourcePath);
+module.exports = function exampleLoader() {
+  const { id, kind, meta, sources, dirs } = readExample(path.dirname(this.resourcePath));
   const files = {};
-  const walk = (sub) => {
-    for (const entry of fs.readdirSync(path.join(dir, sub), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
-      const rel = sub ? sub + '/' + entry.name : entry.name;
-      const full = path.join(dir, rel);
-      if (entry.isDirectory()) {
-        if (this.addContextDependency) this.addContextDependency(full);
-        walk(rel);
-      } else if (rel !== 'example.json') {
-        if (this.addDependency) this.addDependency(full);
-        files[rel] = fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
-      }
-    }
-  };
-  if (this.addContextDependency) this.addContextDependency(dir);
-  walk('');
-  return 'export default ' + JSON.stringify({ ...JSON.parse(source), id: path.basename(dir), files }) + ';';
+  const folders = new Set(dirs.filter((d) => fs.existsSync(d)));
+  for (const [rel, full] of Object.entries(sources)) {
+    // (an editor's temporary file, gone again since the folder was listed)
+    if (!fs.existsSync(full)) continue;
+    if (this.addDependency) this.addDependency(full);
+    folders.add(path.dirname(full));
+    files[rel] = fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
+  }
+  // (a file added to one of its folders is noticed too)
+  if (this.addContextDependency) for (const dir of folders) this.addContextDependency(dir);
+  return 'export default ' + JSON.stringify({ ...meta, id, kind, files }) + ';';
 };

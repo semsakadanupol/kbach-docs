@@ -39,14 +39,14 @@ const boxes = await page.evaluate(() => {
   return { beside: pv.left >= ed.right - 1, bottom: Math.round(Math.max(ed.bottom, pv.bottom)), scrollH: document.documentElement.scrollHeight };
 });
 const pgChrome = await page.evaluate(() => ({
-  header: !!document.querySelector('header'),
+  header: !document.querySelector('header nav[aria-label="Site"] a[aria-current="page"][href="/playground"]'),
   footer: !!document.querySelector('footer'),
   sidebar: !!document.querySelector('aside nav[aria-label="Documentation"]'),
   text: !!document.querySelector('main article'),
   examplesMenu: !!document.querySelector('button[aria-haspopup="menu"]:not([aria-label="More"]):not([aria-label="Layout"])'),
   fullScreenToggle: !!document.querySelector('button[aria-label="Full screen"], button[aria-label="Leave full screen"]'),
 }));
-check(Object.values(pgChrome).every((v) => !v), 'the playground alone: no navbar, footer, sidebar, page text, examples menu or full-screen toggle ' + JSON.stringify(pgChrome));
+check(Object.values(pgChrome).every((v) => !v), 'the playground alone, under a bar of its own with the site’s links: no footer, sidebar, page text, examples menu or full-screen toggle ' + JSON.stringify(pgChrome));
 check(boxes.beside && boxes.bottom <= 900 && boxes.scrollH <= 900, 'full screen: code beside the preview, filling the window without scrolling ' + JSON.stringify(boxes));
 
 // responsive: the navbar's links show from md up, and its menu button works below
@@ -149,7 +149,7 @@ await page.click('button:has-text("Preview")');
 
 // share link restores the HTML and the script
 // (Share goes to the new link: the page loads again from it)
-await Promise.all([page.waitForEvent('load'), page.click('button:has-text("Share")')]);
+await Promise.all([page.waitForEvent('load'), page.click('button[aria-label="Share"]')]);
 const link = await page.evaluate(() => navigator.clipboard.readText());
 check(link.includes('/playground#code=') && link.includes('&js=') && link.includes('&lang=ts'), 'Share copies a link with the code and the script');
 await page.evaluate(() => localStorage.clear());

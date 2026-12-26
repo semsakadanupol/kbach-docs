@@ -55,7 +55,7 @@ const CARDS = [
 
 function Cards() {
   return (
-    <div className="my-8 grid gap-3 sm:grid-cols-2">
+    <div data-icon-view="" className="my-8 grid gap-3 sm:grid-cols-2">
       {CARDS.map(({ href, icon: Icon, title, text }) => (
         <SiteLink
           key={href}
@@ -68,7 +68,7 @@ function Cards() {
           <span className="min-w-0">
             <span className="flex items-center gap-1.5 font-semibold text-ink">
               {title}
-              <ArrowRightIcon className="text-sm text-accent opacity-0 -translate-x-1 transition group-hover:opacity-100 group-hover:translate-x-0 group-active:opacity-100 group-active:translate-x-0" />
+              <ArrowRightIcon className="text-sm text-accent opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100" />
             </span>
             <span className="mt-1 block text-sm leading-6 text-muted">{text}</span>
           </span>

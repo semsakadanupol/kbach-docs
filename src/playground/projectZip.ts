@@ -12,7 +12,7 @@
 // their paths; an empty folder keeps a .gitkeep, as git can't hold an empty one.
 import { strToU8, zipSync } from 'fflate';
 import { renameScriptTag } from './cdn';
-import { setupFiles, usesIcons, usesSafeArea, usesSvg } from './setupFiles';
+import { nativePackages, setupFiles, usesIcons, usesSafeArea, usesSvg } from './setupFiles';
 
 export interface ProjectInput {
   mode: 'html' | 'react' | 'native';
@@ -57,7 +57,7 @@ export function projectFiles(p: ProjectInput): Record<string, string> {
 /** The kind's setup files (setupFiles.ts), by path. */
 function setup(p: ProjectInput): Record<string, string> {
   const code = [p.script, ...Object.values(p.extra ?? {})];
-  const opts = { hasScript: !!p.script.trim(), basics: p.basics, safeArea: code.some(usesSafeArea), icons: p.mode !== 'html' && code.some(usesIcons), svg: code.some(usesSvg) };
+  const opts = { hasScript: !!p.script.trim(), basics: p.basics, safeArea: code.some(usesSafeArea), icons: p.mode !== 'html' && code.some(usesIcons), svg: code.some(usesSvg), packages: nativePackages(code) };
   return Object.fromEntries(setupFiles(p.mode, p.lang, p.name, p.kbachVersion, opts).map((f) => [f.path, f.text]));
 }
 

@@ -6,6 +6,7 @@ import { highlight, type TokenType } from '../markdown/highlight';
 import type { CodeBlock as CodeBlockData } from '../markdown/parse';
 import { FileIcon, TerminalIcon } from './icons';
 import { CopyButton } from './CopyButton';
+import { scrollStrip } from '../lib/scrollStrip';
 import { BrandIcon, brandForTab } from './BrandIcon';
 
 // Token colors: deep ones for the light paper code background, and the
@@ -142,7 +143,7 @@ export function CodeTabs({ items }: { items: CodeBlockData[] }) {
         {/* the tabs scroll sideways in their own row, the copy button beside it. Logos show only
             when the row has room (a container query). The row is the tablist: a tablist may hold
             only tabs. */}
-        <div role="tablist" className="@container flex h-full min-w-0 flex-1 items-center overflow-x-auto pl-1 [scrollbar-width:none] sm:pl-2">
+        <div ref={scrollStrip} role="tablist" className="@container flex h-full min-w-0 flex-1 items-center overflow-x-auto pl-1 [scrollbar-width:none] sm:pl-2">
           {items.map((it, n) => (
             <button
               key={it.tab}

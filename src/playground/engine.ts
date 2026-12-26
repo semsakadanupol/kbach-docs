@@ -1,5 +1,5 @@
 import init, { generate_css, suggest_class } from '@kbach/core-engine';
-import { listItems, prettyRules, swatchColor } from '../reference/prettyCss';
+import { isShown, listItems, prettyRules, swatchColor } from '../reference/prettyCss';
 import { propertyRank } from './classOrder';
 import { getTheme, initKbach, type ThemeConfig } from '@kbach/react';
 // The Vite/PostCSS plugin's own code, so the playground's kbach.css is the
@@ -141,7 +141,7 @@ export function cssForClasses(classes: string[], usedTags: Set<string>, base = '
       continue;
     }
     byClass.set(cls, rules);
-    ruleCount += rules.length;
+    ruleCount += rules.filter(isShown).length;
   }
   // (the page asks again for the classes it found on itself, usually the same ones: same file)
   const key = [...byClass.keys()].sort().join(' ') + '|' + [...usedTags].sort().join(' ');
@@ -244,7 +244,7 @@ export function colorForClass(cls: string): string | null {
  */
 export function classSortKey(cls: string): [number, number] {
   if (!loaded || MARKER.test(cls)) return [-1, -1];
-  const rules = rulesFor(cls);
+  const rules = rulesFor(cls).filter(isShown);
   if (!rules.length) return [-1, -1];
   const first = rules.reduce((a, b) => (b.order < a.order ? b : a));
   // the declarations of the innermost block (inside any @media or selector)

@@ -171,7 +171,7 @@ function RenderBlock({ block: b }: { block: Block }) {
       const k = CALLOUT[b.kind];
       const Icon = k.icon;
       return (
-        <div className={clsx('my-6 flex gap-3 rounded-xl border px-4 py-3.5', k.box)}>
+        <div data-icon-view="" className={clsx('my-6 flex gap-3 rounded-xl border px-4 py-3.5', k.box)}>
           <Icon className={clsx('mt-1 shrink-0 text-lg', k.tint)} />
           <div className="min-w-0 [&>p]:my-1.5 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0 [&>ul]:my-2">
             <p className={clsx('text-sm font-semibold', k.tint)}>{b.title ?? k.label}</p>

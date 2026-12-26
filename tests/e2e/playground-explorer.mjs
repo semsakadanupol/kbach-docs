@@ -149,7 +149,7 @@ check((await p.locator(explorer).count()) === 1, 'Ctrl+Shift+E shows it');
 await row('src/App.jsx').click();
 await setEditor('import Badge from "./components/Badge";\nimport data from "./data.json";\n\nexport default function App() {\n  return <Badge text={data.label} />;\n}\n');
 await canvas.getByText('From JSON').waitFor({ timeout: 30000 });
-await p.click('button:has-text("Share")');
+await p.click('button[aria-label="Share"]');
 await p.waitForURL(/files=/, { timeout: 10000 });
 await canvas.getByText('From JSON').waitFor({ timeout: 30000 });
 check((await treePaths()).includes('src/components/Badge.jsx'), 'Share’s link has the files: it opens with them, and runs');

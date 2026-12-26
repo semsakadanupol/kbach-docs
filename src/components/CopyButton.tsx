@@ -2,7 +2,13 @@
 
 import { useState } from 'react';
 import { clsx } from '@kbach/react';
+import { playIcon } from '../lib/iconMotion';
 import { CheckIcon, CopyIcon } from './icons';
+
+/** The tick draws itself when it takes the copy icon's place. */
+const drawIn = (svg: SVGSVGElement | null) => {
+  if (svg) void playIcon(svg);
+};
 
 /** A copy button: a code block's, the home page's install command's, the playground's. */
 export function CopyButton({ text, className, tone = 'code' }: { text: string; className?: string; tone?: 'code' | 'page' | 'editor' }) {
@@ -30,7 +36,7 @@ export function CopyButton({ text, className, tone = 'code' }: { text: string; c
         className,
       )}
     >
-      {done ? <CheckIcon className="text-[15px] text-gold" /> : <CopyIcon className="text-[15px]" />}
+      {done ? <CheckIcon ref={drawIn} className="text-[15px] text-gold" /> : <CopyIcon className="text-[15px]" />}
     </button>
   );
 }

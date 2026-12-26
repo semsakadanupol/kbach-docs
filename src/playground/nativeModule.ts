@@ -81,6 +81,8 @@ function phoneReactNative(): string {
     '  const flat = __rnw.StyleSheet.flatten(style) || {};',
     '  const out = {};',
     '  for (const key in flat) if (nativeUses(key, flat[key])) out[key] = flat[key];',
+    // (a browser scrolls a hidden overflow when text is dragged past its edge; a phone never does)
+    "  if (out.overflow === 'hidden') out.overflow = 'clip';",
     '  return out;',
     '}',
     'function __wrap(Component, keys) {',
@@ -91,6 +93,8 @@ function phoneReactNative(): string {
     '      const style = props[key];',
     "      if (style != null) next[key] = typeof style === 'function' ? (state) => __phone(style(state)) : __phone(style);",
     '    }',
+    // what's wider than a list that scrolls up and down is cut at its sides, not scrolled to
+    "    if (keys.includes('contentContainerStyle') && !props.horizontal) next.contentContainerStyle = [next.contentContainerStyle, { overflowX: 'clip' }];",
     '    return __react.createElement(Component, next);',
     '  });',
     '  Phone.displayName = Component.displayName || Component.name;',

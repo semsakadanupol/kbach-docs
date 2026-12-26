@@ -1,6 +1,8 @@
 // The playground's examples gallery (the header's example name, the gallery and its pictures,
 // tags, picking one, Blank page), the edited dot and Reset, the wrap toggle and the right-edge gap, in real Chromium.
-import { existsSync, readdirSync } from 'fs';
+import { existsSync } from 'fs';
+import { fileURLToPath } from 'url';
+import folders from '../../scripts/example-folder.cjs';
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
 
@@ -24,16 +26,18 @@ const answer = async () => {
 };
 
 // 1. the header names the example; the gallery lists every one, with its pictures
-const ids = readdirSync(new URL('../../content/playground/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+const examples = folders.listExamples(fileURLToPath(new URL('../../content/playground/', import.meta.url)));
+const htmlWith = (tag) => examples.filter((e) => e.kind === 'html' && e.meta.tags.includes(tag)).length;
 check((await label()) === 'Aurora', 'the header names the example the page starts from: ' + (await label()));
-const missing = ids.filter((id) => !existsSync(new URL('../../public/playground/' + id + '.jpg', import.meta.url)) || !existsSync(new URL('../../public/playground/' + id + '-dark.jpg', import.meta.url)));
-check(ids.length === 9 && missing.length === 0, ids.length + ' examples, each with a light and a dark picture (scripts/example-thumbnails.mjs)' + (missing.length ? ', missing: ' + missing : ''));
+const names = examples.map((e) => e.id + '-' + e.kind);
+const missing = names.filter((name) => !existsSync(new URL('../../public/playground/' + name + '.jpg', import.meta.url)) || !existsSync(new URL('../../public/playground/' + name + '-dark.jpg', import.meta.url)));
+check(names.length === 27 && missing.length === 0, names.length + ' examples (nine designs in three kinds), each with a light and a dark picture (scripts/example-thumbnails.mjs)' + (missing.length ? ', missing: ' + missing : ''));
 await p.click('button[aria-haspopup="dialog"]');
 await p.waitForSelector('[role="dialog"][aria-label="Examples"]');
 await p.waitForTimeout(600);
 const cards = await p.$$eval('[role="dialog"] ul li button:not(:has-text("Blank page"))', (bs) => bs.map((b) => b.textContent));
-const pictures = await p.$$eval('[role="dialog"] img', (imgs) => imgs.filter((i) => i.offsetParent).map((i) => i.complete && i.naturalWidth > 0));
-check(cards.length === 3 && pictures.length === 3 && pictures.every(Boolean), 'the gallery lists the open kind’s three examples (HTML), each with its picture loaded (' + cards.length + ' cards, ' + pictures.filter(Boolean).length + ' pictures)');
+const pictures = await p.$$eval('[role="dialog"] img', (imgs) => (imgs.forEach((i) => i.scrollIntoView()), Promise.all(imgs.filter((i) => i.offsetParent).map((i) => i.complete || new Promise((r) => (i.onload = i.onerror = r)))).then(() => imgs.filter((i) => i.offsetParent).map((i) => i.complete && i.naturalWidth > 0))));
+check(cards.length === 9 && pictures.length === 9 && pictures.every(Boolean), 'the gallery lists all nine designs for the open kind (HTML), each with its picture loaded (' + cards.length + ' cards, ' + pictures.filter(Boolean).length + ' pictures)');
 check(!!(await p.$('[role="dialog"] button[aria-current="true"]:has-text("Open now")')), 'the open example is marked "Open now"');
 // every card says what it shows, and they're all one height (the hint is two lines at most)
 const sizes = await p.$$eval('[role="dialog"] ul li button:not(:has-text("Blank page"))', (bs) => bs.map((b) => ({ h: Math.round(b.getBoundingClientRect().height), hint: b.querySelector('.line-clamp-2')?.textContent.trim() ?? '' })));
@@ -43,13 +47,13 @@ const tagNames = await p.$$eval('[role="group"][aria-label="Show examples about"
 check(!tagNames.includes('Dark mode') && !tagNames.includes('Components') && tagNames.includes('Animation'), 'only tags that narrow the list are offered (every HTML example has Dark mode and Components): ' + tagNames.join(', '));
 await p.click('[role="dialog"] button[aria-pressed]:has-text("Animation")');
 const animated = await p.$$eval('[role="dialog"] ul li button:not(:has-text("Blank page"))', (bs) => bs.length);
-check(animated === 2, 'a tag narrows the list (Animation: ' + animated + ')');
+check(animated === htmlWith('animation') && animated < 9, 'a tag narrows the list (Animation: ' + animated + ')');
 // and the cards keep their height, however few are left (one row must not stretch to fill the
 // dialog)
 await p.click('[role="dialog"] button[aria-pressed]:has-text("Forms")');
 await p.waitForTimeout(300);
 const oneLeft = await p.$$eval('[role="dialog"] ul li button:not(:has-text("Blank page"))', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().height)));
-check(oneLeft.length === 1 && Math.abs(oneLeft[0] - heights[0]) <= 1, 'with one card left (Forms), it keeps its height (' + oneLeft[0] + 'px, all: ' + heights[0] + 'px)');
+check(oneLeft.length === htmlWith('forms') && oneLeft.length < 9 && oneLeft.every((h) => Math.abs(h - heights[0]) <= 1), 'with fewer cards left (Forms), each keeps its height (' + oneLeft[0] + 'px, all: ' + heights[0] + 'px)');
 await p.click('[role="dialog"] button[aria-pressed]:has-text("All")');
 await p.click('[role="dialog"] ul button:has-text("Lumen")');
 await p.waitForTimeout(1500);
@@ -62,7 +66,7 @@ await p.waitForTimeout(800);
 const starterHeading = () => canvasFrame().evaluate(() => document.querySelector('h1')?.textContent.trim() ?? '');
 check((await label()) === 'Your page' && (await starterHeading()) === 'Write something here', 'Blank page opens a new page with "Write something here" to type over (header: ' + (await label()) + ')');
 
-// 1c. HTML or React: on an untouched example the header's switch opens that kind's first example,
+// 1c. HTML or React: on an untouched example the header's switch opens the same design in that kind,
 // App.jsx first; the gallery's "Examples for" picks the kind it lists; a share link keeps the mode
 await p.goto('about:blank');
 await p.goto('http://localhost:5176/playground?mode-switch', { waitUntil: 'networkidle' });
@@ -72,10 +76,10 @@ const tabs = () => p.$$eval('[aria-label="Files"] [role="tab"]', (b) => b.map((x
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("React")');
 await p.waitForTimeout(3500);
 const reactRoot = await canvasFrame().evaluate(() => document.getElementById('root')?.children.length ?? 0);
-check((await label()) === 'Ledger' && /App\.jsx/.test((await tabs())[0]) && reactRoot > 0 && !(await edited()), 'React opens the first React example, App.jsx first, untouched (' + (await label()) + ', ' + (await tabs())[0] + ')');
+check((await label()) === 'Aurora' && /App\.jsx/.test((await tabs())[0]) && reactRoot > 0 && !(await edited()), 'React opens the same design as a React app, App.jsx first, untouched (' + (await label()) + ', ' + (await tabs())[0] + ')');
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("HTML")');
 await p.waitForTimeout(1500);
-check((await label()) === 'Aurora' && /index\.html/.test((await tabs())[0]), 'and HTML opens the first HTML example again (' + (await label()) + ', ' + (await tabs())[0] + ')');
+check((await label()) === 'Aurora' && /index\.html/.test((await tabs())[0]), 'and HTML opens its HTML version again (' + (await label()) + ', ' + (await tabs())[0] + ')');
 await p.click('button[aria-haspopup="dialog"]');
 await p.waitForSelector('[role="dialog"][aria-label="Examples"]');
 check((await p.$eval('[role="dialog"] [aria-label="Examples for"] [aria-pressed="true"]', (b) => b.textContent)) === 'HTML', 'the gallery opens on the kind of page open now');

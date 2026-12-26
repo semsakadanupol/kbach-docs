@@ -6,7 +6,8 @@
 //     package.json, so imports resolve as in a project;
 //   - and react-native's, react-native-safe-area-context's and react-native-svg's: the
 //     playground's own short versions (react-native-types.d.ts, …-safe-area-context-types.d.ts,
-//     react-native-svg-types.d.ts), since the packages aren't installed here.
+//     react-native-svg-types.d.ts), and the Expo packages' (expo-types.d.ts), since the packages
+//     aren't installed here.
 // Taken from the installed packages. Runs before `next build` and `next dev`. Not committed.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
@@ -45,6 +46,12 @@ files['/node_modules/react-native-safe-area-context/package.json'] = JSON.string
 files['/node_modules/react-native-safe-area-context/index.d.ts'] = readFileSync(join(root, 'scripts', 'react-native-safe-area-context-types.d.ts'), 'utf8');
 files['/node_modules/react-native-svg/package.json'] = JSON.stringify({ name: 'react-native-svg', types: 'index.d.ts' });
 files['/node_modules/react-native-svg/index.d.ts'] = readFileSync(join(root, 'scripts', 'react-native-svg-types.d.ts'), 'utf8');
+// the Expo packages: a "// --- name" line starts each one's part of the file
+for (const part of readFileSync(join(root, 'scripts', 'expo-types.d.ts'), 'utf8').replace(/\r\n/g, '\n').split(/^\/\/ --- /m).slice(1)) {
+  const name = part.slice(0, part.indexOf('\n')).trim();
+  files[`/node_modules/${name}/package.json`] = JSON.stringify({ name, types: 'index.d.ts' });
+  files[`/node_modules/${name}/index.d.ts`] = part.slice(part.indexOf('\n') + 1);
+}
 
 const out = join(root, 'public', 'ts');
 mkdirSync(out, { recursive: true });

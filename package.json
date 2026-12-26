@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/ts-files.mjs && node scripts/kbach-browser.mjs && next dev",
-    "build": "node scripts/ts-files.mjs && node scripts/kbach-browser.mjs && next build && node scripts/fix-windows-export.mjs && node scripts/inline-css.mjs",
+    "dev": "node scripts/ts-files.mjs && node scripts/kbach-browser.mjs && node scripts/site-icons.mjs && next dev",
+    "build": "node scripts/ts-files.mjs && node scripts/kbach-browser.mjs && node scripts/site-icons.mjs && next build && node scripts/fix-windows-export.mjs && node scripts/inline-css.mjs",
     "start": "node scripts/serve.mjs out 3000",
     "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit",

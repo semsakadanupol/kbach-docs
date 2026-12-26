@@ -1,0 +1,5 @@
+{
+  "name": "Ledger",
+  "hint": "A finance dashboard: a chart with a crosshair, sparklines, a donut and a table that filters",
+  "tags": ["responsive", "dark", "states", "config", "components"]
+}

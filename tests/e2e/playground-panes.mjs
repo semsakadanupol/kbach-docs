@@ -1,5 +1,6 @@
 // The playground's Layout menu (where the code and the preview go), the
 // Auto-run switch's wording, and the rotate button's icon.
+import { iconSvg } from '@kbach/icons';
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
 
@@ -88,8 +89,9 @@ await sw.click();
 
 // --- rotate: a device turning, not the refresh arrows
 await p.click('button[aria-label="Phone"]');
-const icon = await p.$eval('button[aria-label="Rotate to landscape"] svg', (s) => ({ rects: s.querySelectorAll('rect').length, paths: s.querySelectorAll('path').length }));
-check(icon.rects === 1, 'the rotate button shows a phone with a turning arrow ' + JSON.stringify(icon));
+const shapes = (svg) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join();
+const icon = await p.$eval('button[aria-label="Rotate to landscape"] svg', (s) => s.innerHTML);
+check(shapes(icon) === shapes(iconSvg('rotate-device')), 'the rotate button shows Kbach’s rotate-device icon');
 await p.click('button[aria-label="Rotate to landscape"]');
 await p.waitForTimeout(600);
 const frame = await box('iframe[title="Playground canvas"]');

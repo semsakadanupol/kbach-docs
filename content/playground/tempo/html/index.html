@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Tempo: late-night mixes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap"
+    />
+    <!-- Kbach's icons: <kb-icon name="…">, sized and colored by its classes -->
+    <script src="https://cdn.jsdelivr.net/npm/@kbach/icons"></script>
+  </head>
+  <body class="bg-stage p-0 font-sans text-ink antialiased">
+    <!-- stage, deck, ink, faint, hairline and pulse come from kbach.config.js and follow light and
+         dark mode by themselves; so does animate-eq, the equalizer's bars. The page fills the screen
+         a phone shows (h-dvh) and keeps beside the notch (px-safe) -->
+    <div class="grid h-dvh grid-rows-[1fr_auto]">
+      <div class="flex min-h-0 px-safe">
+        <!-- the library, wide screens only: components/library-list.js -->
+        <library-list class="hidden w-72 shrink-0 flex-col gap-2 p-2 lg:flex"></library-list>
+        <main class="my-2 mr-2 min-w-0 flex-1 overflow-y-auto rounded-2xl bg-deck max-lg:ml-2">
+          <!-- components/playlist-hero.js and components/track-list.js -->
+          <playlist-hero class="relative isolate block px-6 pt-16 pb-6 sm:px-8"></playlist-hero>
+          <track-list class="block px-3 pb-8 sm:px-5"></track-list>
+        </main>
+      </div>
+      <!-- components/now-playing.js -->
+      <now-playing></now-playing>
+    </div>
+  </body>
+</html>

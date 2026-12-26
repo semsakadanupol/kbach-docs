@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { clsx } from '@kbach/react';
 import { EXAMPLES, type ExampleTag } from '../playground/examples';
 import type { PlaygroundMode } from '../playground/share';
+import { leave } from '../lib/leave';
 import { useScrollLock } from '../lib/scrollLock';
+import { scrollStrip } from '../lib/scrollStrip';
 import { CloseIcon, PlusIcon } from './icons';
 
 // The playground's examples as a gallery: a picture of each, its name, what it shows, and tags. The
 // pictures are made by scripts/example-thumbnails.mjs, so the gallery opens at once. Each example
-// is one kind of page (HTML, React or React Native); the switch at the top shows that kind's.
+// design is made in HTML, React and React Native; the switch at the top picks which one opens.
 
 const TAGS: { id: ExampleTag; label: string }[] = [
   { id: 'responsive', label: 'Responsive' },
@@ -31,11 +33,11 @@ export function ExamplesGallery({
 }: {
   /** the example the code came from, if any */
   current: string | null;
-  /** the kind of page open now: whose examples show, until the switch says otherwise */
+  /** the kind of page open now: the kind the examples show in, until the switch says otherwise */
   mode: PlaygroundMode;
   /** the code differs from that example (picking another one can be undone) */
   edited: boolean;
-  onPick: (id: string) => void;
+  onPick: (id: string, kind: PlaygroundMode) => void;
   /** an empty page, of the kind the switch picked */
   onBlank: (kind: PlaygroundMode) => void;
   onClose: () => void;
@@ -63,7 +65,7 @@ export function ExamplesGallery({
   const on = tags.some((t) => t.id === tag) ? tag : null;
   const shown = on ? inKind.filter((e) => e.tags.includes(on)) : inKind;
   // (a React Native example's picture is of the phone screen it draws)
-  const picture = (id: string, dark: boolean) => '/playground/' + id + (dark ? '-dark' : '') + '.jpg';
+  const picture = (id: string, dark: boolean) => '/playground/' + id + '-' + kind + (dark ? '-dark' : '') + '.jpg';
   const chip = (on: boolean) =>
     clsx(
       'rounded-full px-3 py-1 text-[13px] font-medium whitespace-nowrap transition-colors',
@@ -71,13 +73,13 @@ export function ExamplesGallery({
     );
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label="Examples">
+    <div ref={leave} className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label="Examples">
       <div className="absolute inset-0 bg-scrim/60 backdrop-blur-sm motion-safe:animate-[kbd-fade_200ms_ease-out]" onClick={onClose} />
-      <div className="relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl border border-line bg-page shadow-2xl motion-safe:animate-[kbd-fade-up_320ms_cubic-bezier(0.22,1,0.36,1)] sm:rounded-3xl">
+      <div data-leave="sheet" className="relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl border border-line bg-page shadow-2xl motion-safe:animate-[kbd-fade-up_320ms_cubic-bezier(0.22,1,0.36,1)] sm:rounded-3xl">
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 pt-5 pb-4 sm:px-6">
           <div>
             <h2 className="font-display text-xl font-semibold text-ink">Examples</h2>
-            <p className="mt-0.5 text-sm text-muted">Whole projects made only with Kbach classes, in folders of reusable parts: three of each kind. Pick one, then change anything.</p>
+            <p className="mt-0.5 text-sm text-muted">Nine designs, each a whole project in HTML, React and React Native, made only with Kbach classes. Pick one, then change anything.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {/* which kind of page's examples it shows */}
@@ -115,7 +117,7 @@ export function ExamplesGallery({
           </div>
         </div>
 
-        <div className="flex shrink-0 gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] sm:px-6" role="group" aria-label="Show examples about">
+        <div ref={scrollStrip} className="flex shrink-0 gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] sm:px-6" role="group" aria-label="Show examples about">
           <button type="button" aria-pressed={on === null} onClick={() => setTag(null)} className={chip(on === null)}>
             All {inKind.length}
           </button>
@@ -148,12 +150,12 @@ export function ExamplesGallery({
               </button>
             </li>
             {shown.map((ex) => {
-              const open = ex.id === current;
+              const open = ex.id === current && kind === mode;
               return (
                 <li key={ex.id}>
                   <button
                     type="button"
-                    onClick={() => onPick(ex.id)}
+                    onClick={() => onPick(ex.id, kind)}
                     aria-current={open ? 'true' : undefined}
                     className={clsx(
                       'group flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-card text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.98]',

@@ -1,5 +1,6 @@
 /** @type {import('@kbach/react').KbachConfig} */
 module.exports = {
+  darkMode: 'class',
   extend: {
     colors: {
       // light and dark values: the app follows the phone's mode (the preview's moon button)
@@ -12,6 +13,11 @@ module.exports = {
       // the hero card stays dark in both modes
       night: '#121314',
     },
+    // the ring draws itself (the web versions): from nothing to its own length
+    keyframes: { ring: { from: { strokeDasharray: '0 503px' } } },
+    animation: { ring: 'ring 1.2s cubic-bezier(0.22, 1, 0.36, 1)' },
+    // (the web versions' font; a phone keeps its own)
+    fontFamily: { sans: 'Outfit, system-ui, sans-serif' },
   },
   compose: {
     tile: 'rounded-3xl bg-tile p-5',

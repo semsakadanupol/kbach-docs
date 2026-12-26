@@ -26,6 +26,13 @@ export interface ViewProps {
   accessibilityRole?: string;
   role?: string;
   onLayout?: (event: LayoutChangeEvent) => void;
+  onStartShouldSetResponder?: (event: GestureResponderEvent) => boolean;
+  onMoveShouldSetResponder?: (event: GestureResponderEvent) => boolean;
+  onResponderGrant?: (event: GestureResponderEvent) => void;
+  onResponderMove?: (event: GestureResponderEvent) => void;
+  onResponderRelease?: (event: GestureResponderEvent) => void;
+  onResponderTerminate?: (event: GestureResponderEvent) => void;
+  onResponderTerminationRequest?: (event: GestureResponderEvent) => boolean;
   pointerEvents?: 'box-none' | 'none' | 'box-only' | 'auto';
   [prop: string]: unknown;
 }
@@ -44,6 +51,7 @@ export interface PressableStateCallbackType {
   focused?: boolean;
 }
 export interface PressableProps extends Omit<ViewProps, 'children' | 'style'> {
+  onLayout?: (event: LayoutChangeEvent) => void;
   onPress?: (event: GestureResponderEvent) => void;
   onLongPress?: (event: GestureResponderEvent) => void;
   onPressIn?: (event: GestureResponderEvent) => void;
@@ -79,6 +87,7 @@ export interface ScrollViewProps extends ViewProps {
   snapToInterval?: number;
   decelerationRate?: 'fast' | 'normal' | number;
   scrollEventThrottle?: number;
+  scrollEnabled?: boolean;
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }
 export interface TextInputProps extends TextProps {
@@ -182,3 +191,102 @@ export const Keyboard: { dismiss(): void };
 export const Appearance: { getColorScheme(): 'light' | 'dark' | null };
 export function useColorScheme(): 'light' | 'dark' | null;
 export function useWindowDimensions(): { width: number; height: number; scale: number; fontScale: number };
+
+/** What a ref on a View gives. */
+export interface View {
+  measureInWindow(callback: (x: number, y: number, width: number, height: number) => void): void;
+}
+
+/** What a ref on a ScrollView gives. */
+export interface ScrollView {
+  scrollTo(options: { x?: number; y?: number; animated?: boolean }): void;
+  scrollToEnd(options?: { animated?: boolean }): void;
+}
+
+export namespace Animated {
+  interface InterpolationConfig {
+    inputRange: number[];
+    outputRange: number[] | string[];
+    extrapolate?: 'extend' | 'clamp' | 'identity';
+    easing?: (t: number) => number;
+  }
+  interface AnimatedNode {
+    interpolate(config: InterpolationConfig): AnimatedNode;
+  }
+  class Value implements AnimatedNode {
+    constructor(value: number);
+    setValue(value: number): void;
+    setOffset(offset: number): void;
+    flattenOffset(): void;
+    interpolate(config: InterpolationConfig): AnimatedNode;
+    addListener(callback: (state: { value: number }) => void): string;
+    removeListener(id: string): void;
+    removeAllListeners(): void;
+    stopAnimation(callback?: (value: number) => void): void;
+  }
+  class ValueXY {
+    constructor(value?: { x: number; y: number });
+    x: Value;
+    y: Value;
+    setValue(value: { x: number; y: number }): void;
+    getTranslateTransform(): { [key: string]: Value }[];
+  }
+  interface CompositeAnimation {
+    start(callback?: (result: { finished: boolean }) => void): void;
+    stop(): void;
+    reset(): void;
+  }
+  interface TimingConfig {
+    toValue: number;
+    duration?: number;
+    delay?: number;
+    easing?: (t: number) => number;
+    useNativeDriver: boolean;
+  }
+  interface SpringConfig {
+    toValue: number;
+    delay?: number;
+    friction?: number;
+    tension?: number;
+    speed?: number;
+    bounciness?: number;
+    damping?: number;
+    stiffness?: number;
+    mass?: number;
+    useNativeDriver: boolean;
+  }
+  function timing(value: Value, config: TimingConfig): CompositeAnimation;
+  function spring(value: Value, config: SpringConfig): CompositeAnimation;
+  function delay(ms: number): CompositeAnimation;
+  function sequence(animations: CompositeAnimation[]): CompositeAnimation;
+  function parallel(animations: CompositeAnimation[]): CompositeAnimation;
+  function stagger(ms: number, animations: CompositeAnimation[]): CompositeAnimation;
+  function loop(animation: CompositeAnimation, config?: { iterations?: number }): CompositeAnimation;
+  function add(a: AnimatedNode, b: AnimatedNode | number): AnimatedNode;
+  function multiply(a: AnimatedNode, b: AnimatedNode | number): AnimatedNode;
+  function createAnimatedComponent<P>(component: React.ComponentType<P>): React.ComponentType<{ [K in keyof P]: P[K] | AnimatedNode }>;
+  const View: React.ComponentType<ViewProps>;
+  const Text: React.ComponentType<TextProps>;
+  const Image: React.ComponentType<ViewProps>;
+  const ScrollView: React.ComponentType<ScrollViewProps>;
+}
+export const Easing: {
+  linear(t: number): number;
+  ease(t: number): number;
+  quad(t: number): number;
+  cubic(t: number): number;
+  sin(t: number): number;
+  exp(t: number): number;
+  in(easing: (t: number) => number): (t: number) => number;
+  out(easing: (t: number) => number): (t: number) => number;
+  inOut(easing: (t: number) => number): (t: number) => number;
+  back(overshoot?: number): (t: number) => number;
+  bezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number;
+};
+export const BackHandler: {
+  addEventListener(event: 'hardwareBackPress', handler: () => boolean): { remove(): void };
+};
+export const AccessibilityInfo: {
+  isReduceMotionEnabled(): Promise<boolean>;
+  addEventListener(event: 'reduceMotionChanged', handler: (on: boolean) => void): { remove(): void };
+};

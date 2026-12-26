@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { clsx, useTheme, type ThemeMode } from '@kbach/react';
 import { preloadEditor } from './CodeEditor';
 import type { EditorHandle, EditorStatus } from './KbachEditor';
 import type { PlaygroundMode } from '../playground/share';
 import { useTouch } from '../lib/browser';
+import { leave } from '../lib/leave';
 import { useScrollLock } from '../lib/scrollLock';
+import { scrollStrip } from '../lib/scrollStrip';
 import { AlertIcon, CheckIcon, CloseIcon, CodeIcon, DotsIcon, DownloadIcon, ExternalIcon, FileIcon, HistoryIcon, KeyboardIcon, MonitorIcon, MoonIcon, PanesIcon, PlayIcon, ResetIcon, SparklesIcon, SunIcon } from './icons';
 
 // The playground's smaller pieces: file tabs, the console, the examples
@@ -417,11 +419,11 @@ export function ConfirmDialog({ ask, onClose }: { ask: Confirm; onClose: () => v
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="kb-confirm-title" aria-describedby="kb-confirm-text">
+    <div ref={leave} className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="kb-confirm-title" aria-describedby="kb-confirm-text">
       <div className="absolute inset-0 bg-scrim/60 backdrop-blur-sm motion-safe:animate-[kbd-fade_200ms_ease-out]" onClick={onClose} />
       {/* a heads-up, not a threat: the Warning callout's amber and icon, plain words, a note that
           Undo is there, and a plain main button, not a red one */}
-      <div className="relative w-full max-w-[26rem] overflow-hidden rounded-2xl border border-line bg-page shadow-2xl motion-safe:animate-[kbd-fade-up_260ms_cubic-bezier(0.22,1,0.36,1)]">
+      <div data-leave="pop" className="relative w-full max-w-[26rem] overflow-hidden rounded-2xl border border-line bg-page shadow-2xl motion-safe:animate-[kbd-fade-up_260ms_cubic-bezier(0.22,1,0.36,1)]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(70%_100%_at_0%_0%,rgb(217_119_6/0.13),transparent)] dark:bg-[radial-gradient(70%_100%_at_0%_0%,rgb(251_191_36/0.10),transparent)]" aria-hidden="true" />
         <div className="relative p-5 sm:p-6">
           <span className="grid size-10 place-items-center rounded-xl bg-amber-6/12 text-[19px] text-amber-8 ring-1 ring-amber-6/20 dark:text-amber-4" aria-hidden="true">
@@ -467,6 +469,10 @@ export function ConfirmDialog({ ask, onClose }: { ask: Confirm; onClose: () => v
 
 export function ShortcutSheet({ onClose }: { onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
+  const sheet = useCallback((el: HTMLDivElement | null) => {
+    box.current = el;
+    return leave(el);
+  }, []);
   useEffect(() => {
     box.current?.focus();
     const onDown = (e: PointerEvent) => {
@@ -477,7 +483,8 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div
-      ref={box}
+      ref={sheet}
+      data-leave="menu"
       role="dialog"
       aria-label="Keyboard shortcuts"
       tabIndex={-1}
@@ -487,7 +494,7 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
           onClose();
         }
       }}
-      className="absolute right-2 bottom-9 z-20 max-h-[min(26rem,70vh)] w-[min(24rem,calc(100%-1rem))] overflow-auto rounded-xl border border-(--ed-widget-border) bg-(--ed-widget) p-3 text-(--ed-widget-fg) shadow-2xl shadow-black/40 outline-none"
+      className="motion-safe:animate-[kbd-fade-up_160ms_cubic-bezier(0.22,1,0.36,1)] absolute right-2 bottom-9 z-20 max-h-[min(26rem,70vh)] w-[min(24rem,calc(100%-1rem))] overflow-auto rounded-xl border border-(--ed-widget-border) bg-(--ed-widget) p-3 text-(--ed-widget-fg) shadow-2xl shadow-black/40 outline-none"
     >
       <p className="mb-2 text-xs font-semibold tracking-wider text-(--ed-muted) uppercase">Keyboard shortcuts</p>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[12.5px]">
@@ -564,12 +571,14 @@ export function MoreMenu({
         aria-label="More"
         title="New blank page, open in a new tab, download, reset"
         onClick={() => setOpen((o) => !o)}
-        className={clsx('grid size-8 place-items-center rounded-lg text-[16px] transition-colors', open ? 'bg-raised text-ink' : 'text-muted hover:bg-raised hover:text-ink active:bg-raised active:text-ink')}
+        className={clsx('grid size-9 shrink-0 place-items-center rounded-lg text-lg transition-colors focus-visible:outline-2 focus-visible:outline-gold pointer-coarse:size-11', open ? 'bg-raised text-ink' : 'text-muted hover:bg-raised hover:text-ink active:bg-raised active:text-ink')}
       >
         <DotsIcon />
       </button>
       {open && (
         <div
+          ref={leave}
+          data-leave="menu"
           role="menu"
           aria-label="More"
           onKeyDown={(e) => {
@@ -578,7 +587,7 @@ export function MoreMenu({
               setOpen(false);
             }
           }}
-          className="absolute top-full right-0 z-20 mt-1.5 w-64 rounded-xl border border-line bg-card p-1 shadow-xl"
+          className="motion-safe:animate-[kbd-fade-up_160ms_cubic-bezier(0.22,1,0.36,1)] absolute top-full right-0 z-20 mt-1.5 w-64 max-sm:-right-12 rounded-xl border border-line bg-card p-1 shadow-xl"
         >
           <button ref={first} type="button" role="menuitem" onClick={act(onBlank)} className={item}>
             <FileIcon className="shrink-0 text-faint" /> New blank page
@@ -613,8 +622,8 @@ export function MoreMenu({
               ))}
             </div>
           )}
-          {/* the site's theme: in the header from 48rem, here below that */}
-          <div className="@min-[48rem]:hidden" role="group" aria-label="Site theme">
+          {/* the site's theme: in the header from 20rem, here below that */}
+          <div className="@min-[20rem]:hidden" role="group" aria-label="Site theme">
             <div className="my-1 border-t border-line" />
             {SITE_THEMES.map(({ mode: m, label, icon: Icon }) => (
               <button key={m} type="button" role="menuitemradio" aria-checked={site.mode === m} onClick={act(() => site.setMode(m))} className={item}>
@@ -687,12 +696,14 @@ export function LayoutMenu({ layout, shown, narrow, onChange }: { layout: PaneLa
         aria-label="Layout"
         title="Layout: where the code and the preview go"
         onClick={() => setOpen((o) => !o)}
-        className={clsx('grid size-8 place-items-center rounded-lg text-[16px] transition-colors', open ? 'bg-raised text-ink' : 'text-muted hover:bg-raised hover:text-ink active:bg-raised active:text-ink')}
+        className={clsx('grid size-9 shrink-0 place-items-center rounded-lg text-lg transition-colors focus-visible:outline-2 focus-visible:outline-gold pointer-coarse:size-11', open ? 'bg-raised text-ink' : 'text-muted hover:bg-raised hover:text-ink active:bg-raised active:text-ink')}
       >
         <PanesIcon code={shown} />
       </button>
       {open && (
         <div
+          ref={leave}
+          data-leave="menu"
           role="menu"
           aria-label="Layout"
           onKeyDown={(e) => {
@@ -707,7 +718,7 @@ export function LayoutMenu({ layout, shown, narrow, onChange }: { layout: PaneLa
               items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
             }
           }}
-          className="absolute top-full right-0 z-20 mt-1.5 w-64 rounded-xl border border-line bg-card p-1 shadow-xl"
+          className="motion-safe:animate-[kbd-fade-up_160ms_cubic-bezier(0.22,1,0.36,1)] absolute top-full right-0 z-20 mt-1.5 w-64 rounded-xl border border-line bg-card p-1 shadow-xl"
         >
           {LAYOUTS.map((l) => {
             const disabled = narrow && (l.id === 'left' || l.id === 'right');
@@ -801,7 +812,7 @@ export function PhoneBar({
     // (the safe area is the phone's own strip at the bottom: behind the keyboard while that's up)
     <div className={clsx('shrink-0 pt-2', !typing && 'pb-[env(safe-area-inset-bottom)]')}>
       {editor && (
-        <div role="toolbar" aria-label="Keys" className={clsx('flex gap-1 overflow-x-auto px-px pb-0.5 [scrollbar-width:none]', !typing && 'mb-2')}>
+        <div ref={scrollStrip} role="toolbar" aria-label="Keys" className={clsx('flex gap-1 overflow-x-auto px-px pb-0.5 [scrollbar-width:none]', !typing && 'mb-2')}>
           <button type="button" onPointerDown={keep} onMouseDown={keep} onClick={() => editor()?.tab()} className={clsx(key, 'font-sans text-[13px] font-semibold')} aria-label="Tab (expands Emmet)">
             Tab
           </button>

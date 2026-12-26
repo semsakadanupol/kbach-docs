@@ -4,7 +4,6 @@ import { chromium, firefox } from 'playwright';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { check, finish } from './check.js';
-import { pickTheme } from './theme.js';
 
 const BASE = 'http://localhost:5176';
 const b = await chromium.launch();
@@ -35,7 +34,8 @@ const missing = await p.evaluate(() => {
     }
   }).join('\n');
   const tokens = new Set([...document.querySelectorAll('main [class]')].flatMap((e) => String(e.className.baseVal ?? e.className).split(/\s+/).filter(Boolean)));
-  return [...tokens].filter((t) => !text.includes('.' + CSS.escape(t)));
+  // (kb-all and kb-i0… mark an icon's parts, for its motion's CSS, which comes only when it plays)
+  return [...tokens].filter((t) => !/^kb-(all|i\d+)$/.test(t) && !text.includes('.' + CSS.escape(t)));
 });
 check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': missing ' + missing.join(' ') : ''));
 
@@ -377,7 +377,7 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
     icon: system === 'dark' ? '/kbach-icon-192.png' : '/kbach-icon-light-192.png',
     bar: pick === 'Dark' ? '#1a2125' : '#faf7f0',
   };
-  await pickTheme(t, pick);
+  await t.click('header button[aria-label="Switch between light and dark"]');
   await t.waitForTimeout(200);
   const after = await read();
   // (loaded and started: a dark browser's tab icon switches once React runs, IconFollowsBrowser)
@@ -390,7 +390,7 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   await ctxT.close();
 }
 
-// System (the default) follows the device's theme, live; a picked Light or Dark holds until System is picked again
+// System (the default) follows the device's theme, live; the toggle's Light or Dark holds, whatever the device does
 {
   const t = await b.newPage({ viewport: { width: 1280, height: 700 }, colorScheme: 'light' });
   await t.goto(BASE + '/typography', { waitUntil: 'networkidle' });
@@ -399,16 +399,16 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   await t.emulateMedia({ colorScheme: 'dark' });
   await t.waitForTimeout(300);
   const followed = await html();
-  await pickTheme(t, 'Light');
+  await t.click('header button[aria-label="Switch between light and dark"]');
   await t.emulateMedia({ colorScheme: 'dark' });
   await t.waitForTimeout(300);
   const held = await html();
-  await pickTheme(t, 'System');
+  await t.click('header button[aria-label="Switch between light and dark"]');
   await t.waitForTimeout(300);
   const back = await html();
-  check(first === 'light' && followed === 'dark' && held === 'light' && back === 'dark', 'System follows the device live, a pick holds, System gives it back to the device ' + JSON.stringify({ first, followed, held, back }));
+  check(first === 'light' && followed === 'dark' && held === 'light' && back === 'dark', 'the site follows the device live until the toggle is used, which then holds, and flips it back ' + JSON.stringify({ first, followed, held, back }));
   // with the site held on Light, a browser switch moves the tab icon, not the navbar logo
-  await pickTheme(t, 'Light');
+  await t.click('header button[aria-label="Switch between light and dark"]');
   const both = () => t.evaluate(() => ({ navbar: [...document.querySelectorAll('header img')].find((i) => getComputedStyle(i).display !== 'none').getAttribute('src'), tab: document.getElementById('kb-icon').getAttribute('href') }));
   await t.emulateMedia({ colorScheme: 'dark' });
   await t.waitForTimeout(200);
@@ -454,11 +454,11 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   await t.goto(BASE + '/typography', { waitUntil: 'networkidle' });
   const docs = await header();
   check(docs.brand === 'Kbach' && docs.site.join(',') === 'Docs*,Icons,Playground' && docs.items === home.items, 'a docs page has the home page’s bar, each thing in its place, with Docs marked ' + JSON.stringify([home.items, docs.items]));
-  // the playground is its own full-screen page: no navbar, no footer
+  // the playground is its own full-screen page, with the site's links in its own bar, and no footer
   await t.goto(BASE + '/playground', { waitUntil: 'networkidle' });
-  const pg = await t.evaluate(() => ({ header: !!document.querySelector('header'), footer: !!document.querySelector('footer') }));
-  check(!pg.header && !pg.footer, 'the playground has no navbar and no footer ' + JSON.stringify(pg));
-  // the menu button or the links, never both: they swap at 640px. GitHub is always there
+  const pg = await t.evaluate(() => ({ site: [...document.querySelectorAll('header nav[aria-label="Site"] a')].map((a) => a.textContent + (a.getAttribute('aria-current') ? '*' : '')).join(), footer: !!document.querySelector('footer') }));
+  check(pg.site === 'Docs,Icons,Playground*' && !pg.footer, 'the playground’s own bar has the site’s links, Playground marked, and there’s no footer ' + JSON.stringify(pg));
+  // the menu button or the links, never both: they swap at 640px. The links are centered; the theme and GitHub are always there
   for (const touch of [false, true]) {
     const c = await b.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: touch, isMobile: touch });
     await Promise.all(['/', '/typography', '/kbach-icons'].map(async (path) => {
@@ -475,10 +475,11 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
           const has = (s) => !!h.querySelector(s)?.offsetParent;
           return {
             fits: r.every((x, i) => x.height <= 44.5 && x.left >= 0 && x.right <= innerWidth && (!i || x.left >= r[i - 1].right - 0.5)),
-            links: seen.filter((x) => x.closest('nav')).length, theme: has('button[aria-label^="Theme:"]'), menu: has('button[aria-label="Open navigation"]'), github: has('a[aria-label="Kbach on GitHub"]'),
+            centered: !has('nav[aria-label="Site"]') || Math.abs(h.querySelector('nav[aria-label="Site"]').getBoundingClientRect().left + h.querySelector('nav[aria-label="Site"]').getBoundingClientRect().right - document.documentElement.clientWidth) <= 2,
+            links: seen.filter((x) => x.closest('nav')).length, theme: has('button[aria-label="Switch between light and dark"]'), menu: has('button[aria-label="Open navigation"]'), github: has('a[aria-label="Kbach on GitHub"]'),
           };
         });
-        const want = { fits: true, links: w >= 640 ? 3 : 0, theme: w >= 640, menu: w < 640, github: true };
+        const want = { fits: true, centered: true, links: w >= 640 ? 3 : 0, theme: true, menu: w < 640, github: true };
         if (JSON.stringify(m) !== JSON.stringify(want)) bad.push(w + ' ' + JSON.stringify(m));
       }
       check(bad.length === 0, path + (touch ? ' touch' : '') + ': from 320 to 1280px the navbar shows what fits, on one line, nothing overlapping ' + bad.join(' | '));

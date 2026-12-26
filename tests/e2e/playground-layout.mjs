@@ -15,7 +15,7 @@ await p.waitForSelector('.cm-content');
 await p.waitForTimeout(1200);
 
 // the header names the one example (there is no examples menu)
-const exampleName = () => p.evaluate(() => document.querySelector('section[aria-label="Code"]').parentElement.previousElementSibling.querySelector('.truncate.font-semibold')?.textContent.trim() ?? '');
+const exampleName = () => p.evaluate(() => document.querySelector('header').querySelector('.truncate.font-semibold')?.textContent.trim() ?? '');
 const firstLine = () => p.$eval('.cm-editor:visible .cm-line', (e) => e.textContent);
 const statusText = () => p.$eval('section[aria-label="Code"] > div:last-of-type', (e) => e.textContent);
 const openMore = async () => {
@@ -26,7 +26,7 @@ const openMore = async () => {
 // --- where each control lives
 const where = await p.evaluate(() => {
   const inSec = (label, sel) => !!document.querySelector('section[aria-label="' + label + '"] ' + sel);
-  const header = document.querySelector('section[aria-label="Code"]').parentElement.previousElementSibling;
+  const header = document.querySelector('header');
   const inHeader = (sel) => !!header.querySelector(sel);
   return {
     headerName: !!inHeader('.truncate.font-semibold'),
@@ -96,7 +96,8 @@ await p.waitForTimeout(800);
 check(await hasLine(p, '<!-- mine -->'), 'Undo brings the edit back');
 
 // --- a shared link still opens its code; picking an example then clears the address
-await p.goto(URL + '#code=' + Buffer.from('<p class="p-4">shared</p>').toString('base64url'), { waitUntil: 'networkidle' });
+// (only the #hash changes here, so there's nothing to load: the reload is what to wait for)
+await p.goto(URL + '#code=' + Buffer.from('<p class="p-4">shared</p>').toString('base64url'), { waitUntil: 'commit' });
 await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(1200);
 check((await hasLine(p, '<p class="p-4">shared</p>')) && !(await statusText()).includes('Started fresh'), 'a shared link opens its own code (no "Started fresh")');
@@ -148,7 +149,7 @@ for (const w of [320, 390, 700, 768, 1024, 1280, 1440]) {
   await p.reload({ waitUntil: 'networkidle' });
   await p.waitForTimeout(900);
   const measure = () => p.evaluate(() => {
-    const header = document.querySelector('section[aria-label="Code"]').parentElement.previousElementSibling;
+    const header = document.querySelector('header');
     const hb = header.getBoundingClientRect();
     const rows = (el) => {
       const tops = new Set();

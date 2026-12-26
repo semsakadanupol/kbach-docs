@@ -1,18 +1,19 @@
-// The React and React Native examples' TypeScript (content/playground/<id>/: every .tsx and .ts,
-// components included): each one type-checks with the playground's own TypeScript settings, with
-// the folder's other files beside it as the playground has them, and taking its types out (what the
-// JS / TS switch does) gives its JavaScript twin (.jsx, .js) exactly, so the two never drift apart.
-// Node runs the TypeScript files as they are. (No browser.)
+// The React and React Native examples' TypeScript (content/playground/<id>/<kind>/ and the files
+// its kinds share, <id>/shared/: every .tsx and .ts): each one type-checks with the playground's
+// own TypeScript settings, with the project's other files beside it as the playground has them, and
+// taking its types out (what the JS / TS switch does) gives its JavaScript twin (.jsx, .js) exactly,
+// so the two never drift apart. Node runs the TypeScript files as they are. (No browser.)
 //
 //   node tests/example-types.mjs           check
 //   node tests/example-types.mjs --write   write every .jsx / .js twin from its .tsx / .ts
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import ts from 'typescript';
 import { createSystem, createVirtualTypeScriptEnvironment } from '@typescript/vfs';
 import * as prettier from 'prettier';
 import { COMPILER_OPTIONS, PATHS } from '../src/playground/ts/options.ts';
 import { ASSET_TYPES, ASSET_TYPES_PATH } from '../src/playground/ts/assetTypes.ts';
 import { stripTypes } from '../src/playground/script.ts';
+import { listExamples } from '../scripts/example-folder.cjs';
 
 const write = process.argv.includes('--write');
 const DIR = 'content/playground';
@@ -38,27 +39,17 @@ const put = (path, text) => (env.getSourceFile(path) ? env.updateFile(path, text
 
 const twinOf = (path) => path.replace(/\.ts(x?)$/, '.js$1');
 let previous = [];
-for (const id of readdirSync(DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
-  const at = (name) => `${DIR}/${id}/${name}`;
-  if (!existsSync(at('example.json'))) continue;
-  const { kind } = JSON.parse(read(at('example.json')));
+for (const { id: design, kind, sources } of listExamples(DIR)) {
   if (kind === 'html') continue;
-  // the folder's TypeScript files, by their path in the project (/src/App.tsx, /components/Card.tsx)
-  const tsFiles = [];
-  const walk = (sub) => {
-    for (const e of readdirSync(at(sub), { withFileTypes: true })) {
-      const rel = sub ? sub + '/' + e.name : e.name;
-      if (e.isDirectory()) walk(rel);
-      else if (/\.tsx?$/.test(e.name)) tsFiles.push(rel);
-    }
-  };
-  walk('');
+  const id = `${design} (${kind})`;
+  // the project's TypeScript files, by their path in it (/src/App.tsx, /components/Card.tsx)
+  const tsFiles = Object.keys(sources).filter((rel) => /\.tsx?$/.test(rel));
   check(tsFiles.includes(kind === 'react' ? 'src/App.tsx' : 'App.tsx'), `${id}: has its App in TypeScript`);
   // (the last example's files emptied: a file of the same name here must not see them)
   for (const path of previous) put(path, '');
   previous = tsFiles.map((rel) => '/' + rel);
-  put(PATHS.config, existsSync(at('kbach.config.js')) ? read(at('kbach.config.js')) : 'export default {};');
-  for (const rel of tsFiles) put('/' + rel, read(at(rel)));
+  put(PATHS.config, sources['kbach.config.js'] ? read(sources['kbach.config.js']) : 'export default {};');
+  for (const rel of tsFiles) put('/' + rel, read(sources[rel]));
 
   for (const rel of tsFiles) {
     // 1. no problems, as the playground's editor would show them
@@ -71,14 +62,15 @@ for (const id of readdirSync(DIR, { withFileTypes: true }).filter((d) => d.isDir
 
     // 2. without its types, it's the JavaScript twin
     const jsName = twinOf(rel);
-    const stripped = await stripTypes(read(at(rel)), rel.endsWith('x'));
+    const twin = twinOf(sources[rel]);
+    const stripped = await stripTypes(read(sources[rel]), rel.endsWith('x'));
     if (stripped === null) {
       check(false, `${id}: ${rel} parses`);
       continue;
     }
     const js = await prettier.format(stripped, options);
-    if (write) writeFileSync(at(jsName), js);
-    const now = existsSync(at(jsName)) ? read(at(jsName)) : '';
+    if (write) writeFileSync(twin, js);
+    const now = existsSync(twin) ? read(twin) : '';
     const firstDiff = (() => {
       const a = now.split('\n');
       const b = js.split('\n');

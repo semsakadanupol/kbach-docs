@@ -4,6 +4,7 @@ import { clsx } from '@kbach/react';
 import type { SearchEntry } from '../lib/content';
 import { CloseIcon, FileIcon, HashIcon, SearchIcon } from './icons';
 import { usePageInfo } from './site/SiteData';
+import { leave } from '../lib/leave';
 import { useScrollLock } from '../lib/scrollLock';
 
 interface Hit {
@@ -101,9 +102,9 @@ function SearchBox({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Search">
-      <div className="absolute inset-0 bg-scrim/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-card shadow-2xl">
+    <div ref={leave} className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Search">
+      <div className="absolute inset-0 bg-scrim/50 backdrop-blur-sm motion-safe:animate-[kbd-fade_200ms_ease-out]" onClick={onClose} />
+      <div data-leave="pop" className="motion-safe:animate-[kbd-fade-up_260ms_cubic-bezier(0.22,1,0.36,1)] relative w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-card shadow-2xl">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <SearchIcon className="text-lg text-faint" />
           <input
@@ -125,7 +126,7 @@ function SearchBox({ onClose }: { onClose: () => void }) {
             }}
             placeholder="Search pages and sections"
             aria-label="Search"
-            className="h-14 flex-1 bg-transparent text-base text-ink placeholder:text-faint outline-none"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-faint outline-none"
           />
           <kbd className="pointer-coarse:hidden rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-faint">Esc</kbd>
           {/* a phone has no Esc key: a button closes it there */}

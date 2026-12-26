@@ -1,0 +1,5 @@
+{
+  "name": "Ledger",
+  "hint": "A finance app: a chart you can tap month by month, spending by category, payments that filter",
+  "tags": ["dark", "states", "config", "components"]
+}

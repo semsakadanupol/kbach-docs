@@ -49,3 +49,9 @@ html {
 .bg-code * {
   scrollbar-color: rgb(255 255 255 / 0.18) transparent;
 }
+
+/* an overlay on its way out (src/lib/leave.ts) doesn't play its opening again */
+[data-leaving],
+[data-leaving] * {
+  animation: none !important;
+}

@@ -155,7 +155,7 @@ function Hero() {
               href="/introduction"
               className="group inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-accent-ink shadow-lg shadow-gold/25 transition hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:opacity-90"
             >
-              Get started <ArrowRightIcon className="transition-transform group-hover:translate-x-0.5 group-active:translate-x-0.5" />
+              Get started <ArrowRightIcon />
             </SiteLink>
             <SiteLink href="/playground" className="text-sm font-semibold text-ink underline decoration-gold/50 decoration-2 underline-offset-[6px] transition-colors hover:decoration-gold active:decoration-gold">
               Open the playground
@@ -250,7 +250,7 @@ function Icons({ icons, logos, rows }: IconRows) {
     >
       <ul className="divide-y divide-line border-y border-line">
         {rows.map((row) => (
-          <li key={row.label} data-icon-row="">
+          <li key={row.label} data-icon-row="" data-icon-view="">
             <SiteLink href={row.href} className="group grid gap-y-4 py-5 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center sm:py-6">
               <span className="text-sm font-semibold text-muted transition-colors group-hover:text-accent group-active:text-accent">{row.label}</span>
               {/* six on a phone, nine on a tablet, all twelve from lg */}
@@ -431,7 +431,7 @@ function Closing() {
               Start with the introduction
             </span>
             <span aria-hidden="true" className="ml-3 inline-grid size-11 place-items-center rounded-full bg-accent align-middle text-xl text-accent-ink shadow-sm transition-shadow group-hover:shadow-lg group-hover:shadow-gold/40 group-active:shadow-lg sm:ml-5 sm:size-16 sm:text-3xl">
-              <ArrowRightIcon className="motion-safe:group-hover:animate-nudge motion-safe:group-focus-visible:animate-nudge motion-safe:group-active:animate-nudge" />
+              <ArrowRightIcon data-icon-still="" className="motion-safe:group-hover:animate-nudge motion-safe:group-focus-visible:animate-nudge motion-safe:group-active:animate-nudge" />
             </span>
           </SiteLink>
         </div>

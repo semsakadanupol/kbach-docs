@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Ledger: your money, at a glance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
+    />
+    <!-- Kbach's icons: <kb-icon name="…">, sized and colored by its classes -->
+    <script src="https://cdn.jsdelivr.net/npm/@kbach/icons"></script>
+  </head>
+  <body class="bg-canvas p-0 font-sans text-ink antialiased">
+    <!-- canvas, surface, ink, muted, line and brand come from kbach.config.js and follow light and
+         dark mode by themselves; card, icon-btn and segment are its compose names -->
+    <div class="flex min-h-screen pr-safe pb-safe pl-safe lg:pl-0">
+      <!-- the menu, a drawer on a narrow screen: components/side-bar.js -->
+      <side-bar class="contents"></side-bar>
+      <main class="min-w-0 flex-1 space-y-6 p-5 sm:p-8">
+        <header class="flex items-center gap-3">
+          <button id="menu" aria-label="Menu" class="icon-btn -ml-2 shrink-0 lg:hidden">
+            <kb-icon name="menu" class="size-5"></kb-icon>
+          </button>
+          <div class="mr-auto max-md:min-w-0">
+            <p class="text-sm text-muted">Tuesday, December 24</p>
+            <h1
+              class="text-2xl font-semibold tracking-tight text-balance sm:text-3xl md:whitespace-nowrap"
+            >
+              Good morning, Sam
+            </h1>
+          </div>
+          <label
+            class="hidden h-10 w-72 min-w-44 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm text-muted transition focus-within:(border-brand ring-4 ring-brand/15) md:flex"
+          >
+            <kb-icon name="search" class="size-4"></kb-icon>
+            <input
+              placeholder="Search payments, clients…"
+              class="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted"
+            />
+            <kbd class="rounded-md border border-line px-1.5 font-mono text-[11px]">⌘K</kbd>
+          </label>
+          <button
+            aria-label="Notifications"
+            class="group icon-btn relative shrink-0 border border-line bg-surface"
+          >
+            <kb-icon
+              name="bell"
+              animate="wiggle"
+              trigger="group-hover"
+              class="size-[18px]"
+            ></kb-icon>
+            <span
+              class="absolute top-2 right-2.5 size-2 rounded-full bg-rose-5 ring-2 ring-surface"
+            ></span>
+          </button>
+          <span
+            class="grid size-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-amber-3 to-rose-5 text-sm font-semibold text-white"
+            >SK</span
+          >
+        </header>
+
+        <!-- <stat-card>s, drawn from lib/data.js (script.js) -->
+        <div
+          id="stats"
+          class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 stagger-75 *:animate-fade-in-up"
+        ></div>
+        <div class="grid gap-4 xl:grid-cols-3">
+          <revenue-chart class="card flex flex-col p-5 sm:p-6 xl:col-span-2"></revenue-chart>
+          <spending-donut class="card flex flex-col p-5 sm:p-6"></spending-donut>
+        </div>
+        <transaction-table class="card block overflow-hidden"></transaction-table>
+      </main>
+    </div>
+  </body>
+</html>

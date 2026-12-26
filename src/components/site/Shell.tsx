@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { applyKbachConfig, useTheme } from '@kbach/react';
 import config from '../../../kbach.config.js';
 import { loadFullCssOnFirstUse } from '../../lib/fullCss';
+import { playIconsInView, startIconMotion } from '../../lib/iconMotion';
 import { notifyLocation, rememberPreviousPage, scrollToHashTarget } from '../../lib/location';
 import { SearchDialog } from '../Search';
 import { Header } from './Header';
@@ -57,6 +58,10 @@ export function Shell({ children }: { children: ReactNode }) {
 
   // the scroll reveal (scrollReveal.ts), again for each page
   useEffect(() => startScrollReveal(), [path]);
+
+  // the icons play their own motion (iconMotion.ts)
+  useEffect(() => startIconMotion(), []);
+  useEffect(() => playIconsInView(), [path]);
 
   // the page-change bar: counts navigations, so the first load shows none
   const [navs, setNavs] = useState(0);

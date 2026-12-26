@@ -1,4 +1,4 @@
-// The playground as a project: the same-tab link and its logo button, the Explorer, kbach.config.js
+// The playground as a project: the same-tab link and the way back, the Explorer, kbach.config.js
 // (an HTML page's window.kbachConfig, loaded before the CDN script; React's module.exports), the
 // real kbach.css, inline <script>/<style> in index.html, the VS Code look.
 import { chromium } from 'playwright';
@@ -29,8 +29,8 @@ const setEditor = async (text) => {
 };
 const lintFlags = () => p.$$eval('.cm-editor:visible .cm-lintRange-warning', (els) => els.map((e) => e.textContent));
 
-// --- the docs open the playground in the same tab; its
-// logo button goes back to the docs page it came from, else home
+// --- the docs open the playground in the same tab; its header is the site's (logo, Docs / Icons /
+// Playground), and the command palette goes back to the page it came from
 await p.goto(BASE + '/colors', { waitUntil: 'networkidle' });
 const link = await p.$eval('header a[href="/playground"]', (a) => ({ target: a.target, rel: a.rel }));
 check(!link.target && !link.rel, 'the header’s Playground link opens in the same tab ' + JSON.stringify(link));
@@ -47,12 +47,17 @@ for (let run = 0; run < 3; run++) {
   await p.waitForTimeout(500);
 }
 check((await p.evaluate(() => history.length)) === pagesThere && pagesThere === pagesBefore + 1, 'the playground is one step in the history, and three runs add none (' + pagesBefore + ' → ' + pagesThere + ')');
-const logo = await p.$eval('button[aria-label="Back to the docs"]', (b) => ({ img: !!b.querySelector('img'), text: b.textContent.trim() }));
-check(logo.img && logo.text === 'Playground', 'the header starts with Kbach’s logo and “Playground” ' + JSON.stringify(logo));
-await p.click('button[aria-label="Back to the docs"]');
+const command = async (text) => {
+  await p.keyboard.press('Control+Shift+P');
+  await p.keyboard.type(text);
+  await p.keyboard.press('Enter');
+};
+const nav = await p.$$eval('header nav[aria-label="Site"] a', (as) => as.map((a) => a.textContent.trim() + (a.getAttribute('aria-current') ? '*' : '')));
+check(nav.length === 3 && nav[0].startsWith('Docs') && nav[1].startsWith('Icons') && nav[2] === 'Playground*', 'the header has the site’s own links, Playground marked: ' + nav.join(' / '));
+await command('Back to the docs');
 await p.waitForURL(BASE + '/colors');
 await p.waitForTimeout(300);
-check(new URL(p.url()).pathname === '/colors', 'the logo button goes back to the docs page the playground was opened from');
+check(new URL(p.url()).pathname === '/colors', '“Back to the docs” (the command palette) goes back to the page the playground was opened from');
 await p.goForward();
 await p.waitForURL(BASE + '/playground');
 check(new URL(p.url()).pathname === '/playground', 'a real step back: the browser’s Forward returns to the playground');
@@ -61,9 +66,9 @@ await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'networkidle' });
 await p.waitForSelector('.cm-content');
 await p.waitForTimeout(1000);
-await p.click('button[aria-label="Back to the docs"]');
+await p.click('header a[aria-label="Kbach home"]');
 await p.waitForURL(BASE + '/');
-check(new URL(p.url()).pathname === '/', 'opened directly, the logo button goes to the home page');
+check(new URL(p.url()).pathname === '/', 'the logo goes to the home page, as on every page');
 await p.goto(BASE + '/playground', { waitUntil: 'networkidle' });
 await p.waitForSelector('.cm-content');
 await p.waitForTimeout(1000);

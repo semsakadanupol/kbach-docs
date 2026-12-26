@@ -85,10 +85,10 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await lang(p, 'TSX').click();
   await p.waitForTimeout(6000);
   check((await scriptTab(p).textContent()).includes('App.tsx') && (await savedFiles(p)).includes('components/SendSheet.tsx') && (await problemsTitle(p)) === 'No problems', 'React Native example → TSX: the typed files, no problems');
-  // then React keeps TypeScript: the first React example's App.tsx
+  // then React keeps the design and TypeScript: Mint's React version
   await kind(p, 'React').click();
   await p.waitForTimeout(3500);
-  check((await scriptTab(p).textContent()).includes('App.tsx') && (await savedFiles(p)).includes('src/components/StatCard.tsx'), 'then React: a React example, in TypeScript too');
+  check((await scriptTab(p).textContent()).includes('App.tsx') && (await savedFiles(p)).includes('src/components/SendSheet.tsx'), 'then React: the same design (Mint) as a React app, in TypeScript too');
   await p.close();
 }
 // edited code is kept as written: to TS nothing changes (and TypeScript then says what needs types)
@@ -186,19 +186,19 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await p.close();
 }
 
-// --- leaving with changes asks first: the ← button, a link in the site's header, and closing or
+// --- leaving with changes asks first: the logo, a link of the site, and closing or
 // reloading the tab (the browser's own question); the code is kept for "Restore my last code"
 {
   const p = await open('#example=aurora');
-  const back = p.getByRole('button', { name: 'Back to the docs' });
-  // unchanged: the ← goes at once
+  const back = p.getByRole('link', { name: 'Kbach home' });
+  // unchanged: the logo goes at once
   await back.click();
   await p.waitForURL((u) => !u.pathname.startsWith('/playground'), { timeout: 5000 }).catch(() => {});
-  check(!new URL(p.url()).pathname.startsWith('/playground'), 'unchanged: the ← leaves at once (' + new URL(p.url()).pathname + ')');
+  check(!new URL(p.url()).pathname.startsWith('/playground'), 'unchanged: the logo leaves at once (' + new URL(p.url()).pathname + ')');
   await p.goto(U + '#example=aurora', { waitUntil: 'networkidle' });
   await p.waitForTimeout(2500);
 
-  // changed: the ← asks, no "undo it right after" line (leaving has no Undo); Keep editing stays
+  // changed: the logo asks, no "undo it right after" line (leaving has no Undo); Keep editing stays
   // (typed inside <body>: after </html> the skeleton lock keeps only whitespace)
   await p.locator('.cm-editor:visible .cm-line', { hasText: '<body' }).first().click();
   await p.keyboard.press('End');
@@ -207,7 +207,7 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await back.click();
   await p.waitForTimeout(400);
   const asked = (await dialog(p).textContent().catch(() => '')) ?? '';
-  check(/Leave the playground\?/.test(asked) && /Restore my last code/.test(asked) && !/undo it right after/.test(asked), 'changed: the ← asks first, saying the code can be restored (' + asked.slice(0, 60) + ')');
+  check(/Leave the playground\?/.test(asked) && /Restore my last code/.test(asked) && !/undo it right after/.test(asked), 'changed: the logo asks first, saying the code can be restored (' + asked.slice(0, 60) + ')');
   await p.getByRole('button', { name: 'Keep editing' }).click();
   await p.waitForTimeout(300);
   check(new URL(p.url()).pathname === '/playground', 'Keep editing: still in the playground');
@@ -309,27 +309,29 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await p.close();
 }
 
-// --- the site's theme: the header's
-// Light / System / Dark switch, in ⋯ below 48rem; the preview follows a change of it
+// --- the site's theme: the header's sun and moon, in ⋯ under 20rem; the preview follows it
 {
   const p = await open('');
   const siteDark = () => p.evaluate(() => document.documentElement.classList.contains('dark'));
   const previewDark = async () => (await p.locator('button[aria-label^="Preview in"]').first().getAttribute('aria-label')) === 'Preview in light mode';
-  const radios = p.locator('[role="radiogroup"][aria-label="Color theme"] [role="radio"]');
-  check((await radios.count()) === 3 && (await radios.first().isVisible()), 'the playground header has the site’s Light / System / Dark switch');
-  await p.getByRole('radio', { name: 'Dark' }).click();
+  const toggle = p.getByRole('button', { name: 'Switch between light and dark' });
+  check(await toggle.isVisible(), 'the playground header has the site’s light and dark button');
+  await toggle.click();
   await p.waitForTimeout(400);
   check((await siteDark()) && (await previewDark()), 'Dark: the playground turns dark, and the preview with it');
   await p.locator('button[aria-label^="Preview in"]').first().click();
   await p.waitForTimeout(300);
   check((await siteDark()) && !(await previewDark()), 'the preview’s own sun/moon still switches only the preview');
-  await p.getByRole('radio', { name: 'Light' }).click();
+  await toggle.click();
   await p.waitForTimeout(400);
   check(!(await siteDark()) && !(await previewDark()), 'Light: the playground turns light');
-  // a phone-wide window: no room in the header, so it's in ⋯
+  // a phone keeps it; the smallest one has no room, so it's in ⋯
   await p.setViewportSize({ width: 390, height: 844 });
   await p.waitForTimeout(400);
-  check(!(await radios.first().isVisible()), 'a phone: the switch leaves the header');
+  check(await toggle.isVisible(), 'a phone: the button stays in the header');
+  await p.setViewportSize({ width: 320, height: 640 });
+  await p.waitForTimeout(400);
+  check(!(await toggle.isVisible()), 'the smallest phone: it leaves the header');
   await p.getByRole('button', { name: 'More' }).click();
   const item = p.getByRole('menuitemradio', { name: 'Dark theme' });
   check(await item.isVisible(), '…and ⋯ has Light / System / Dark theme');

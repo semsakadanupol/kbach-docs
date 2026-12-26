@@ -1,6 +1,0 @@
-{
-  "kind": "native",
-  "name": "Stride",
-  "hint": "A fitness app: a ring of dots that fills, a week chart you can tap, workouts that scroll sideways",
-  "tags": ["states", "dark", "config", "components"]
-}

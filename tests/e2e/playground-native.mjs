@@ -1,6 +1,6 @@
 // The playground's React Native kind: App.jsx drawn as a phone draws it (react-native-web with the
 // package's phone build, nativeModule.ts), its tabs (the app, kbach.config.js, the Expo setup
-// files, read-only), its examples (Stride, Mint, Basil: components in files of their own),
+// files, read-only), its examples (components in files of their own),
 // switching to and from it, Share, and the Expo app a download gives.
 import { readFileSync } from 'fs';
 import { strFromU8, unzipSync } from 'fflate';
@@ -52,8 +52,8 @@ const appJson = await p.$$eval('.cm-editor:visible .cm-line', (ls) => ls.map((l)
 check(/"userInterfaceStyle": "automatic"/.test(appJson) && /"slug": "[a-z-]+"/.test(appJson), 'app.json: the app’s name, and "userInterfaceStyle": "automatic" ' + JSON.stringify(appJson.slice(0, 160)));
 await p.locator('nav[aria-label="Explorer"] button[data-path="App.jsx"]').click();
 await p.waitForTimeout(300);
-const title = await styleOf('Morning, Ana', ['fontSize', 'fontWeight']);
-check(title?.fontSize === '30px' && title?.fontWeight === '800', 'className becomes the phone’s style: text-3xl font-extrabold ' + JSON.stringify(title));
+const title = await styleOf('Morning, Ana', ['fontSize', 'fontFamily']);
+check(title?.fontSize === '30px' && title?.fontFamily.includes('Outfit_800ExtraBold'), 'className becomes the phone’s style: text-3xl, and font-sans-heavy the font file’s name ' + JSON.stringify(title));
 const classes = await canvas.locator('body').evaluate(() => ({ classes: document.querySelectorAll('#root [class*="text-"], #root [class*="bg-"]').length, kbachCss: !!document.querySelector('style#kb-first') }));
 check(classes.classes === 0 && !classes.kbachCss, 'there are no Kbach classes or Kbach CSS in the preview: style objects only, as on a phone ' + JSON.stringify(classes));
 const light = await screenBg();
@@ -102,7 +102,7 @@ const box = await canvas.getByText('Box').evaluate((e) => {
 check(box.display === 'flex' && box.filter === 'none' && box.bg === 'rgb(16, 185, 129)', 'grid and blur do nothing either; bg-emerald-6 does ' + JSON.stringify(box));
 
 // --- Share: the link keeps the kind ---
-await p.click('button:has-text("Share")');
+await p.click('button[aria-label="Share"]');
 await p.waitForURL(/mode=native/, { timeout: 10000 });
 await canvas.getByText('Phone only').waitFor({ timeout: 40000 });
 check((await kind('React Native').getAttribute('aria-pressed')) === 'true', 'Share’s link has mode=native, and opens the app again');
@@ -134,17 +134,28 @@ check(
 );
 await p.goto(BASE + '/playground?k=2#example=aurora', { waitUntil: 'networkidle' });
 await kind('React Native').click();
-await canvas.getByText('Morning, Ana').waitFor({ timeout: 40000 });
-check((await p.locator('button[aria-haspopup="dialog"]').textContent()).includes('Stride'), 'on an example, React Native opens the first React Native example');
-await canvas.getByText('calories', { exact: true }).click();
-check((await canvas.getByText('kcal', { exact: true }).count()) > 0, 'and it runs: its week chart switches to calories');
+await canvas.getByText('Notes that').first().waitFor({ timeout: 40000 });
+check((await p.locator('button[aria-haspopup="dialog"]').textContent()).includes('Aurora'), 'on an example, React Native opens the same design made for a phone');
+// its Expo packages (the preview has stand-ins): a font file by its name, a gradient, a blur
+const expoWorks = () => canvas.locator('body').evaluate(() => {
+  // (its bar blurs what scrolls under it, once something does)
+  for (const e of document.querySelectorAll('#root div')) if (e.scrollHeight > e.clientHeight + 500 && getComputedStyle(e).overflowY === 'auto') e.scrollTop = 300;
+  const all = [...document.querySelectorAll('#root *')].map((e) => getComputedStyle(e));
+  return { fonts: [...document.fonts].filter((f) => f.status === 'loaded').length, gradient: all.some((c) => c.backgroundImage.startsWith('linear-gradient')), blur: all.some((c) => c.backdropFilter?.includes('blur')), mask: all.some((c) => (c.maskImage || c.webkitMaskImage || '').includes('gradient')) };
+});
+let expo;
+for (let i = 0; i < 40 && !expo?.blur; i++) {
+  await p.waitForTimeout(250);
+  expo = await expoWorks().catch(() => null); // (the page before it may still be there)
+}
+check(expo.fonts > 1 && expo.gradient && expo.blur && expo.mask, 'its Expo packages work: fonts, gradients, blur and masks ' + JSON.stringify(expo));
 
 // --- the gallery ---
 await p.click('button[title^="Examples"]');
 await p.click('[role="group"][aria-label="Examples for"] button[aria-label="React Native"]');
 const cards = await p.locator('[role="dialog"][aria-label="Examples"] ul li').count();
 const pics = await p.locator('[role="dialog"][aria-label="Examples"] ul img').evaluateAll((imgs) => imgs.filter((i) => i.offsetParent).map((i) => i.getAttribute('src')));
-check(cards === 4 && ['stride', 'mint', 'basil'].every((id) => pics.some((s) => s.startsWith('/playground/' + id))), 'the gallery’s React Native list: the blank card and the 3 React Native examples, with their pictures (' + cards + ' cards, ' + pics.join(', ') + ')');
+check(cards === 10 && ['aurora', 'flow', 'ledger', 'stride', 'mint', 'basil'].every((id) => pics.some((s) => s.startsWith('/playground/' + id))), 'the gallery’s React Native list: the blank card and the 9 React Native examples, with their pictures (' + cards + ' cards, ' + pics.join(', ') + ')');
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();

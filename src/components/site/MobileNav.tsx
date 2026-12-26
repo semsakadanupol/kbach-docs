@@ -4,16 +4,15 @@ import { useEffect, useRef, useState, type RefObject, type TouchEvent } from 're
 import { clsx } from '@kbach/react';
 import { Sidebar } from '../Sidebar';
 import { SiteLink } from '../SiteLink';
-import { ThemeSwitch } from '../ThemeSwitch';
 import { CloseIcon } from '../icons';
 import { Brand } from './Header';
 import { PLACES, type Place } from './places';
+import { playIcons } from '../../lib/iconMotion';
 import { useScrollLock } from '../../lib/scrollLock';
 
 /**
  * The phone menu: slides in from the left, and a finger can drag it back out (useSwipeToClose).
  * Docs, Icons and Playground first, as on the wide header; in the docs, the docs' pages under them.
- * The theme is at the bottom, as a phone's bar has no room for it.
  */
 export function MobileNav({ open, current, at, onClose }: { open: boolean; current: string; at: Place; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -25,9 +24,15 @@ export function MobileNav({ open, current, at, onClose }: { open: boolean; curre
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   useScrollLock(open);
+  // the parts' icons play as the menu slides in
+  useEffect(() => {
+    const places = open && panel.current?.querySelector('nav[aria-label="Site"]');
+    if (places) playIcons(places, 250);
+  }, [open]);
 
   return (
-    <div className={clsx('fixed inset-0 z-40 lg:hidden', open ? 'visible' : 'invisible pointer-events-none')} aria-hidden={!open}>
+    // (hidden only once it has slid out: visibility waits for its transition's end)
+    <div className={clsx('fixed inset-0 z-40 transition-[visibility] duration-300 motion-reduce:transition-none lg:hidden', open ? 'visible' : 'invisible pointer-events-none')} aria-hidden={!open}>
       <div
         className={clsx('absolute inset-0 bg-scrim/50 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none', open ? 'opacity-100' : 'opacity-0')}
         style={swipe.backdropStyle}
@@ -100,10 +105,6 @@ export function MobileNav({ open, current, at, onClose }: { open: boolean; curre
             ))}
           </nav>
         )}
-        <div className="flex shrink-0 items-center justify-between border-t border-line px-4 py-3 sm:hidden">
-          <span className="text-sm text-muted">Theme</span>
-          <ThemeSwitch />
-        </div>
       </div>
     </div>
   );
@@ -114,7 +115,7 @@ export function MobileNav({ open, current, at, onClose }: { open: boolean; curre
  * of its width (or with a quick flick) and it closes, else it springs back. A gesture that starts
  * up or down is left to the browser, so the page list scrolls as usual.
  */
-function useSwipeToClose(panel: RefObject<HTMLDivElement | null>, onClose: () => void) {
+export function useSwipeToClose(panel: RefObject<HTMLDivElement | null>, onClose: () => void) {
   const start = useRef<{ x: number; y: number; time: number; width: number; axis?: 'x' | 'y' } | null>(null);
   // while a finger drags the panel: how far it has moved (0 or less), and the panel's width
   const [drag, setDrag] = useState<{ offset: number; width: number } | null>(null);

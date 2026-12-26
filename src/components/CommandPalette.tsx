@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clsx } from '@kbach/react';
+import { leave } from '../lib/leave';
 import { useScrollLock } from '../lib/scrollLock';
 
 // The playground's command palette, like VS Code's: Ctrl+Shift+P (or F1) lists commands, Ctrl+P the
@@ -60,9 +61,10 @@ export function CommandPalette({
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex justify-center px-3 pt-[12vh]" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={leave} className="fixed inset-0 z-[70] flex justify-center px-3 pt-[12vh]" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         role="dialog"
+        data-leave="menu"
         aria-label={commandMode ? 'Command palette' : 'Go to file'}
         className="flex max-h-[min(28rem,70vh)] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-(--ed-widget-border) bg-(--ed-widget) text-(--ed-widget-fg) shadow-2xl shadow-black/40 motion-safe:animate-[kbd-fade_120ms_ease-out]"
       >

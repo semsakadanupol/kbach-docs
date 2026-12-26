@@ -19,4 +19,6 @@ declare module '*.md' {
   const text: string;
   export default text;
 }
+/** Google's fonts for a React Native app (expoModules.ts): a package per family, a name per weight. */
+declare module '@expo-google-fonts/*';
 `;

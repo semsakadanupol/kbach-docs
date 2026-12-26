@@ -73,9 +73,9 @@ const inCanvas = async (fn, arg) => {
     }
   }
 };
-async function open(id) {
+async function open(id, kind) {
   await p.goto('about:blank');
-  await p.goto(BASE + '/playground?icons=' + id + '#example=' + id, { waitUntil: 'networkidle' });
+  await p.goto(BASE + '/playground?icons=' + id + kind + '#example=' + id + '&mode=' + kind, { waitUntil: 'networkidle' });
   await p.waitForSelector('iframe[title="Playground canvas"]');
   await inCanvas(() => document.fonts.ready.then(() => true));
   await p.waitForTimeout(1500);
@@ -106,9 +106,10 @@ const PATHS = await p.evaluate(async () => {
 });
 check(PATHS.length >= 100, 'the CDN script this site serves lists the set (' + PATHS.length + ')');
 
+// (three designs in each kind: playground-examples-work.mjs opens every one)
 const EXAMPLES = { aurora: 'html', lumen: 'html', atelier: 'html', ledger: 'react', tempo: 'react', flow: 'react', stride: 'native', mint: 'native', basil: 'native' };
 for (const [id, kind] of Object.entries(EXAMPLES)) {
-  await open(id);
+  await open(id, kind);
   const drawn = (await icons(PATHS)) ?? [];
   const shown = drawn.filter((i) => i.shown);
   // (Lumen's badge is md: and up, so one shows at this width)
@@ -119,7 +120,7 @@ for (const [id, kind] of Object.entries(EXAMPLES)) {
 }
 
 // a solid icon: Tempo's play button fills in
-await open('tempo');
+await open('tempo', 'react');
 const fills = await inCanvas(() => ({ play: getComputedStyle(document.querySelector('button[aria-label="Play"] path, button[aria-label="Pause"] path')).fill }));
 check(fills?.play && fills.play !== 'none', 'tempo: fill-current fills the play button (' + fills?.play + ')');
 

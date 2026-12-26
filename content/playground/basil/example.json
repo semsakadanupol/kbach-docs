@@ -1,6 +1,0 @@
-{
-  "kind": "native",
-  "name": "Basil",
-  "hint": "A recipe app: categories to pick, a recipe screen whose servings rescale every ingredient",
-  "tags": ["states", "forms", "dark", "config", "components"]
-}

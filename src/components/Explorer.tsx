@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { leave } from '../lib/leave';
 import { clsx } from '@kbach/react';
 import { ChevronRightIcon, CloseIcon, CollapseIcon, FolderIcon, NewFileIcon, NewFolderIcon } from './icons';
 import { folderOf, isFolder } from '../playground/userFiles';
@@ -512,6 +513,8 @@ export function Explorer({
       </nav>
       {menu && menuNode && (
         <div
+          ref={leave}
+          data-leave="menu"
           role="menu"
           aria-label={many ? menu.targets.length + ' items' : menuNode.name}
           onPointerDown={(e) => e.stopPropagation()}

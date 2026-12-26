@@ -1,24 +1,38 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx, useTheme } from '@kbach/react';
 import { GITHUB } from '../../lib/site';
 import { useModKey, useTouch } from '../../lib/browser';
 import { Logo } from '../Logo';
 import { SiteLink } from '../SiteLink';
-import { ThemeButton } from '../ThemeSwitch';
-import { GitHubIcon, MenuIcon, SearchIcon } from '../icons';
-import { iconButton } from './iconButton';
+import { GitHubIcon, MenuIcon, MoonIcon, SearchIcon, SunIcon } from '../icons';
 import { PLACES, type Place } from './places';
 
+// 44px on a touch screen, the smallest target Apple and Google recommend for a finger
+export const iconButton = 'grid size-9 pointer-coarse:size-11 shrink-0 place-items-center rounded-lg text-lg text-muted transition-colors hover:bg-raised hover:text-ink active:bg-raised active:text-ink';
 
-/** The logo always goes home. */
-export function Brand({ onClick }: { onClick?: () => void }) {
+/** The logo always goes home. `short`: without its name where its bar (a container) is a phone's. */
+export function Brand({ onClick, short }: { onClick?: () => void; short?: boolean }) {
   return (
     <SiteLink href="/" onClick={onClick} aria-label="Kbach home" className="flex shrink-0 pointer-coarse:h-11 items-center gap-2 rounded-lg active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
       <Logo source={64} shown={28} className="size-7 rounded-md ring-1 ring-gold/30" />
-      <span className="font-display text-xl leading-none font-semibold tracking-tight text-ink">Kbach</span>
+      <span className={clsx('font-display text-xl leading-none font-semibold tracking-tight text-ink', short && 'hidden @min-[30rem]:inline')}>Kbach</span>
     </SiteLink>
+  );
+}
+
+/**
+ * Light or dark, with Kbach's own toggle(). Until it's used, the site follows the device. Both
+ * icons are there and dark: picks one, so the built page shows the right one from the first paint.
+ */
+export function ThemeToggle() {
+  const { toggle } = useTheme();
+  return (
+    <button type="button" onClick={toggle} aria-label="Switch between light and dark" title="Switch between light and dark" className={clsx(iconButton, 'focus-visible:outline-2 focus-visible:outline-gold')}>
+      <SunIcon className="col-start-1 row-start-1 motion-safe:transition-transform motion-safe:duration-300 dark:scale-0 dark:-rotate-90" />
+      <MoonIcon className="col-start-1 row-start-1 scale-0 rotate-90 motion-safe:transition-transform motion-safe:duration-300 dark:scale-100 dark:rotate-0" />
+    </button>
   );
 }
 
@@ -30,9 +44,30 @@ export function GitHubLink() {
   );
 }
 
+/** Docs, Icons and Playground, the one open underlined. The playground's own bar has them too. */
+export function SiteNav({ at, className }: { at: Place; className: string }) {
+  return (
+    <nav aria-label="Site" className={clsx('items-center', className)}>
+      {PLACES.map((p) => (
+        <SiteLink
+          key={p.id}
+          href={p.href}
+          aria-current={at === p.id ? 'page' : undefined}
+          className={clsx(
+            'flex h-9 items-center rounded-lg px-2.5 text-sm font-medium whitespace-nowrap underline decoration-2 underline-offset-[7px] transition-colors focus-visible:outline-2 focus-visible:outline-gold pointer-coarse:h-11 lg:px-3',
+            at === p.id ? 'text-ink decoration-gold' : 'text-muted decoration-transparent hover:text-ink active:text-ink',
+          )}
+        >
+          {p.label}
+        </SiteLink>
+      ))}
+    </nav>
+  );
+}
+
 /**
- * The same bar on every page: the brand, Docs, Icons and Playground, then search, the theme and
- * GitHub. Only a phone's differs: under sm (640px) the links and the theme are in the menu, whose
+ * The same bar on every page: the brand, Docs, Icons and Playground in the middle, then search,
+ * the theme and GitHub. Only a phone's differs: under sm (640px) the links are in the menu, whose
  * button is on the bar only then (in the docs the menu also has the page list; from sm to lg a
  * button above the page's title opens it, DocPageView.tsx).
  *
@@ -58,26 +93,13 @@ export function Header({ onMenu, onSearch, at }: { onMenu: () => void; onSearch:
         clear ? 'border-transparent bg-transparent' : 'border-line bg-page/85 backdrop-blur-md',
       )}
     >
-      <div className="mx-auto flex h-14 max-w-[90rem] items-center gap-2 px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex h-14 max-w-[90rem] items-center gap-2 px-4 sm:px-6 lg:px-8">
         <button type="button" onClick={onMenu} aria-label="Open navigation" className={clsx(iconButton, '-ml-2 sm:hidden')}>
           <MenuIcon />
         </button>
         <Brand />
-        <nav aria-label="Site" className="ml-3 hidden items-center sm:flex lg:ml-5">
-          {PLACES.map((p) => (
-            <SiteLink
-              key={p.id}
-              href={p.href}
-              aria-current={at === p.id ? 'page' : undefined}
-              className={clsx(
-                'flex h-9 items-center rounded-lg px-2.5 text-sm font-medium whitespace-nowrap underline decoration-2 underline-offset-[7px] transition-colors focus-visible:outline-2 focus-visible:outline-gold pointer-coarse:h-11 lg:px-3',
-                at === p.id ? 'text-ink decoration-gold' : 'text-muted decoration-transparent hover:text-ink active:text-ink',
-              )}
-            >
-              {p.label}
-            </SiteLink>
-          ))}
-        </nav>
+        {/* in the middle of the bar, whatever is on each side */}
+        <SiteNav at={at} className="absolute left-1/2 hidden -translate-x-1/2 sm:flex" />
         <div className="ml-auto flex items-center">
           {/* an icon, and from lg a small box with its keys */}
           <button
@@ -94,9 +116,7 @@ export function Header({ onMenu, onSearch, at }: { onMenu: () => void; onSearch:
                 must contain every word it shows. aria-keyshortcuts names the keys instead. */}
             <kbd aria-hidden="true" data-keys={mod + ' K'} className="hidden font-mono text-[11px] text-faint after:content-[attr(data-keys)] lg:pointer-fine:inline" />
           </button>
-          <div className="hidden sm:block">
-            <ThemeButton />
-          </div>
+          <ThemeToggle />
           <GitHubLink />
         </div>
       </div>

@@ -1,7 +1,7 @@
 // The icon browser, /kbach-icons, in real Chromium: every icon and logo drawn by the package, the
 // search (names, groups and other words), the groups, the look, the panel (looks,
 // animations, code for each kind, the SVG and its download), the address keeping all of it, the
-// keys (/ and Esc), the brand logos, and the panel as a column beside the icons, and as a sheet on a phone.
+// keys (/ and Esc), the brand logos, and the popup: it fits, its header stays, the arrows, Esc and the focus after.
 import { chromium, devices } from 'playwright';
 import { check, finish, siteErrors } from './check.js';
 
@@ -52,11 +52,60 @@ const filled = await p.getByRole('button', { name: 'bell', exact: true }).evalua
 check(filled && params().look === 'solid', 'Solid fills every tile in');
 check((await p.getByRole('slider').count()) === 0, 'there is one line width, and nothing to set it');
 
-// --- the picked icon has a column of its own, beside the grid
+// --- the icons fill the page beside the groups, and a picked one opens in a popup
+const wide = await p.evaluate(() => {
+  const main = document.querySelector('main').getBoundingClientRect();
+  return { gap: document.documentElement.clientWidth - main.right, grid: document.querySelector('main ul').getBoundingClientRect().right - main.right };
+});
+check(wide.gap <= 40 && Math.abs(wide.grid) <= 16, 'the icons reach the right side (' + JSON.stringify(wide) + ')');
+/** What the popup looks like: over everything, in the middle, and whether its content scrolls. */
+const popup = (page) =>
+  page.evaluate(() => {
+    const d = document.querySelector('dialog[open]');
+    const r = d.getBoundingClientRect();
+    const body = d.querySelector('[data-popup-body]');
+    return { top: d.matches(':modal'), off: Math.round(Math.abs(r.left + r.right - innerWidth) + Math.abs(r.top + r.bottom - innerHeight)), inside: r.top >= 0 && r.bottom <= innerHeight, scrolls: body.scrollHeight - body.clientHeight, sideways: body.scrollWidth - body.clientWidth, height: Math.round(r.height) };
+  });
 await p.getByRole('button', { name: 'bell', exact: true }).click();
-const side = await p.getByRole('complementary', { name: 'bell' }).boundingBox();
-const column = await p.locator('main').boundingBox();
-check(side && side.x >= column.x + column.width, 'the picked icon opens beside the icons, over nothing');
+await p.waitForTimeout(300);
+let pop = await popup(p);
+check(pop.top && pop.off <= 2 && pop.inside, 'the picked icon opens in a popup in the middle (' + JSON.stringify(pop) + ')');
+const heights = new Set();
+for (const kind of ['React', 'React Native', 'HTML', 'SVG']) {
+  await p.getByRole('dialog').getByRole('radio', { name: kind, exact: true }).click();
+  heights.add((await popup(p)).height);
+}
+check(heights.size === 1, 'its size stays the same whatever code it shows (' + [...heights].join(', ') + ')');
+const sizes = [[1920, 1080], [1366, 768], [1280, 640], [820, 1180], [390, 844]];
+const fits = [];
+for (const [width, height] of sizes) {
+  await p.setViewportSize({ width, height });
+  for (const kind of ['React', 'SVG']) {
+    await p.getByRole('dialog').getByRole('radio', { name: kind, exact: true }).click();
+    const at = await popup(p);
+    if (at.scrolls > 0 || at.sideways > 0 || !at.inside) fits.push(width + 'x' + height + ' ' + kind + ' ' + JSON.stringify(at));
+  }
+}
+check(fits.length === 0, 'it fits without scrolling, from a large screen to a phone' + (fits.length ? ': not ' + fits.join('; ') : ''));
+await p.setViewportSize({ width: 700, height: 420 });
+const head = () => p.locator('dialog header').evaluate((n) => n.getBoundingClientRect().top);
+const before = await head();
+const rolled = await p.locator('[data-popup-body]').evaluate((n) => ((n.scrollTop = 9999), n.scrollTop));
+check(rolled > 0 && (await head()) === before, 'on a screen too small for it, the header stays while the rest scrolls (' + rolled + ')');
+await p.setViewportSize({ width: 1440, height: 950 });
+await p.keyboard.press('ArrowRight');
+check(params().icon === 'bell-ring', 'the right key goes to the next icon (' + params().icon + ')');
+await p.keyboard.press('ArrowLeft');
+await p.keyboard.press('Escape');
+check((await p.getByRole('dialog').count()) === 0 && !params().icon, 'Esc closes it');
+check((await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'bell', 'and the focus goes back to the icon');
+await p.getByRole('button', { name: 'bell', exact: true }).click();
+await p.mouse.click(20, 500);
+check((await p.getByRole('dialog').count()) === 0, 'a click beside it closes it too');
+await p.getByRole('button', { name: 'bell', exact: true }).click();
+await p.keyboard.press('Control+k');
+await p.getByRole('dialog', { name: 'Search' }).waitFor({ timeout: 2000 });
+check((await p.getByRole('dialog').count()) === 1, 'Ctrl+K makes way for the site’s search');
 await p.keyboard.press('Escape');
 
 // --- a hovered tile plays its icon's own motion
@@ -69,16 +118,36 @@ check((await p.locator('main li svg[data-kb-animate]').count()) === 0, 'and stop
 // --- the panel
 await search.fill('trash');
 await tiles.first().click();
-const panel = p.getByRole('complementary', { name: 'trash' });
+const panel = p.getByRole('dialog');
 check(await panel.isVisible(), 'a click opens the icon in a panel');
 check(params().icon === 'trash', 'the address names it');
 check((await panel.getByRole('radio', { name: 'Solid' }).getAttribute('aria-checked')) === 'true', 'in the look picked for the grid');
 await panel.getByRole('radio', { name: 'Outline' }).click();
-check((await panel.getByRole('button', { name: 'Default', exact: true }).getAttribute('aria-pressed')) === 'true' && (await panel.locator('[data-kb-morph]').count()) === 0, 'by default the big icon stands still, and another look just shows');
+// the popup's look is its own: the grid keeps the one picked for it, and isn't drawn again
+await p.evaluate(() => {
+  window.gridChanges = 0;
+  new MutationObserver((all) => (window.gridChanges += all.length)).observe(document.querySelector('main'), { subtree: true, childList: true, attributes: true });
+});
+await panel.getByRole('radio', { name: 'Duotone' }).click();
+await panel.getByRole('radio', { name: 'Outline' }).click();
+const grid = { look: params().look, changes: await p.evaluate(() => window.gridChanges) };
+check(grid.look === 'solid' && grid.changes === 0, 'another look in the popup leaves the grid alone (' + JSON.stringify(grid) + ')');
+check((await panel.getByRole('button', { name: 'Default', exact: true }).getAttribute('aria-pressed')) === 'true' && (await panel.locator('[data-kb-morph]').count()) === 0 && (await panel.locator('svg[data-stage]').getAttribute('data-kb-animate')) === null, 'by default another look just shows');
+await panel.getByRole('button', { name: 'Default', exact: true }).click();
+check((await panel.locator('svg[data-stage]').getAttribute('data-kb-animate')) === null, 'and the big icon stands still');
+await panel.getByRole('button', { name: 'Play again' }).click();
+const hello = await panel.locator('svg[data-stage]').evaluate((n) => ({ is: n.dataset.kbAnimate, rounds: [...new Set(n.getAnimations({ subtree: true }).map((a) => a.effect.getTiming().iterations))] }));
+check(hello.is === 'auto' && hello.rounds.join() === '1', 'Play again plays its own motion, once (' + JSON.stringify(hello) + ')');
+// the animations are the icon itself, playing while pointed at
+const beat = panel.getByRole('button', { name: 'beat', exact: true });
+await beat.hover();
+check((await beat.locator('svg[data-kb-animate="beat"]').count()) === 1 && (await panel.locator('button svg[data-kb-animate]').count()) === 1, 'an animation plays on its own tile while pointed at');
+await p.mouse.move(0, 0);
+check((await beat.locator('svg[data-kb-animate]').count()) === 0, 'and stops after');
 await panel.getByRole('button', { name: 'morph', exact: true }).click();
 await panel.locator('[data-kb-morph]').waitFor({ state: 'attached', timeout: 2000 });
 await p.waitForTimeout(2300);
-const at = (await panel.locator('svg.size-24 [data-kb-now]').innerHTML()).length;
+const at = (await panel.locator('svg[data-stage] [data-kb-now]').innerHTML()).length;
 check((await panel.locator('[data-kb-morph]').count()) === 0 && at > 0, 'morph shows itself: into the next icon and back');
 await panel.getByRole('radio', { name: 'Solid' }).click();
 check((await panel.locator('[data-kb-morph]').count()) === 1, 'and then the big icon fills from outline to solid');
@@ -90,14 +159,14 @@ check((await panel.locator('svg[data-kb-animate="wiggle"]').count()) === 1, 'an 
 // the water's two groups read one pair of numbers off the svg: moved by animations of their own,
 // Chromium rounds them apart at a display scale of 125% and the icon shakes
 await panel.getByRole('button', { name: 'fill', exact: true }).click();
-const moved = await p.locator('svg.size-24').evaluate((n) => {
+const moved = await p.locator('svg[data-stage]').evaluate((n) => {
   const [a, z] = ['.kb-water', '.kb-unwater'].map((s) => new DOMMatrix(getComputedStyle(n.querySelector(s)).transform));
   return { own: n.getAnimations({ subtree: true }).filter((x) => x.effect.target !== n).length, all: n.getAnimations().length, off: Math.abs(a.e + z.e) + Math.abs(a.f + z.f) };
 });
 check(moved.all === 3 && moved.own === 0 && moved.off < 0.001, "fill's water moves without moving the icon (" + JSON.stringify(moved) + ')');
 await panel.getByRole('button', { name: 'wiggle' }).click();
 // another look or icon plays the picked animation from its start, alone
-const big = p.locator('svg.size-24');
+const big = p.locator('svg[data-stage]');
 const playing = () => big.evaluateAll((all) => ({ count: all.length, morphs: all.filter((n) => n.querySelector('[data-kb-morph]')).length, times: all.flatMap((n) => n.getAnimations({ subtree: true }).map((a) => a.currentTime)) }));
 const fresh = ({ count, morphs, times }) => count === 1 && morphs === 0 && times.length === 1 && times[0] < 900;
 await p.waitForTimeout(1000);
@@ -105,17 +174,20 @@ await panel.getByRole('radio', { name: 'Duotone' }).click();
 let now = await playing();
 check(fresh(now), 'another look plays the picked animation from the start, and nothing else (' + JSON.stringify(now) + ')');
 await p.waitForTimeout(1000);
-await panel.getByRole('button', { name: 'edit', exact: true }).click();
+await panel.getByRole('button', { name: 'Next' }).click();
 now = await playing();
 check((await big.getAttribute('data-kb-animate')) === 'wiggle' && fresh(now), 'and so does another icon (' + JSON.stringify(now) + ')');
-await tiles.first().click();
+await panel.getByRole('button', { name: 'Previous' }).click();
 await panel.getByRole('radio', { name: 'Solid' }).click();
 const code = () => panel.locator('pre').innerText();
 check((await code()) === '<Icon name="trash" variant="solid" animate="wiggle" className="size-6" />', 'the React code has the look and animation (' + (await code()) + ')');
 await panel.getByRole('button', { name: 'Copy code' }).click();
 check((await clipboard()) === (await code()), 'Copy code copies it');
-await panel.getByRole('button', { name: 'Import' }).click();
-check((await clipboard()) === "import { Icon } from '@kbach/icons/react';", 'Import copies the import line');
+await panel.getByRole('button', { name: 'Copy the import line' }).click();
+check((await clipboard()) === "import { Icon } from '@kbach/icons/react';", 'the import line copies too');
+await panel.getByRole('radio', { name: '32' }).click();
+check((await code()).includes('className="size-8"'), 'a size picked is in the code');
+await panel.getByRole('radio', { name: '24' }).click();
 await panel.getByRole('radio', { name: 'HTML' }).click();
 check((await code()) === '<kb-icon name="trash" variant="solid" animate="wiggle" class="size-6"></kb-icon>', 'HTML gives a <kb-icon>');
 await panel.getByRole('radio', { name: 'React Native' }).click();
@@ -127,10 +199,8 @@ const [file] = await Promise.all([p.waitForEvent('download'), panel.getByRole('b
 check(file.suggestedFilename() === 'trash-solid.svg', 'Download saves it (' + file.suggestedFilename() + ')');
 await panel.getByRole('button', { name: 'Copy the name trash' }).click();
 check((await clipboard()) === 'trash', 'the name copies too');
-await panel.getByRole('button', { name: 'edit', exact: true }).click();
-check(await p.getByRole('complementary', { name: 'edit' }).isVisible(), 'an icon of the same group opens in its place');
 await p.keyboard.press('Escape');
-check((await p.getByRole('complementary').count()) === 0 && !params().icon, 'Esc closes the panel');
+check((await p.getByRole('dialog').count()) === 0 && !params().icon, 'Esc closes the panel');
 
 // --- brand logos
 await search.fill('');
@@ -140,7 +210,7 @@ await p.getByRole('searchbox', { name: 'Search the brand logos' }).fill('chat');
 check((await names()).includes('wechat') && (await names()).includes('snapchat'), 'a search finds logos ("chat": ' + (await names()).join(', ') + ')');
 await p.getByRole('searchbox', { name: 'Search the brand logos' }).fill('');
 await p.getByRole('button', { name: 'Spotify', exact: true }).click();
-const spotify = p.getByRole('complementary', { name: 'Spotify' });
+const spotify = p.getByRole('dialog', { name: 'Spotify' });
 check((await spotify.getByRole('button', { name: /#1ED760/ }).count()) === 1, "the panel shows the brand's color");
 check((await spotify.locator('svg#panel-spotify').count()) === 1, 'and draws the logo with ids of its own, apart from the grid');
 await spotify.getByRole('radio', { name: 'Badge' }).click();
@@ -149,8 +219,10 @@ await spotify.getByRole('radio', { name: 'SVG' }).click();
 check((await spotify.locator('pre').innerText()).includes('<title>Spotify</title><rect'), 'the SVG is titled, with the badge');
 
 // a long name wraps, and nothing in the heading is cut off
+// Kbach's own logo is one of them
+check((await p.goto(BASE + '/kbach-icons?set=brands&icon=kbach&look=brand', { waitUntil: 'networkidle' }).then(() => p.locator('svg [id*="kbach"]').count())) > 0, 'Kbach’s own logo is there, in its gold');
 await p.goto(BASE + '/kbach-icons?set=brands&icon=hugging-face&look=brand', { waitUntil: 'networkidle' });
-const heading = p.getByRole('complementary', { name: 'Hugging Face' }).locator('h2');
+const heading = p.getByRole('dialog', { name: 'Hugging Face' }).locator('h2');
 check((await heading.evaluate((h) => h.scrollWidth <= h.clientWidth && getComputedStyle(h).textOverflow !== 'ellipsis')), 'the whole of "Hugging Face" shows in its heading');
 // a navy logo would be lost on the dark page
 const tile = () => p.getByRole('button', { name: 'Volkswagen', exact: true }).locator('svg').evaluate((n) => getComputedStyle(n).backgroundColor);
@@ -159,6 +231,7 @@ await p.evaluate(() => document.documentElement.classList.add('dark'));
 check(byDay === 'rgba(0, 0, 0, 0)' && (await tile()) !== byDay, 'a navy logo gets a light tile in the dark theme only (' + byDay + ', ' + (await tile()) + ')');
 await p.evaluate(() => document.documentElement.classList.remove('dark'));
 
+await p.keyboard.press('Escape');
 // the other list starts at its top, from however far down this one was, and back
 for (const label of ['Icons', 'Brand logos']) {
   await p.evaluate(() => window.scrollTo({ top: 2500, behavior: 'instant' }));
@@ -171,7 +244,7 @@ for (const label of ['Icons', 'Brand logos']) {
 
 // --- an address opens what it names
 await p.goto(BASE + '/kbach-icons?set=brands&icon=github&look=mono', { waitUntil: 'networkidle' });
-check(await p.getByRole('complementary', { name: 'GitHub' }).isVisible(), 'a link with ?set=brands&icon=github opens the GitHub logo');
+check(await p.getByRole('dialog', { name: 'GitHub' }).isVisible(), 'a link with ?set=brands&icon=github opens the GitHub logo');
 check((await p.getByRole('radiogroup', { name: 'Logo look' }).getByRole('radio', { name: 'Mono' }).getAttribute('aria-checked')) === 'true', 'in the look it names');
 
 // --- a phone: the panel is a sheet over the page, which holds still
@@ -180,17 +253,51 @@ const q = await phone.newPage();
 const phoneErrors = siteErrors(q);
 await q.goto(BASE + '/kbach-icons', { waitUntil: 'networkidle' });
 await q.locator('main section ul button').nth(4).tap();
-const sheet = q.getByRole('complementary');
+const sheet = q.getByRole('dialog');
 await q.waitForTimeout(400); // it slides in
 const box = await sheet.boundingBox();
 const vh = q.viewportSize().height;
-check(box && Math.abs(box.y + box.height - vh) < 2 && box.width >= 380, 'on a phone the panel is a sheet at the bottom, full width');
+check(box && box.width >= 360 && box.y >= 0 && box.y + box.height <= vh, 'on a phone the popup fills the width, inside the screen');
 check((await q.evaluate(() => document.documentElement.style.overflow)) === 'hidden', 'and the page behind it holds still');
+const tabs = await sheet.getByRole('radio', { name: 'React Native' }).boundingBox();
+check(tabs && tabs.y + tabs.height < vh, 'the code starts on its first screen (' + Math.round(tabs.y) + ' of ' + vh + ')');
 const pinned = await q.evaluate(() => {
   const bar = document.querySelector('main .sticky');
   return [...bar.querySelectorAll('[role=radiogroup]')].filter((g) => g.offsetParent).length;
 });
 check(pinned === 0, 'the bar a phone keeps on screen holds only the search and the groups');
+
+// the sidebar's groups open as a drawer from the left
+await sheet.getByRole('button', { name: 'Close' }).tap();
+const above = await q.evaluate(() => {
+  const [show, look] = [...document.querySelectorAll('main [role=radiogroup]')].filter((g) => g.offsetParent).map((g) => g.getBoundingClientRect().top);
+  return { oneRow: Math.abs(show - look) < 4, sideways: document.documentElement.scrollWidth - innerWidth, first: Math.round(document.querySelector('main section li').getBoundingClientRect().top) };
+});
+check(above.oneRow && above.sideways <= 0 && above.first < vh, 'a phone shows the set and the looks in one row, and icons on its first screen (' + JSON.stringify(above) + ')');
+const open = q.getByRole('button', { name: /^Groups:/ });
+check((await open.innerText()).includes('All'), 'a button by the search says which group shows');
+await q.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' }));
+await open.tap();
+const drawer = q.getByRole('dialog', { name: 'Groups' });
+await q.waitForTimeout(400);
+const groupsSeen = await drawer.evaluate((d) => {
+  const r = d.querySelector('[data-panel]').getBoundingClientRect();
+  const all = [...d.querySelectorAll('li button')].map((x) => x.getBoundingClientRect());
+  return { left: r.left, groups: all.length, short: Math.min(...all.map((x) => x.height)) };
+});
+check(groupsSeen.left === 0 && groupsSeen.groups === 13 && groupsSeen.short >= 40, 'it opens every group in a drawer, each tall enough for a finger (' + JSON.stringify(groupsSeen) + ')');
+await drawer.getByRole('button', { name: /^Media/ }).tap();
+await q.waitForTimeout(500);
+const picked = await q.evaluate(() => ({ group: new URL(location.href).searchParams.get('group'), under: document.querySelector('main section h2').getBoundingClientRect().top - document.querySelector('main .sticky').getBoundingClientRect().bottom, held: document.documentElement.style.overflow }));
+check(!(await drawer.isVisible()) && picked.group === 'media' && picked.under >= 0 && picked.under < 200 && picked.held === '', 'picking one closes it and shows its icons, under the bar (' + JSON.stringify(picked) + ')');
+check((await open.innerText()).includes('Media'), 'and the button names it');
+await open.tap();
+await drawer.getByRole('button', { name: 'Brand logos' }).tap();
+check((await drawer.isVisible()) && (await drawer.locator('li button').count()) === 17, 'the logos’ groups open in the same drawer');
+await q.waitForTimeout(300);
+await q.touchscreen.tap(380, 400);
+await q.waitForTimeout(400);
+check(!(await drawer.isVisible()), 'a tap beside the drawer closes it');
 
 check(errors.length === 0 && phoneErrors.length === 0, 'no page errors (' + [...errors, ...phoneErrors].join(' | ') + ')');
 await b.close();

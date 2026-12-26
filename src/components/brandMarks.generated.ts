@@ -1,4 +1,4 @@
-// Written by scripts/brand-marks.mjs from simple-icons (CC0). Don't edit by hand.
+// Written by scripts/brand-marks.mjs from @kbach/icons. Don't edit by hand.
 // Each mark's color; its shape is public/brand/<name>.svg.
 
 export const MARK_COLORS = {

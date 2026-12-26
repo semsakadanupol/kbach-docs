@@ -111,27 +111,32 @@ after changing one. A clone without the Kbach repository around it can't install
 | How Markdown looks | `src/markdown/render.tsx` (reading it: `parse.ts`) |
 | A `::name` component in a page | `src/components/registry.tsx` |
 | The playground | `src/components/Playground.tsx`, `src/playground/` |
-| The icon browser (`/kbach-icons`) | `src/components/site/IconsPage.tsx`, in the docs pages' three columns (keep its sidebar and title in step with `Sidebar.tsx` and `DocPageView.tsx`); other words a search finds an icon by: `src/lib/iconWords.ts` |
+| A row of tabs or chips that can be wider than its room | `scrollStrip` (`src/lib/scrollStrip.ts`) as its `ref`: a mouse wheel scrolls it and the cut edge fades. Never hide a row's scrollbar without it |
+| Closing a menu, popup or sheet with a movement | `leave` (`src/lib/leave.ts`) as the `ref` of its outer element, and `data-leave` on the part that moves. Every new overlay needs it: React takes a closed one out at once, so its CSS can only animate it opening. An overlay that stays in the page (`MobileNav`, the icon browser's `Drawer`) uses a transition, and a `<dialog>` closes after it: Chromium alone animates a closed one (`allow-discrete`) |
+| The bar at the top, and the playground's own | `src/components/site/Header.tsx`: its parts (`Brand`, `SiteNav`, `ThemeToggle`, `GitHubLink`) make up both. The playground's drops them by its own width (`@min-[…]`): the site links go into the `MobileNav` below lg, the theme into ⋯ under 20rem |
+| The icon browser (`/kbach-icons`) | `src/components/site/IconsPage.tsx`, with the docs pages' sidebar and title (keep them in step with `Sidebar.tsx` and `DocPageView.tsx`); a picked icon opens in a popup (`Popup`, a native `<dialog>`) that must fit without scrolling from 1280 × 640 up and on a phone; below lg its groups are a drawer (`Drawer`), opened beside the search; other words a search finds an icon by: `src/lib/iconWords.ts` |
 
 Made by scripts; run again after changing their source:
 
 | Files | Script |
 | :-- | :-- |
 | The headline's font, **after changing `HEADLINE` in `Landing.tsx`** | `python scripts/fonts.py` |
-| Brand marks | `scripts/brand-marks.mjs` |
+| The site's own icons (`icons.tsx`), all from `@kbach/icons`: don't draw one by hand, add its name to the script. Importing the package there would put every icon in every page | `scripts/site-icons.mjs` (part of `dev` and `build`), which also writes how they move (`siteMotions.generated.ts`) |
+| The site's icons moving: one round of their own motion on hover, focus or a tap in any link or button, and when a `data-icon-view` block scrolls into view. `data-icon-still` keeps one out. The motions are a file of their own, fetched when the first icon plays: don't import it anywhere else | `src/lib/iconMotion.ts`; the home page's icons: `src/lib/homeIcons.json` |
+| Brand marks, from `@kbach/icons` too | `scripts/brand-marks.mjs` |
 | The share picture | `scripts/og-image.mjs` |
 | The examples' pictures, after a build | `scripts/example-thumbnails.mjs [id…]` |
 | `public/kbach/`: `@kbach/browser`'s build and `@kbach/icons`' `kb-icons.js` and `kb-brands.js`, which the playground's HTML pages load | `scripts/kbach-browser.mjs` (part of `dev` and `build`) |
-| `public/ts/files.json`: the playground's TypeScript types | `scripts/ts-files.mjs` (part of `dev` and `build`); `react-native`'s, `react-native-safe-area-context`'s and `react-native-svg`'s are the short `scripts/react-native-types.d.ts`, `scripts/react-native-safe-area-context-types.d.ts` and `scripts/react-native-svg-types.d.ts` |
+| `public/ts/files.json`: the playground's TypeScript types | `scripts/ts-files.mjs` (part of `dev` and `build`); `react-native`'s, `react-native-safe-area-context`'s, `react-native-svg`'s and the Expo packages' are the short `scripts/react-native-types.d.ts`, `scripts/react-native-safe-area-context-types.d.ts`, `scripts/react-native-svg-types.d.ts` and `scripts/expo-types.d.ts` |
 
 ## How it fits together
 
 - **Addresses:** `/` is the home page, `/<slug>` a docs page, `/playground` the
   playground, `/kbach-icons` the icon browser (no file in `content/`: its title is in
   `src/app/_site/icons.tsx`, its search entry in `searchEntries()`). Docs, Icons and
-  Playground lead the header, beside the logo on every page: `PLACES` in `places.ts`.
+  Playground are in the middle of the header on every page: `PLACES` in `places.ts`.
 - **One header for every page** (`Header.tsx`), 56px tall. Only under 640px is it different: the
-  links and the theme go into the menu (`MobileNav.tsx`). From 640 to 1024px the docs' page list
+  links go into the menu (`MobileNav.tsx`). From 640 to 1024px the docs' page list
   opens from "All pages" above a page's title. What sticks under the header uses `top-14`.
 - A page can't be named like a folder in `src/app/`.
 - **Shared page code is in `src/app/_site/`, one file per kind of page.** Keep them
@@ -224,7 +229,8 @@ A utility page has this order:
 | `react.ts`, `kbachModule.ts` | React mode, and `@kbach/react` inside it |
 | `nativeModule.ts` | React Native mode: react-native-web, `@kbach/react-native`'s phone build, and a stand-in for `react-native-safe-area-context` |
 | `iconsModule.ts` | `@kbach/icons` in React and React Native pages, when the code imports it: the ESM files for React, the phone build for React Native, and a stand-in for `react-native-svg` that draws real `<svg>` elements. An HTML page's `<kb-icon>` needs none of it: its CDN script is swapped for this site's (`withLocalCdn`) |
-| `setupFiles.ts` | The rest of a real project of each kind (`package.json`, `app.json`, `README.md`, …): the Explorer's read-only files, and the download's. A project lists `react-native-safe-area-context`, `@kbach/icons` and `react-native-svg` when its code imports them (`usesSafeArea`, `usesIcons`, `usesSvg`) |
+| `expoModules.ts` | The preview's stand-ins for `expo-linear-gradient`, `expo-blur`, `expo-font`, `@react-native-masked-view/masked-view` and `@expo-google-fonts/*` (the real fonts, from Google Fonts). A new package needs its stand-in here, its types in `scripts/expo-types.d.ts` and its version in `EXPO_VERSIONS` (`setupFiles.ts`, the one Expo installs) |
+| `setupFiles.ts` | The rest of a real project of each kind (`package.json`, `app.json`, `README.md`, …): the Explorer's read-only files, and the download's. A project lists `react-native-safe-area-context`, `@kbach/icons` and `react-native-svg` when its code imports them (`usesSafeArea`, `usesIcons`, `usesSvg`), and the Expo packages (`nativePackages`) |
 | `convert.ts` | Turns an HTML page into React and back |
 | `share.ts`, `projectZip.ts` | Share links and downloads |
 | `userFiles.ts`, `userModules.ts` | The reader's own files: paths, names, and how they run in the preview |
@@ -290,7 +296,7 @@ In `src/components/`, `projectFiles.tsx` lists each kind's files for the tabs an
   `Access-Control-Allow-Origin` (set in `next.config.ts` for dev, `vercel.json` and
   `scripts/serve.mjs`). Modules made by the playground are `data:` URLs for the same
   reason.
-- **On an untouched example, the switch opens that kind's first example.** Any other page:
+- **On an untouched example, the switch opens the same design in that kind.** Any other page:
   between HTML and React it's converted; to or from React Native there's no conversion,
   a starter opens instead.
 - **JS / TS loads an example's other files** (each `.tsx`/`.ts` ↔ its `.jsx`/`.js` twin,
@@ -376,24 +382,35 @@ The reader's files (`extra` in `PlaygroundFiles`, by path; an empty folder is
 
 ### Examples
 
-Three examples of each kind, each a project in a folder of `content/playground/<id>/`,
-laid out as on disk, its parts in files of their own:
+Nine designs, each made in all three kinds. A design is a folder, `content/playground/<id>/`:
 
-- `example.json`: `kind` (`html`, `react` or `native`), `name`, `hint`, `tags`, and `lang`
-  when it starts in TypeScript.
+- `kbach.config.js`: for its web kinds. `native/` has its own: the same colors, and a font
+  name for each weight.
+- `html/`, `react/`, `native/`: the project of each kind, laid out as on disk, its parts in
+  files of their own.
+- `shared/`: data, logic and React hooks the kinds have in common, copied into each
+  project: into `src/` in React, beside `App.tsx` in React Native, beside `index.html` in
+  HTML (the `.js` only, and no `hooks/`).
+
+In a kind's folder:
+
+- `example.json`: `name`, `hint`, `tags`, `lang` when it starts in TypeScript, and `shared`
+  when it takes only some of the shared files (a list of them, `[]` for none).
 - HTML: `index.html`, `script.js` (a module), and `components/` (custom elements, light
   DOM), `lib/`, `data/`.
 - React: `index.html` (a Vite project's, used as it is: fonts go in its `<link>`s),
   `src/App.tsx`, and `src/components/`, `src/hooks/`, `src/lib/`.
-- React Native: `App.tsx`, `components/`, `lib/`. On a tablet it keeps a phone-wide
-  column (`max-w-lg` or `max-w-2xl`, centered), as an app made for phones does.
-- Any kind: its own `kbach.config.js`.
+- React Native: `App.tsx`, `components/`, `hooks/`, `lib/`. On a tablet it keeps a
+  phone-wide column (`max-w-lg` or `max-w-2xl`, centered), as an app made for phones does;
+  a row that scrolls sideways still runs to the screen's sides.
 
-`scripts/example-loader.cjs` (a Turbopack rule in `next.config.ts`, for
-`example.json?example`) turns a folder into `{ ...example.json, id, files }`. The first
+Change a design in all three kinds. `scripts/example-folder.cjs` puts a project together
+for everything that reads one: `scripts/example-loader.cjs` (a Turbopack rule in
+`next.config.ts`, for `example.json?example`), the tests and the pictures. A link opens one
+with `#example=<id>&mode=<kind>`. The first
 example is the first one `examples.ts` imports; `examplesMore.ts` imports the rest. The
-gallery shows the open kind's examples, with `public/playground/<id>.jpg` and
-`<id>-dark.jpg` (a phone for React Native).
+gallery shows the open kind's nine, with `public/playground/<id>-<kind>.jpg` and
+`<id>-<kind>-dark.jpg` (a phone for React Native).
 
 - **Every `.tsx`/`.ts` in a React or React Native example has a twin,** `.jsx`/`.js`: the
   same code without types. A file with no twin is in both languages. Edit the `.tsx`,
@@ -408,6 +425,7 @@ gallery shows the open kind's examples, with `public/playground/<id>.jpg` and
 - **Write tone maps as `clsx(tone === 'x' && '…')`.** The build reads a `clsx` call's
   strings but not an object's values, and skips the compared ones.
 - **No color named `base`:** `text-base` is a font size.
+- **A `<dd>` needs `m-0`:** Kbach's reset leaves the browser's indent on it.
 - **Every target is at least 44×44 on a finger** (`tests/e2e/playground-touch.mjs` checks
   every example on the Phone). On the web: `pointer-coarse:min-h-11` and the like grow a
   button on a touch screen only; a small link gets a hit area past its edges with an
@@ -449,8 +467,20 @@ gallery shows the open kind's examples, with `public/playground/<id>.jpg` and
 - Kbach writes `translate-*` and `scale-*` as `transform`, so a keyframe that moves
   `transform` cancels a centering `-translate-x-1/2`. Center with flex instead.
 - Use `backwards`, not `both`, or the last frame stays on top of `hover:`.
-- A React Native version uses only what a phone uses. Its `react-native` page lists what
-  doesn't work there (`tracking-tight`, `leading-tight`, shadow colors, …).
+- **A React Native version looks like the web one at a phone's width,** with only what a
+  phone uses. The `react-native` page lists what doesn't work there (`tracking-tight`,
+  `leading-tight`, shadow colors, …). What takes its place:
+  - Fonts: `useFonts` from `@expo-google-fonts/<family>`, and the screen drawn once they're
+    in. A font file is one weight, so the config names each (`font-sans-semibold`), and
+    every `<Text>` has a font, a `leading-*` in numbers and `tracking-[-0.5px]`.
+  - Colors outside a class (gradients, SVG, `shadowColor`): `useColors().get('ink/20')`.
+  - Gradients `expo-linear-gradient`, blur `expo-blur`, a fading edge `MaskedView`, charts,
+    glows and outlined letters `react-native-svg`.
+  - Motion: `Animated`, with `useNativeDriver: Platform.OS !== 'web'` (the preview has no
+    native side). `Appear.tsx` is each design's fade-in. A sheet or a drawer stays in its
+    `Modal` until it has slid away.
+  - A shadow goes on a `View` with a background and no `overflow-hidden`.
+  - A negative percent goes inside the brackets: `left-[-25%]`; `-left-[25%]` is dropped.
 
 ## Build and deploy
 
@@ -497,8 +527,12 @@ since a busy computer can make a wait too short. The fast checks with no browser
 | `ai-rules.mjs` | The AI rules match the installed package (no browser needed) |
 | `page-meta.mjs` | Titles, share tags, sitemap, icon, old addresses |
 | `home.mjs`, `mobile.mjs`, `layout-shift.mjs` | The home page, phones, nothing jumps |
-| `icons.mjs` | The Icons page (setup and use, no list of icons: `/kbach-icons` has them) and its examples, and every example's icons in the playground, in each kind |
-| `playground-*.mjs` | The playground, a file per feature; `playground-touch.mjs`: every example's targets on a phone, and a React Native app's safe area |
+| `uninherited.mjs` | The engine: a shadow, ring, transform or filter doesn't reach the element's children, in three browsers |
+| `icon-motion.mjs` | The site's own icons playing on hover, focus, a tap, a copy and in view, and not with reduced motion |
+| `responsive.mjs` | Every kind of page, menu, drawer and popup on 23 screens (320 to 2560px, touch and mouse): nothing cut off, out of reach or past the side, short labels on one line, and tab rows a mouse wheel can scroll |
+| `overlays-close.mjs` | Every menu, popup, sheet and drawer closes with a movement, in three browsers, and at once with reduced motion |
+| `icons.mjs` | The Icons page (setup and use, no list of icons: `/kbach-icons` has them) and its examples, and the examples' icons in the playground, three designs in each kind |
+| `playground-*.mjs` | The playground, a file per feature; `playground-examples-work.mjs`: all 27 examples open and work, on a desktop and a phone (`EXAMPLE=ledger/native` for one); `playground-touch.mjs`: every example's targets on a phone, and a React Native app's safe area |
 
 A new test starts from `check.js` (`check`, `pageErrors`, `siteErrors`, `finish`), as the others do.
 Tests that put an HTML page in the playground use `cdnPage(body)`, since a page without

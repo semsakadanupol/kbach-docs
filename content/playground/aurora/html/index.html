@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Aurora: notes that write back</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
+    />
+    <!-- Kbach's icons: <kb-icon name="…">, sized and colored by its classes -->
+    <script src="https://cdn.jsdelivr.net/npm/@kbach/icons"></script>
+  </head>
+  <body class="bg-canvas p-0 font-sans text-ink antialiased selection:bg-violet-5/30">
+    <!-- canvas, panel, ink, soft, edge and glow come from kbach.config.js and follow light and dark
+       mode by themselves; glass, btn-primary, btn-ghost and eyebrow are its compose names -->
+    <!-- the aurora: three blurred lights drifting behind everything, over a fading grid -->
+    <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div
+        class="absolute -top-48 left-[8%] size-[40rem] animate-drift rounded-full bg-violet-4/40 blur-[120px] dark:bg-violet-8/40"
+      ></div>
+      <div
+        class="absolute top-16 right-[4%] size-[32rem] animate-drift-slow rounded-full bg-fuchsia-3/40 blur-[120px] dark:bg-fuchsia-8/30"
+      ></div>
+      <div
+        class="absolute top-[45%] left-[38%] size-[26rem] animate-drift rounded-full bg-amber-3/40 blur-[120px] [animation-delay:-8s] dark:bg-amber-7/15"
+      ></div>
+      <div
+        class="absolute inset-0 bg-[linear-gradient(to_right,rgb(127_127_127/0.09)_1px,transparent_1px),linear-gradient(to_bottom,rgb(127_127_127/0.09)_1px,transparent_1px)] bg-size-[56px_56px] mask-b-from-10% mask-b-to-60%"
+      ></div>
+    </div>
+
+    <site-header></site-header>
+
+    <!-- viewport-fit=cover lets the page reach a phone's edges: px-safe keeps it beside the notch -->
+    <main class="px-safe">
+      <!-- the hero -->
+      <section class="mx-auto max-w-6xl px-5 pt-32 pb-14 text-center sm:pt-40">
+        <a
+          href="#pricing"
+          class="glass tap inline-flex animate-fade-in-down items-center gap-2 rounded-full py-1 pr-3.5 pl-1 text-xs font-medium text-soft shadow-sm transition hover:text-ink"
+        >
+          <span class="rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-canvas"
+            >New</span
+          >
+          <span>Aurora 2.0 writes with you<span class="hidden sm:inline">, offline too</span></span>
+          <kb-icon name="arrow-right" class="size-3.5"></kb-icon>
+        </a>
+        <h1
+          class="mx-auto mt-7 max-w-4xl animate-fade-in-up text-5xl font-semibold tracking-[-0.045em] text-balance sm:text-7xl lg:text-8xl"
+        >
+          Notes that
+          <span
+            class="bg-linear-to-r from-violet-6 via-fuchsia-5 to-amber-5 pr-3 font-display font-normal tracking-normal italic text-gradient"
+            >write back.</span
+          >
+        </h1>
+        <p
+          class="mx-auto mt-6 max-w-xl animate-fade-in-up text-lg leading-relaxed text-soft text-pretty animate-delay-150"
+        >
+          Aurora reads what you write, links it to everything else you know, and offers the next
+          sentence when you stall. Press Tab to keep it.
+        </p>
+        <div
+          class="mt-9 flex animate-fade-in-up flex-wrap items-center justify-center gap-3 animate-delay-300"
+        >
+          <a href="#pricing" class="btn-primary"
+            >Start writing free <kb-icon name="arrow-right" class="size-3.5"></kb-icon
+          ></a>
+          <a href="#product" class="btn-ghost">
+            <span class="grid size-6 place-items-center rounded-full bg-ink/10"
+              ><kb-icon name="play" variant="solid" class="size-3"></kb-icon
+            ></span>
+            Watch the 90-second tour
+          </a>
+        </div>
+        <div
+          class="mt-9 flex animate-fade-in items-center justify-center gap-3 text-sm text-soft animate-delay-500"
+        >
+          <div class="flex -space-x-2 *:size-7 *:rounded-full *:ring-2 *:ring-canvas">
+            <span class="bg-linear-to-br from-amber-3 to-rose-5"></span>
+            <span class="bg-linear-to-br from-sky-3 to-indigo-6"></span>
+            <span class="bg-linear-to-br from-emerald-3 to-teal-6"></span>
+            <span class="bg-linear-to-br from-fuchsia-3 to-violet-6"></span>
+          </div>
+          <span><b class="font-semibold text-ink">40,000+</b> writers switched this year</span>
+        </div>
+      </section>
+
+      <!-- the app, in a window tilted back in 3D: it stands up when the pointer is on it. Its glow,
+           drawn wider by the tilt, reaches past a narrow screen's sides: the full-width
+           overflow-x-clip cuts it at the screen's edge, so the page doesn't scroll sideways -->
+      <div class="overflow-x-clip">
+        <section
+          id="product"
+          class="mx-auto max-w-6xl scroll-mt-24 px-5 pb-28 perspective-[2200px]"
+        >
+          <div
+            class="relative animate-fade-in-up transition duration-700 ease-out transform-3d animate-delay-500 md:rotate-x-[18deg] md:hover:rotate-x-0"
+          >
+            <div
+              aria-hidden="true"
+              class="absolute -inset-x-8 -bottom-12 top-12 -z-10 rounded-[3rem] bg-linear-to-r from-violet-5/50 via-fuchsia-5/40 to-amber-4/40 blur-3xl"
+            ></div>
+            <div class="glass overflow-hidden rounded-2xl shadow-2xl shadow-violet-10/20">
+              <div class="flex items-center gap-2 border-b border-edge px-4 py-3">
+                <span class="size-3 rounded-full bg-rose-5"></span>
+                <span class="size-3 rounded-full bg-amber-5"></span>
+                <span class="size-3 rounded-full bg-emerald-5"></span>
+                <span class="mx-auto rounded-md bg-ink/5 px-3 py-0.5 text-xs text-soft">
+                  Launch plan · Aurora
+                </span>
+              </div>
+              <div class="grid text-left md:grid-cols-[13rem_1fr] lg:grid-cols-[13rem_1fr_16rem]">
+                <!-- notes -->
+                <aside class="hidden border-r border-edge p-3 text-sm md:block">
+                  <div
+                    class="flex items-center gap-2 rounded-lg bg-ink/5 px-3 py-2 text-xs text-soft"
+                  >
+                    <kb-icon name="search" class="size-3.5"></kb-icon> Search notes…
+                    <span class="ml-auto">⌘K</span>
+                  </div>
+                  <p class="mt-4 px-3 text-[11px] font-semibold tracking-wider text-soft uppercase">
+                    Today
+                  </p>
+                  <ul class="mt-1 space-y-0.5 *:rounded-lg *:px-3 *:py-2 *:truncate">
+                    <li class="bg-glow/10 font-medium text-glow">🚀 Launch plan</li>
+                    <li class="text-soft">☕ Coffee with Maya</li>
+                    <li class="text-soft">📐 Pricing ideas</li>
+                  </ul>
+                  <p class="mt-4 px-3 text-[11px] font-semibold tracking-wider text-soft uppercase">
+                    This week
+                  </p>
+                  <ul class="mt-1 space-y-0.5 text-soft *:rounded-lg *:px-3 *:py-2 *:truncate">
+                    <li>🌱 Q3 goals</li>
+                    <li>🎙️ Podcast notes</li>
+                    <li>📚 Reading list</li>
+                  </ul>
+                </aside>
+                <!-- the note, with Aurora's sentence typing itself -->
+                <article class="min-h-[22rem] p-6 sm:p-10">
+                  <p class="text-xs text-soft">Edited just now · 4 links</p>
+                  <h2 class="mt-2 font-display text-4xl">Launch plan</h2>
+                  <p class="mt-4 max-w-prose leading-relaxed text-pretty text-soft">
+                    The beta is stable and the waitlist passed
+                    <span class="rounded bg-sky-5/15 px-1 text-sky-7 dark:text-sky-4">12,400</span>.
+                    Theo needs the final copy by Friday, <span class="text-ink" data-type></span
+                    ><span
+                      class="ml-0.5 inline-block h-5 w-0.5 translate-y-1 animate-caret bg-glow"
+                    ></span>
+                  </p>
+                  <div
+                    class="mt-6 inline-flex flex-wrap items-center gap-3 rounded-xl border border-glow/30 bg-glow/5 px-4 py-2.5 text-sm"
+                  >
+                    <span class="font-semibold text-glow">✦ Aurora</span>
+                    <span class="text-soft">finished your sentence</span>
+                    <kbd
+                      class="rounded-md border border-edge bg-panel px-1.5 py-0.5 font-sans text-xs text-ink shadow-xs"
+                      >Tab</kbd
+                    >
+                  </div>
+                </article>
+                <!-- what the note links to -->
+                <aside class="hidden border-l border-edge p-5 lg:block">
+                  <p class="text-[11px] font-semibold tracking-wider text-soft uppercase">
+                    Linked notes
+                  </p>
+                  <svg viewBox="0 0 200 140" class="mt-3 w-full text-glow" aria-hidden="true">
+                    <g class="stroke-current opacity-30" stroke-width="1.2">
+                      <path
+                        d="M100 70 40 30M100 70l70-35M100 70l-60 45M100 70l65 50M40 30l-20 50"
+                      />
+                    </g>
+                    <g class="fill-current">
+                      <circle cx="100" cy="70" r="9" />
+                      <circle cx="40" cy="30" r="5" class="opacity-70" />
+                      <circle cx="170" cy="35" r="6" class="opacity-70" />
+                      <circle cx="40" cy="115" r="4" class="opacity-50" />
+                      <circle cx="165" cy="120" r="5" class="opacity-60" />
+                      <circle cx="20" cy="80" r="3" class="opacity-40" />
+                    </g>
+                  </svg>
+                  <ul class="mt-3 space-y-2 text-sm *:flex *:justify-between">
+                    <li><span>Maya Chen</span><span class="text-soft">person</span></li>
+                    <li><span>Press kit</span><span class="text-soft">doc</span></li>
+                    <li><span>Q3 goals</span><span class="text-soft">note</span></li>
+                  </ul>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- names, scrolling past, fading at both edges -->
+      <section class="pb-24">
+        <p class="text-center text-sm text-soft">Writers at these teams think in Aurora</p>
+        <div class="mt-6 overflow-hidden mask-x-from-80% mask-x-to-100%">
+          <div
+            class="flex w-max animate-marquee gap-16 pr-16 text-2xl font-semibold text-soft/70 hover:animate-paused *:whitespace-nowrap"
+          >
+            <span>Northwind</span><span class="font-display italic">Halcyon</span
+            ><span class="tracking-[0.3em] uppercase">Ferrous</span><span>Pinecone</span
+            ><span class="font-display">Quill &amp; Co</span><span class="font-mono">lumen.io</span
+            ><span>Brightwater</span><span class="font-display italic">Saltmarsh</span>
+            <span>Northwind</span><span class="font-display italic">Halcyon</span
+            ><span class="tracking-[0.3em] uppercase">Ferrous</span><span>Pinecone</span
+            ><span class="font-display">Quill &amp; Co</span><span class="font-mono">lumen.io</span
+            ><span>Brightwater</span><span class="font-display italic">Saltmarsh</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- the bento grid: <feature-card> is components/feature-card.js -->
+      <section id="features" class="mx-auto max-w-6xl scroll-mt-24 px-5 py-20">
+        <p class="eyebrow">Features</p>
+        <h2 class="mt-3 max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          Everything you write,
+          <span class="font-display font-normal italic">connected.</span>
+        </h2>
+        <div class="mt-12 grid gap-4 md:auto-rows-[minmax(12rem,auto)] md:grid-cols-3">
+          <feature-card icon="link" title="Links itself" class="md:col-span-2 md:row-span-2">
+            <div slot="art">
+              <div class="mt-8 flex flex-wrap gap-2 text-sm">
+                <span class="rounded-full bg-sky-5/15 px-3 py-1 text-sky-8 dark:text-sky-3"
+                  >Maya Chen</span
+                >
+                <span class="rounded-full bg-amber-5/15 px-3 py-1 text-amber-9 dark:text-amber-3"
+                  >Lisbon trip</span
+                >
+                <span
+                  class="rounded-full bg-emerald-5/15 px-3 py-1 text-emerald-8 dark:text-emerald-3"
+                  >Q3 goals</span
+                >
+                <span class="rounded-full bg-rose-5/15 px-3 py-1 text-rose-8 dark:text-rose-3"
+                  >Press kit</span
+                >
+                <span class="rounded-full bg-violet-5/15 px-3 py-1 text-violet-8 dark:text-violet-3"
+                  >Podcast</span
+                >
+              </div>
+              <div
+                class="mt-5 rounded-2xl border border-edge bg-canvas/60 p-5 text-[15px] leading-relaxed"
+              >
+                Met <u class="decoration-sky-5 decoration-2 underline-offset-4">Maya</u> about the
+                <u class="decoration-rose-5 decoration-2 underline-offset-4">press kit</u>: she
+                wants it before the
+                <u class="decoration-amber-5 decoration-2 underline-offset-4">Lisbon trip</u>.
+              </div>
+            </div>
+            Every note finds its neighbours. Write about a person, a place or a project, and the
+            links appear as you type, with nothing to tag or file.
+          </feature-card>
+          <feature-card icon="zap" title="Instant, everywhere">
+            Opens in 40 ms and searches ten thousand notes as fast as you can type.
+          </feature-card>
+          <feature-card icon="lock" title="Private by design">
+            Your notes are encrypted on your device. Not even we can read them.
+          </feature-card>
+          <feature-card icon="command" title="One key for all of it" class="md:col-span-2">
+            <div slot="art">
+              <div
+                class="mt-6 max-w-md rounded-2xl border border-edge bg-canvas/60 p-2 text-sm shadow-lg"
+              >
+                <div class="border-b border-edge px-3 pt-1 pb-3 text-soft">
+                  ⌘K New note from template…
+                </div>
+                <div class="mt-1 flex justify-between rounded-lg bg-glow/10 px-3 py-2 text-glow">
+                  Meeting notes <span class="text-xs">↵</span>
+                </div>
+                <div class="px-3 py-2 text-soft">Weekly review</div>
+              </div>
+            </div>
+            Every action is a few letters away: write, find, link, move, share.
+          </feature-card>
+          <feature-card icon="cloud-off" title="Works offline">
+            On a plane or a mountain, Aurora keeps writing and syncs when you land.
+          </feature-card>
+        </div>
+      </section>
+
+      <!-- numbers that count up the first time they're seen (lib/count-up.js) -->
+      <section class="mx-auto max-w-6xl px-5 py-10">
+        <dl
+          class="grid gap-px overflow-hidden rounded-3xl border border-edge bg-edge text-center sm:grid-cols-3 *:flex *:flex-col-reverse *:gap-1 *:bg-panel *:px-6 *:py-10"
+        >
+          <div>
+            <dt class="text-sm text-soft">writers</dt>
+            <dd class="m-0 text-5xl font-semibold tracking-tight">
+              <b data-count="40000" data-suffix="+" class="font-semibold">40,000+</b>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-sm text-soft">notes linked</dt>
+            <dd class="m-0 text-5xl font-semibold tracking-tight">
+              <b data-count="12" data-suffix="M" class="font-semibold">12M</b>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-sm text-soft">on the App Store</dt>
+            <dd class="m-0 text-5xl font-semibold tracking-tight">
+              <b data-count="4.9" data-suffix="★" class="font-semibold">4.9★</b>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- pricing: the switch is a checkbox; the cards show the yearly price when it's checked
+           (group-has-checked/pricing:, in components/price-card.js) -->
+      <section
+        id="pricing"
+        class="group/pricing mx-auto max-w-6xl scroll-mt-24 px-5 py-24 text-center"
+      >
+        <p class="eyebrow">Pricing</p>
+        <h2 class="mt-3 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          Simple, <span class="font-display font-normal italic">like a notebook.</span>
+        </h2>
+        <label
+          class="mt-8 inline-flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-soft"
+        >
+          Monthly
+          <input type="checkbox" class="peer sr-only" />
+          <span
+            class="relative h-7 w-12 rounded-full bg-ink/15 transition peer-checked:bg-glow peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-glow after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"
+          ></span>
+          Yearly
+          <span
+            class="rounded-full bg-emerald-5/15 px-2 py-0.5 text-xs font-semibold text-emerald-8 dark:text-emerald-4"
+            >2 months free</span
+          >
+        </label>
+        <div class="mt-14 grid items-stretch gap-5 text-left md:grid-cols-3">
+          <price-card
+            name="Free"
+            monthly="0"
+            yearly="0"
+            blurb="For trying it on"
+            features="1,000 notes|Links and search|One device"
+            cta="Start free"
+          ></price-card>
+          <price-card
+            name="Pro"
+            monthly="12"
+            yearly="10"
+            blurb="For people who write every day"
+            features="Unlimited notes|Aurora suggestions|Every device, synced|Full history"
+            cta="Go Pro"
+            featured
+          ></price-card>
+          <price-card
+            name="Team"
+            monthly="24"
+            yearly="20"
+            blurb="Per writer, for a shared brain"
+            features="Everything in Pro|Shared spaces|Admin and SSO|Help within the hour"
+            cta="Talk to us"
+          ></price-card>
+        </div>
+      </section>
+
+      <!-- questions: <details> opens and closes itself; open: and group-open: style it -->
+      <section id="faq" class="mx-auto max-w-3xl scroll-mt-24 px-5 py-20">
+        <h2 class="text-center text-4xl font-semibold tracking-tight">Questions</h2>
+        <div class="mt-10 divide-y divide-edge border-y border-edge">
+          <details class="group py-3" open>
+            <summary
+              class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium"
+            >
+              <span class="text-pretty">Does Aurora write my notes for me?</span>
+              <span class="shrink-0 text-2xl text-soft transition group-open:rotate-45">+</span>
+            </summary>
+            <p class="mt-3 leading-relaxed text-pretty text-soft">
+              No. It suggests a sentence when you pause, in your own voice, and only keeps it if you
+              press Tab.
+            </p>
+          </details>
+          <details class="group py-3">
+            <summary
+              class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium"
+            >
+              <span class="text-pretty">Can I bring my notes from another app?</span>
+              <span class="shrink-0 text-2xl text-soft transition group-open:rotate-45">+</span>
+            </summary>
+            <p class="mt-3 leading-relaxed text-pretty text-soft">
+              Yes: Markdown folders, Notion, Evernote and Apple Notes come in with their links.
+            </p>
+          </details>
+          <details class="group py-3">
+            <summary
+              class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium"
+            >
+              <span class="text-pretty">What happens if I stop paying?</span>
+              <span class="shrink-0 text-2xl text-soft transition group-open:rotate-45">+</span>
+            </summary>
+            <p class="mt-3 leading-relaxed text-pretty text-soft">
+              Nothing is lost. Your notes stay yours, readable and exportable, forever.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <!-- the last call -->
+      <section class="mx-auto max-w-6xl px-5 pb-24">
+        <div
+          class="relative isolate overflow-hidden rounded-[2.5rem] bg-mauve-12 px-6 py-20 text-center text-white dark:bg-panel"
+        >
+          <div
+            aria-hidden="true"
+            class="absolute -top-32 left-1/2 -z-10 h-80 w-[44rem] -translate-x-1/2 animate-drift rounded-full bg-linear-to-r from-violet-6 via-fuchsia-6 to-amber-5 opacity-60 blur-[100px]"
+          ></div>
+          <h2
+            class="mx-auto max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl"
+          >
+            Your next idea is <span class="font-display font-normal italic">already linked.</span>
+          </h2>
+          <a
+            href="#pricing"
+            class="mt-10 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-mauve-12 transition hover:-translate-y-0.5 active:scale-95"
+          >
+            Start writing free <kb-icon name="arrow-right" class="size-3.5"></kb-icon>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-edge px-safe pb-safe">
+      <div
+        class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm text-soft sm:flex-row"
+      >
+        <p class="text-center text-balance">
+          © 2027 Aurora Labs. Made for people who think in writing.
+        </p>
+        <nav class="flex gap-6 *:transition *:hover:text-ink">
+          <a href="#" class="tap">Privacy</a><a href="#" class="tap">Changelog</a
+          ><a href="#" class="tap">Careers</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

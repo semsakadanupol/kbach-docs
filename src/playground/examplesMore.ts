@@ -1,14 +1,43 @@
 import type { ExampleFolder } from './examples';
 
-// Every playground example but the first, loaded when they're needed (loadExamples, examples.ts),
-// in the gallery's order. Each import is a whole folder (scripts/example-loader.cjs).
-import lumen from '../../content/playground/lumen/example.json?example';
-import atelier from '../../content/playground/atelier/example.json?example';
-import ledger from '../../content/playground/ledger/example.json?example';
-import tempo from '../../content/playground/tempo/example.json?example';
-import flow from '../../content/playground/flow/example.json?example';
-import stride from '../../content/playground/stride/example.json?example';
-import mint from '../../content/playground/mint/example.json?example';
-import basil from '../../content/playground/basil/example.json?example';
+// Every playground example but the first, loaded when they're needed (loadExamples, examples.ts).
+// Each import is a whole project (scripts/example-loader.cjs). The designs are in the gallery's
+// order; the first kind of each is the one a link without a kind opens (#example=ledger).
+import auroraReact from '../../content/playground/aurora/react/example.json?example';
+import auroraNative from '../../content/playground/aurora/native/example.json?example';
+import lumenHtml from '../../content/playground/lumen/html/example.json?example';
+import lumenReact from '../../content/playground/lumen/react/example.json?example';
+import lumenNative from '../../content/playground/lumen/native/example.json?example';
+import atelierHtml from '../../content/playground/atelier/html/example.json?example';
+import atelierReact from '../../content/playground/atelier/react/example.json?example';
+import atelierNative from '../../content/playground/atelier/native/example.json?example';
+import ledgerReact from '../../content/playground/ledger/react/example.json?example';
+import ledgerHtml from '../../content/playground/ledger/html/example.json?example';
+import ledgerNative from '../../content/playground/ledger/native/example.json?example';
+import tempoReact from '../../content/playground/tempo/react/example.json?example';
+import tempoHtml from '../../content/playground/tempo/html/example.json?example';
+import tempoNative from '../../content/playground/tempo/native/example.json?example';
+import flowReact from '../../content/playground/flow/react/example.json?example';
+import flowHtml from '../../content/playground/flow/html/example.json?example';
+import flowNative from '../../content/playground/flow/native/example.json?example';
+import strideNative from '../../content/playground/stride/native/example.json?example';
+import strideHtml from '../../content/playground/stride/html/example.json?example';
+import strideReact from '../../content/playground/stride/react/example.json?example';
+import mintNative from '../../content/playground/mint/native/example.json?example';
+import mintHtml from '../../content/playground/mint/html/example.json?example';
+import mintReact from '../../content/playground/mint/react/example.json?example';
+import basilNative from '../../content/playground/basil/native/example.json?example';
+import basilHtml from '../../content/playground/basil/html/example.json?example';
+import basilReact from '../../content/playground/basil/react/example.json?example';
 
-export const MORE: ExampleFolder[] = [lumen, atelier, ledger, tempo, flow, stride, mint, basil];
+export const MORE: ExampleFolder[] = [
+  auroraReact, auroraNative, lumenHtml,
+  lumenReact, lumenNative, atelierHtml,
+  atelierReact, atelierNative, ledgerReact,
+  ledgerHtml, ledgerNative, tempoReact,
+  tempoHtml, tempoNative, flowReact,
+  flowHtml, flowNative, strideNative,
+  strideHtml, strideReact, mintNative,
+  mintHtml, mintReact, basilNative,
+  basilHtml, basilReact,
+];

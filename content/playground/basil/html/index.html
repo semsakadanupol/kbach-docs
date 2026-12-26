@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Basil: what are we cooking tonight?</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap"
+    />
+    <!-- Kbach's icons: <kb-icon name="…">, sized and colored by its classes -->
+    <script src="https://cdn.jsdelivr.net/npm/@kbach/icons"></script>
+  </head>
+  <body class="bg-cream p-0 font-sans text-ink antialiased">
+    <!-- cream, plate, ink, dim, crumb, basil and tomato come from kbach.config.js and follow light
+         and dark mode by themselves; chip and heading are its compose names -->
+    <div class="min-h-screen px-safe pt-safe pb-safe">
+      <!-- the first page; a recipe opens in its place (script.js) -->
+      <main id="list" class="mx-auto max-w-5xl animate-fade-in space-y-6 py-8">
+        <header class="gap-8 px-5 md:(flex items-end justify-between)">
+          <div>
+            <p class="text-sm font-bold text-dim">Good evening, Lea 👋</p>
+            <h1
+              class="mt-1 max-w-md text-[32px] leading-tight font-extrabold text-balance sm:text-5xl"
+            >
+              What are we cooking tonight?
+            </h1>
+          </div>
+          <label
+            class="mt-5 flex items-center gap-3 rounded-2xl bg-plate px-4 text-dim ring-basil/40 transition focus-within:ring-4 md:w-80"
+          >
+            <kb-icon name="search" class="size-5"></kb-icon>
+            <input
+              id="query"
+              placeholder="Search 1,200 recipes"
+              class="h-12 min-w-0 flex-1 bg-transparent font-semibold text-ink outline-none placeholder:text-dim"
+            />
+          </label>
+        </header>
+        <div
+          id="categories"
+          role="group"
+          aria-label="Category"
+          class="flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]"
+        ></div>
+        <div id="featured" class="px-5"></div>
+        <section class="px-5">
+          <h2 id="list-title" class="heading"></h2>
+          <!-- <recipe-row>s: components/recipe-row.js -->
+          <div id="recipes" class="mt-3 grid gap-3 md:grid-cols-2"></div>
+          <p id="none" hidden class="py-10 text-center font-semibold text-dim">
+            No recipe by that name yet.
+          </p>
+        </section>
+      </main>
+      <!-- <recipe-page>: components/recipe-page.js -->
+      <div id="recipe"></div>
+    </div>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-import { EXAMPLES, examplesLoaded, exampleOf } from './examples';
+import { EXAMPLES, exampleById, examplesLoaded, exampleOf } from './examples';
 import type { ScriptLang } from './script';
 import { DEFAULT_CONFIG } from './config';
 import { configAsScript, upgradeHtmlPage } from './cdn';
@@ -124,14 +124,14 @@ export function sharedFiles(): PlaygroundFiles | null {
 }
 
 /**
- * The example a link names (#example=ledger), if it names one that exists. A &mode= in the link
- * must be the example's own kind of page.
+ * The example a link names (#example=ledger), if it names one that exists. &mode=html, react or
+ * native picks the kind of page; without it, the first kind the design was made in.
  */
 export function linkedExample(): (PlaygroundFiles & { id: string }) | null {
   const params = new URLSearchParams(window.location.hash.slice(1));
   const id = params.get('example');
-  const example = id ? EXAMPLES.find((e) => e.id === id) : null;
-  const files = example && (!params.get('mode') || modeFrom(params.get('mode')) === example.kind) ? example.files : null;
+  const mode = params.get('mode');
+  const files = exampleById(id, mode ? modeFrom(mode) : undefined)?.files;
   return files && id ? { id, ...files } : null;
 }
 

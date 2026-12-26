@@ -5,8 +5,8 @@ import { chromium } from 'playwright';
 import { check, finish } from './check.js';
 
 const b = await chromium.launch();
-const header = () => document.querySelector('section[aria-label="Code"]').parentElement.previousElementSibling;
-for (const [w, h] of [[320, 700], [360, 740], [390, 844], [768, 1024], [1440, 900]]) {
+const header = () => document.querySelector('header');
+for (const [w, h] of [[320, 700], [352, 740], [360, 740], [390, 844], [768, 1024], [1440, 900]]) {
   const phone = w < 640;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
   const p = await ctx.newPage();

@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState, type ComponentType, type SVGProps } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentType, type SVGProps } from 'react';
 import { clsx } from '@kbach/react';
 import type { Block, Tab } from '../markdown/parse';
 import { RenderBlocks, renderInline } from '../markdown/render';
 import { onHashLinkClick } from '../lib/location';
 import { selectTab, useActiveTab } from '../lib/tabs';
+import { scrollStrip } from '../lib/scrollStrip';
 import { BoltIcon, CodeIcon, GlobeIcon, LayersIcon, PhoneIcon, ServerIcon } from './icons';
 import { BrandIcon, isBrand } from './BrandIcon';
 
@@ -83,6 +84,10 @@ export function TabGroup({ tabs }: { tabs: Tab[] }) {
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const compact = useCompactTabs(list);
+  const strip = useCallback((row: HTMLDivElement | null) => {
+    list.current = row;
+    return scrollStrip(row);
+  }, []);
   const { intro, steps } = toSteps(current.blocks);
 
   const choose = (id: string) => {
@@ -95,7 +100,7 @@ export function TabGroup({ tabs }: { tabs: Tab[] }) {
   return (
     <div ref={root} className="mt-8 mb-4">
       <div className="sticky top-14 z-20 -mx-4 bg-page/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
-        <div ref={list} role="tablist" aria-label="Choose your setup" className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]">
+        <div ref={strip} role="tablist" aria-label="Choose your setup" className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]">
           {tabs.map((t) => {
             // icon=vite, nextjs, react, html5…: the setup's own logo; else one of the site's icons
             const brand = isBrand(t.icon) ? t.icon : null;

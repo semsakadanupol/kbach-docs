@@ -1,9 +1,9 @@
 ---
 title: Icons
-description: Kbach's own icon set for React, React Native and plain HTML, in three looks, with animations, sized and colored with classes like text, plus 343 brand logos.
+description: Kbach's own icon set for React, React Native and plain HTML, in three looks, with animations, sized and colored with classes like text, plus 350 brand logos.
 ---
 
-Kbach has its own icons, in the `@kbach/icons` package: more than 320 of them, each drawn the same way, on a 24 × 24 box with a round 1.5px line, plus 343 brand logos. The same names work in React, React Native and plain HTML, and you size and color an icon with classes, as you would text.
+Kbach has its own icons, in the `@kbach/icons` package: more than 330 of them, each drawn the same way, on a 24 × 24 box with a round 1.5px line, plus 350 brand logos. The same names work in React, React Native and plain HTML, and you size and color an icon with classes, as you would text.
 
 This page is how to set them up and use them. To find an icon or a logo, see each one in every look and animation, and copy its code, open [Kbach icons](/kbach-icons).
 
@@ -245,7 +245,7 @@ Nothing moves for a reader who asked their phone or computer for less motion.
 
 ## Brand logos {#brand-logos}
 
-The package also has 343 brand logos, for share buttons, sign-in buttons and footers: the social apps, the messengers, video and music, code and design tools, programming languages and frameworks, AI, cloud services, Google and Apple, payments, cars, phones and computers, clothes and food, airlines and games. They're each brand's real logo, in three looks: `mono` takes the text's color, like any icon; `brand` draws it in the brand's own colors, as the brand does: Google's four colors, Instagram's gradient, the white inside YouTube's play button; `badge` puts it on a rounded square of the brand's color.
+The package also has 350 brand logos, for share buttons, sign-in buttons and footers: the social apps, the messengers, video and music, code and design tools, programming languages and frameworks, AI, cloud services, Google and Apple, payments, cars, phones and computers, clothes and food, airlines and games. They're each brand's real logo, in three looks: `mono` takes the text's color, like any icon; `brand` draws it in the brand's own colors, as the brand does: Google's four colors, Instagram's gradient, the white inside YouTube's play button; `badge` puts it on a rounded square of the brand's color.
 
 ```preview
 <div class="space-y-4 text-gray-8 dark:text-gray-3">
@@ -329,4 +329,13 @@ Each path is for a 24 × 24 box with a 1.5px line, round ends and no fill. `icon
 import { iconSvg } from '@kbach/icons';
 
 iconSvg('bell', { variant: 'solid', color: '#e11d48' }); // '<svg xmlns="http://www.w3.org/2000/svg" …'
+```
+
+For HTML you build yourself, it takes `animate`, `trigger`, `repeat`, `duration` and `delay` too. The icon then moves where the page has the animations' CSS, with no other script:
+
+```js
+import { iconMotionCss, iconSvg, ICON_MOTION_CSS } from '@kbach/icons';
+
+const css = ICON_MOTION_CSS + iconMotionCss('bell'); // iconMotionCss: only for 'auto', one for each icon
+const html = `<style>${css}</style>${iconSvg('bell', { animate: 'auto', trigger: 'hover' })}`;
 ```

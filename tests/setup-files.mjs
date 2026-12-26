@@ -1,7 +1,7 @@
 // The setup files a download and the Files tab show (src/playground/setupFiles.ts): a project
 // lists react-native-safe-area-context, @kbach/icons and react-native-svg only when its code
 // imports them. Node runs the TypeScript file as it is. (No browser.)
-import { EXPO_VERSIONS, ICONS_PACKAGE, SAFE_AREA_PACKAGE, SVG_PACKAGE, setupFiles, usesBrands, usesIcons, usesSafeArea, usesSvg } from '../src/playground/setupFiles.ts';
+import { EXPO_VERSIONS, ICONS_PACKAGE, SAFE_AREA_PACKAGE, SVG_PACKAGE, nativePackages, setupFiles, usesBrands, usesIcons, usesSafeArea, usesSvg } from '../src/playground/setupFiles.ts';
 
 let failures = 0;
 const check = (ok, msg) => {
@@ -25,6 +25,12 @@ check(!usesIcons("import { clsx } from '@kbach/react';") && !usesIcons("from '@k
 check(usesIcons("from '@kbach/icons/brands/react-native'") && usesBrands("from '@kbach/icons/brands/react'") && usesBrands('from "@kbach/icons/brands"'), 'usesIcons and usesBrands: the brand logos\u2019 subpaths');
 check(!usesBrands("from '@kbach/icons/react'") && !usesBrands("from '@kbach/icons/brandsx'"), 'usesBrands: not the icons themselves');
 check(usesSvg("import Svg, { Path } from 'react-native-svg';") && !usesSvg("from 'react-native'"), 'usesSvg: react-native-svg itself');
+
+// the Expo packages a design uses: the ones its code imports, at the versions Expo installs
+const expo = nativePackages(["import { LinearGradient } from 'expo-linear-gradient';\nimport MaskedView from '@react-native-masked-view/masked-view';", "import { Inter_400Regular, useFonts } from '@expo-google-fonts/inter';"]);
+check(Object.keys(expo).sort().join() === '@expo-google-fonts/inter,@react-native-masked-view/masked-view,expo-font,expo-linear-gradient' && expo['expo-linear-gradient'] === EXPO_VERSIONS['expo-linear-gradient'], 'nativePackages: what the code imports, and expo-font with a Google font ' + JSON.stringify(expo));
+check(Object.keys(nativePackages(["import { View } from 'react-native';"])).length === 0, 'nativePackages: none otherwise');
+check(deps({ packages: expo })['expo-font'] === EXPO_VERSIONS['expo-font'], 'native package.json lists them');
 
 console.log(failures ? `\n${failures} failed` : '\nall passed');
 process.exit(failures ? 1 : 0);

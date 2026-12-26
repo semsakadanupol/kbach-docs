@@ -91,7 +91,7 @@ for (const [width, height] of [[412, 823], [1350, 940]]) {
   await gallery.waitFor({ timeout: 10000 });
   const after = await p.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js')).length);
   check(after > before, 'the other examples load with the gallery (' + before + ' scripts, then ' + after + ')');
-  check(await gallery.getByText('All 3').isVisible(), 'the three HTML ones are there');
+  check(await gallery.getByText('All 9').isVisible(), 'the nine HTML ones are there');
   check(errors.length === 0, 'no errors ' + errors.join(' | '));
   await ctx.close();
 }

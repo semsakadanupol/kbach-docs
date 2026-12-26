@@ -148,9 +148,12 @@ function parseRule(rule: string): PrettyBlock[] {
   return [{ label: rest ? '&' + rest : '', lines: prettyBody(inner) }];
 }
 
+/** Not `@property`, which only keeps a class's variables off its children: nothing to read, and it says nothing of where the class sorts. */
+export const isShown = (r: EngineRule) => !r.rule.startsWith('@property');
+
 /** The engine's rules for one class, as readable blocks: its own declarations first. */
 export function prettyRules(rules: EngineRule[]): PrettyBlock[] {
-  const blocks = [...rules].sort((a, b) => a.order - b.order).flatMap((r) => parseRule(r.rule));
+  const blocks = rules.filter(isShown).sort((a, b) => a.order - b.order).flatMap((r) => parseRule(r.rule));
   // the class's own declarations first, keyframes last
   return blocks.sort((a, b) => rank(a) - rank(b));
 }

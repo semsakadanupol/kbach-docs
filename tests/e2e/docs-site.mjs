@@ -3,7 +3,6 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
 import { check, finish, siteErrors } from './check.js';
-import { pickTheme } from './theme.js';
 
 const [base = 'http://localhost:5176', shots = 'shots/docs-site'] = process.argv.slice(2);
 mkdirSync(shots, { recursive: true });
@@ -67,7 +66,7 @@ check(bgLight === 'rgb(250, 247, 240)', 'light page background is parchment (' +
 await page.screenshot({ path: shots + '/installation-light.png' });
 
 // theme switch -> dark
-await pickTheme(page, 'Dark');
+await page.click('header button[aria-label="Switch between light and dark"]');
 await page.waitForTimeout(100);
 const isDarkClass = await page.evaluate(() => document.documentElement.classList.contains('dark'));
 const bgDark = await page.evaluate(() => getComputedStyle(document.querySelector('.bg-page')).backgroundColor);
@@ -308,7 +307,7 @@ check((await copiedLabel(11)) === null, 'and it goes away after a moment');
 await page.screenshot({ path: shots + '/colors-dark.png' });
 
 // light screenshots of intro
-await pickTheme(page, 'Light');
+await page.click('header button[aria-label="Switch between light and dark"]');
 await page.goto(base + '/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(300);
 await page.screenshot({ path: shots + '/intro-light.png' });

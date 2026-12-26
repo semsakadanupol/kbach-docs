@@ -5,17 +5,18 @@ import { DEFAULT_CONFIG } from './config';
 import { configAsScript, withCdnSetup, withScriptTag } from './cdn';
 import { NATIVE_INDEX_HTML } from './nativeModule';
 
-// The playground's examples: three for each kind of page (HTML, React, React Native), one folder
-// each in content/playground/ (outside the scanned folders: their classes come from the engine at
-// runtime). A folder is the project as it would be on disk, in folders of reusable parts:
+// The playground's examples: nine designs, each made in all three kinds of page (HTML, React,
+// React Native), one folder each in content/playground/ (outside the scanned folders: their classes
+// come from the engine at runtime). The three share the config and the data; scripts/
+// example-folder.cjs says how a folder is laid out. An example here is one design in one kind, the
+// project as it would be on disk, in folders of reusable parts:
 //
-//   example.json        its kind, name, hint (what it shows) and tags
 //   index.html          an HTML page's page; a React page's index.html, as Vite has it (with its
 //                       <div id="root">). React Native has none.
-//   script.js           an HTML page's script, a module: it imports the folder's other files
+//   script.js           an HTML page's script, a module: it imports the project's other files
 //   src/App.tsx         React's App (and src/components/…, src/lib/…)
 //   App.tsx             React Native's App (and components/…, lib/…)
-//   kbach.config.js     the config (optional)
+//   kbach.config.js     the config
 //
 // React and React Native are in TypeScript and JavaScript: every .tsx / .ts has its .jsx / .js
 // beside it, and the JS / TS switch loads the other set while the code is the example as it is.
@@ -23,18 +24,18 @@ import { NATIVE_INDEX_HTML } from './nativeModule';
 // without its types it's the .jsx (--write makes the .jsx from it).
 //
 // Every class must be a real Kbach class with the example's config
-// (tests/e2e/playground-examples.mjs).
+// (tests/example-classes.mjs).
 //
 // The first example is here; the others are in examplesMore.ts, loaded when needed. Every visit
 // starts from the first one, an HTML page.
-import first from '../../content/playground/aurora/example.json?example';
+import first from '../../content/playground/aurora/html/example.json?example';
 
 /** What an example shows off, for the gallery's tags. */
 export type ExampleTag = 'responsive' | 'dark' | 'animation' | 'states' | 'forms' | 'config' | 'components';
 
 /** An example's folder, as scripts/example-loader.cjs reads it. */
 export interface ExampleFolder {
-  /** the folder's name */
+  /** the design's name in content/playground/, the same in every kind */
   id: string;
   kind: PlaygroundMode;
   name: string;
@@ -133,12 +134,8 @@ const sameFiles = (a: UserFiles, b: UserFiles) => {
 const same = (a: PlaygroundFiles | undefined, b: PlaygroundFiles) =>
   !!a && a.html === b.html && a.script === b.script && a.lang === b.lang && a.config === b.config && a.mode === b.mode && sameFiles(a.extra ?? {}, b.extra ?? {});
 
-/**
- * The example's files for this kind of page: in this language if it has one, else in the one it
- * starts in. undefined: the example is another kind of page.
- */
-export function exampleFiles(example: Example, mode: PlaygroundMode, lang?: ScriptLang): PlaygroundFiles | undefined {
-  if (mode !== example.kind) return undefined;
+/** The example's files, in this language if it has one, else in the one it starts in. */
+export function exampleFiles(example: Example, lang?: ScriptLang): PlaygroundFiles {
   return lang && example.other?.lang === lang ? example.other : example.files;
 }
 
@@ -154,6 +151,7 @@ export function isExampleAsIs(example: Example, files: PlaygroundFiles): boolean
   return isVersionOf(example, files);
 }
 
-export function exampleById(id: string | null): Example | null {
-  return (id && EXAMPLES.find((e) => e.id === id)) || null;
+/** A design in this kind of page; without a kind, the first one it was made in. */
+export function exampleById(id: string | null, kind?: PlaygroundMode): Example | null {
+  return (id && EXAMPLES.find((e) => e.id === id && (!kind || e.kind === kind))) || null;
 }

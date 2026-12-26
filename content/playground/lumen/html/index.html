@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Lumen '27: design and code in Lisbon</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    />
+    <!-- Kbach's icons: <kb-icon name="…">, sized and colored by its classes -->
+    <script src="https://cdn.jsdelivr.net/npm/@kbach/icons"></script>
+  </head>
+  <body
+    class="overflow-x-clip bg-paper p-0 font-sans text-ink antialiased selection:bg-volt selection:text-black"
+  >
+    <!-- paper, ink, dim, rule, card and volt come from kbach.config.js; label and btn-volt are
+       compose names there -->
+    <!-- the ticker -->
+    <div class="overflow-hidden bg-volt py-2 text-black">
+      <div class="label flex w-max animate-ticker gap-10 pr-10 font-semibold *:whitespace-nowrap">
+        <span>May 14–16, 2027</span><span>✺</span><span>Lisbon, Portugal</span><span>✺</span>
+        <span>60 speakers</span><span>✺</span><span>3 stages</span><span>✺</span>
+        <span>Early bird ends March 1</span><span>✺</span> <span>May 14–16, 2027</span><span>✺</span
+        ><span>Lisbon, Portugal</span><span>✺</span> <span>60 speakers</span><span>✺</span
+        ><span>3 stages</span><span>✺</span> <span>Early bird ends March 1</span><span>✺</span>
+      </div>
+    </div>
+
+    <!-- viewport-fit=cover lets the page reach a phone's edges: px-safe keeps it beside the notch -->
+    <header class="sticky top-0 z-30 border-b border-rule bg-paper/85 px-safe backdrop-blur-md">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
+        <a href="#" class="tap font-mono text-sm font-semibold tracking-tight"
+          >LUMEN<span class="text-dim">/27</span></a
+        >
+        <nav class="hidden gap-8 text-sm text-dim md:flex *:transition *:hover:text-ink">
+          <a href="#speakers">Speakers</a><a href="#schedule">Schedule</a
+          ><a href="#tickets">Tickets</a><a href="#venue">Venue</a>
+        </nav>
+        <a
+          href="#tickets"
+          class="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper transition hover:bg-volt hover:text-black pointer-coarse:py-3"
+        >
+          Get tickets
+        </a>
+      </div>
+    </header>
+
+    <main class="px-safe">
+      <!-- the hero: the name as big as the screen allows, the year only outlined -->
+      <section class="relative mx-auto max-w-7xl px-5 pt-10 pb-20">
+        <p class="label animate-fade-in text-dim">Design · Code · The space between</p>
+        <h1 class="mt-4 font-display leading-[0.82] tracking-tight uppercase">
+          <span class="block animate-fade-in-up text-[clamp(5rem,19vw,17rem)]">Lumen</span>
+          <span
+            class="block animate-fade-in-up text-[clamp(5rem,19vw,17rem)] text-transparent text-stroke-2 text-stroke-ink animate-delay-150 sm:text-stroke-3"
+            >Twenty&nbsp;27</span
+          >
+        </h1>
+        <!-- the turning badge: its words run round a circle (an SVG textPath). overflow-hidden keeps
+             the turning square in the circle: its corners would reach past the screen's edge -->
+        <a
+          href="#tickets"
+          aria-label="Tickets on sale"
+          class="absolute top-16 right-5 hidden size-36 place-items-center overflow-hidden rounded-full bg-volt text-black transition hover:scale-110 md:grid lg:top-24 lg:right-12 lg:size-44"
+        >
+          <svg viewBox="0 0 100 100" class="absolute inset-0 size-full animate-spin-slow">
+            <defs><path id="ring" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0" /></defs>
+            <text class="fill-current font-mono text-[9px] font-semibold uppercase">
+              <textPath href="#ring" textLength="236" lengthAdjust="spacing">
+                Tickets on sale · Early bird ·
+              </textPath>
+            </text>
+          </svg>
+          <kb-icon name="arrow-down-right" class="size-8"></kb-icon>
+        </a>
+        <div class="mt-10 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <p class="max-w-md animate-fade-in-up text-xl leading-snug text-pretty animate-delay-300">
+            Three days by the river with the people who draw the web and the people who build it.
+            Talks, workshops and long lunches.
+          </p>
+          <!-- components/count-down.js -->
+          <count-down
+            to="2027-05-14T09:00:00+01:00"
+            class="animate-fade-in-up animate-delay-500"
+          ></count-down>
+        </div>
+      </section>
+
+      <!-- numbers -->
+      <section class="border-y border-rule">
+        <dl
+          class="mx-auto grid max-w-7xl grid-cols-2 md:grid-cols-4 *:flex *:flex-col-reverse *:gap-1 *:border-rule *:px-5 *:py-8 *:not-last:border-r"
+        >
+          <div>
+            <dt class="label text-dim">speakers</dt>
+            <dd class="m-0 font-display text-6xl">60</dd>
+          </div>
+          <div>
+            <dt class="label text-dim">workshops</dt>
+            <dd class="m-0 font-display text-6xl">12</dd>
+          </div>
+          <div>
+            <dt class="label text-dim">people</dt>
+            <dd class="m-0 font-display text-6xl">1,800</dd>
+          </div>
+          <div>
+            <dt class="label text-dim">pastéis de nata</dt>
+            <dd class="m-0 font-display text-6xl text-volt text-stroke-1 text-stroke-ink">∞</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- speakers: <speaker-card>s from data/speakers.js -->
+      <section id="speakers" class="mx-auto max-w-7xl scroll-mt-20 px-5 py-24">
+        <div class="flex items-end justify-between gap-6">
+          <h2 class="font-display text-6xl uppercase sm:text-8xl">Speakers</h2>
+          <p class="label hidden text-dim sm:block pointer-coarse:hidden">
+            Hover a face for the talk
+          </p>
+        </div>
+        <div
+          id="speakers-grid"
+          class="mt-12 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-6 stagger-75 *:animate-fade-in-up"
+        ></div>
+      </section>
+
+      <!-- the programme: a tab a day (lib/tabs.js), <session-row>s from data/schedule.js -->
+      <section id="schedule" class="bg-card py-24">
+        <div class="mx-auto max-w-5xl scroll-mt-20 px-5">
+          <h2 class="font-display text-6xl uppercase sm:text-8xl">Schedule</h2>
+          <div
+            id="day-tabs"
+            role="tablist"
+            aria-label="Day"
+            class="mt-10 flex flex-wrap gap-2"
+          ></div>
+          <div id="day-panels" class="mt-8"></div>
+          <p class="label mt-6 flex flex-wrap gap-5 text-dim">
+            <span class="flex items-center gap-2"
+              ><span class="size-2 rounded-full bg-rose-5"></span>design</span
+            >
+            <span class="flex items-center gap-2"
+              ><span class="size-2 rounded-full bg-sky-5"></span>code</span
+            >
+            <span class="flex items-center gap-2"
+              ><span class="size-2 rounded-full bg-volt"></span>workshop</span
+            >
+          </p>
+        </div>
+      </section>
+
+      <!-- tickets: stubs with a torn edge (two circles the color of the page) -->
+      <section id="tickets" class="mx-auto max-w-7xl scroll-mt-20 px-5 py-24">
+        <h2 class="font-display text-6xl uppercase sm:text-8xl">Tickets</h2>
+        <div class="mt-12 grid gap-6 lg:grid-cols-3">
+          <article
+            class="relative flex flex-col rounded-3xl border border-rule bg-card p-8 transition hover:-rotate-1"
+          >
+            <p class="label text-dim">Two days</p>
+            <p class="mt-3 font-display text-7xl">€390</p>
+            <p class="mt-2 text-pretty text-dim">
+              Talks on Thursday and Friday, lunches, the party.
+            </p>
+            <div class="relative my-8 border-t-2 border-dashed border-rule">
+              <span class="absolute -top-3 -left-11 size-6 rounded-full bg-paper"></span>
+              <span class="absolute -top-3 -right-11 size-6 rounded-full bg-paper"></span>
+            </div>
+            <a
+              href="#"
+              class="mt-auto rounded-full border border-ink py-3 text-center font-semibold transition hover:(bg-ink text-paper)"
+              >Choose</a
+            >
+          </article>
+          <article
+            class="relative flex flex-col rounded-3xl bg-volt p-8 text-black shadow-2xl shadow-volt/30 transition hover:rotate-1 lg:-translate-y-4"
+          >
+            <p class="label flex justify-between">Full pass <span>Best value</span></p>
+            <p class="mt-3 font-display text-7xl">€590</p>
+            <p class="mt-2 text-pretty text-black/70">
+              All three days, any workshop, the rooftop, the boat on Saturday.
+            </p>
+            <div class="relative my-8 border-t-2 border-dashed border-black/30">
+              <span class="absolute -top-3 -left-11 size-6 rounded-full bg-paper"></span>
+              <span class="absolute -top-3 -right-11 size-6 rounded-full bg-paper"></span>
+            </div>
+            <a
+              href="#"
+              class="mt-auto rounded-full bg-black py-3 text-center font-semibold text-volt transition hover:scale-[1.02]"
+              >Choose</a
+            >
+          </article>
+          <article
+            class="relative flex flex-col rounded-3xl border border-rule bg-card p-8 transition hover:-rotate-1"
+          >
+            <p class="label text-dim">Online</p>
+            <p class="mt-3 font-display text-7xl">€90</p>
+            <p class="mt-2 text-pretty text-dim">Every talk live, then on demand for a year.</p>
+            <div class="relative my-8 border-t-2 border-dashed border-rule">
+              <span class="absolute -top-3 -left-11 size-6 rounded-full bg-paper"></span>
+              <span class="absolute -top-3 -right-11 size-6 rounded-full bg-paper"></span>
+            </div>
+            <a
+              href="#"
+              class="mt-auto rounded-full border border-ink py-3 text-center font-semibold transition hover:(bg-ink text-paper)"
+              >Choose</a
+            >
+          </article>
+        </div>
+      </section>
+
+      <!-- the venue: a map drawn with lines, and a pin that pulses -->
+      <section id="venue" class="mx-auto max-w-7xl scroll-mt-20 px-5 pb-24">
+        <div class="grid overflow-hidden rounded-3xl border border-rule bg-card md:grid-cols-2">
+          <div class="p-8 sm:p-12">
+            <p class="label text-dim">Venue</p>
+            <h2 class="mt-3 font-display text-5xl text-balance uppercase">LX Factory, Lisbon</h2>
+            <p class="mt-4 max-w-sm text-pretty text-dim">
+              An old printing works under the bridge, ten minutes from the center by tram 15.
+            </p>
+            <a href="#" class="btn-volt mt-8"
+              >Plan your trip <kb-icon name="arrow-up-right" class="size-4"></kb-icon
+            ></a>
+          </div>
+          <div
+            class="relative min-h-72 bg-[linear-gradient(to_right,rgb(127_127_127/0.15)_1px,transparent_1px),linear-gradient(to_bottom,rgb(127_127_127/0.15)_1px,transparent_1px)] bg-size-[32px_32px]"
+          >
+            <div class="absolute inset-x-0 top-[62%] h-10 -rotate-6 bg-sky-5/25"></div>
+            <div class="absolute top-0 bottom-0 left-[30%] w-3 rotate-12 bg-ink/10"></div>
+            <div class="absolute top-[40%] left-[48%]">
+              <span class="absolute -inset-3 animate-ping rounded-full bg-volt/60"></span>
+              <span
+                class="relative grid size-8 place-items-center rounded-full border-2 border-black bg-volt text-sm"
+                >✺</span
+              >
+            </div>
+            <p class="label absolute bottom-4 left-4 text-dim">38.70° N, 9.18° W</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="overflow-hidden border-t border-rule px-safe pt-12">
+      <div class="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 px-5 text-sm text-dim">
+        <p>Lumen is made by a small team in Lisbon.</p>
+        <p class="font-mono">hello@lumen.example</p>
+      </div>
+      <p
+        aria-hidden="true"
+        class="mt-8 translate-y-[18%] text-center font-display text-[22vw] leading-none text-transparent uppercase text-stroke-1 text-stroke-rule"
+      >
+        Lumen
+      </p>
+    </footer>
+  </body>
+</html>

@@ -1,5 +1,6 @@
 /** @type {import('@kbach/react').KbachConfig} */
 module.exports = {
+  darkMode: 'class',
   extend: {
     colors: {
       cream: { light: '#fbf7f0', dark: '#11100d' },
@@ -10,6 +11,8 @@ module.exports = {
       basil: { light: 'green-7', dark: 'green-4' },
       tomato: '#ef5a3c',
     },
+    // (the web versions' font; a phone keeps its own)
+    fontFamily: { sans: 'Nunito, system-ui, sans-serif' },
   },
   compose: {
     chip: 'h-11 justify-center rounded-full px-4',
