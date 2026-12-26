@@ -77,10 +77,10 @@ function Heading({ level, id, children }: { level: 2 | 3 | 4; id: string; childr
     <Tag
       id={id}
       className={clsx(
-        // Where a #link lands: just under the 64px header. An h2's box starts
+        // Where a #link lands: just under the 56px header. An h2's box starts
         // at its divider, 32px (pt-8) above the text, so it needs less margin.
-        'group relative text-ink',
-        level === 2 ? 'scroll-mt-[4.5rem] first:scroll-mt-24' : 'scroll-mt-24',
+        'group relative text-ink text-balance',
+        level === 2 ? 'scroll-mt-16 first:scroll-mt-24' : 'scroll-mt-24',
         level === 2 && 'mt-14 mb-4 pt-8 border-t border-line text-2xl font-semibold tracking-tight first:mt-0 first:pt-0 first:border-t-0',
         level === 3 && 'mt-10 mb-3 text-lg font-semibold tracking-tight',
         level === 4 && 'mt-8 mb-2 text-base font-semibold',
@@ -112,7 +112,7 @@ function RenderBlock({ block: b }: { block: Block }) {
         </Heading>
       );
     case 'p':
-      return <p className="my-4 leading-7 text-ink/85">{renderInline(b.c)}</p>;
+      return <p className="my-4 leading-7 text-pretty text-ink/85">{renderInline(b.c)}</p>;
     case 'code':
       return <CodeBlock block={b} />;
     case 'tabs':
@@ -125,7 +125,7 @@ function RenderBlock({ block: b }: { block: Block }) {
       return b.ordered ? (
         <ol className="my-4 space-y-2 pl-6 list-decimal marker:text-faint marker:font-medium">
           {b.items.map((it, i) => (
-            <li key={i} className="pl-1.5 leading-7 text-ink/85">
+            <li key={i} className="pl-1.5 leading-7 text-pretty text-ink/85">
               {renderInline(it)}
             </li>
           ))}
@@ -133,7 +133,7 @@ function RenderBlock({ block: b }: { block: Block }) {
       ) : (
         <ul className="my-4 space-y-2 pl-1">
           {b.items.map((it, i) => (
-            <li key={i} className="relative pl-6 leading-7 text-ink/85 before:absolute before:left-1.5 before:top-[0.7em] before:size-1.5 before:rotate-45 before:bg-gold/70">
+            <li key={i} className="relative pl-6 leading-7 text-pretty text-ink/85 before:absolute before:left-1.5 before:top-[0.7em] before:size-1.5 before:rotate-45 before:bg-gold/70">
               {renderInline(it)}
             </li>
           ))}

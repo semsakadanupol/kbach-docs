@@ -33,6 +33,31 @@ import { ThemeProvider } from '@kbach/react-native';
 
 The package doesn't depend on a storage library: you pass one in. Mount at most one provider.
 
+On Expo Web the choice is saved without `persist`, in `localStorage['kbach-theme']`.
+
+## KbachStyles
+
+For Expo Web's server rendering (the `server` and `static` outputs). Wrap the app once, in the root `_layout.tsx`:
+
+```tsx
+import { KbachStyles } from '@kbach/react-native';
+import { Slot } from 'expo-router';
+
+export default function RootLayout() {
+  return (
+    <KbachStyles>
+      <Slot />
+    </KbachStyles>
+  );
+}
+```
+
+The page then arrives with its Kbach CSS and the saved light/dark choice, so a reload doesn't flash. On a phone it renders just its children.
+
+| Prop | Type | |
+| :-- | :-- | :-- |
+| `defaultMode` | `'light' \| 'dark' \| 'system'` | The mode for a visitor with no saved choice, as on `ThemeProvider` |
+
 ## resolveStyle
 
 ```ts
@@ -89,4 +114,4 @@ import { Button, Paragraph, H1, H2, H3, H4, H5, H6 } from '@kbach/react-native';
 
 ## Types
 
-`KbachConfig`, `ThemeConfig`, `ColorEntry`, `ContainerConfig`, `StyleObject`, `ThemeState`, `ThemeProviderProps`, `ThemeStorageAdapter`, `ThemeMode`, `ColorsAPI`, `ColorScale`, `ClassValue`, `ClassDictionary`, `ClassArray`, `ButtonProps`, `ParagraphProps` and `HeadingProps`.
+`KbachConfig`, `ThemeConfig`, `ColorEntry`, `ContainerConfig`, `StyleObject`, `ThemeState`, `ThemeProviderProps`, `ThemeStorageAdapter`, `ThemeMode`, `KbachStylesProps`, `ColorsAPI`, `ColorScale`, `ClassValue`, `ClassDictionary`, `ClassArray`, `ButtonProps`, `ParagraphProps` and `HeadingProps`.

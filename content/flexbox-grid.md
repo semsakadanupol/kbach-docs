@@ -153,6 +153,28 @@ For columns of different sizes, write them in brackets, with `_` between them: `
 
 Grids are where breakpoints shine: `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4` is one column on a phone, two on a tablet and four on a laptop.
 
+### As many columns as fit {#fit}
+
+Often you don't care how many columns there are, only that none gets too narrow. `grid-cols-fit-32` makes as many columns as fit, each at least 32 steps (128px) wide, and shares out what's left. No breakpoints:
+
+```preview
+<div class="grid grid-cols-fit-32 gap-3 text-sm font-semibold text-white">
+  <div class="rounded-lg bg-violet-6 py-4 text-center">1</div>
+  <div class="rounded-lg bg-violet-6 py-4 text-center">2</div>
+  <div class="rounded-lg bg-violet-6 py-4 text-center">3</div>
+  <div class="rounded-lg bg-violet-6 py-4 text-center">4</div>
+  <div class="rounded-lg bg-violet-6 py-4 text-center">5</div>
+</div>
+```
+
+- **At most four:** `grid-cols-fit-32/4`, for a very wide screen.
+- **`fill` in place of `fit`** keeps the empty columns, so two cards stay card-sized instead of stretching over the whole row.
+- The least width is a number from the spacing scale, a [named size](/sizing) (`grid-cols-fit-xs`) or in brackets. In a box narrower than that there's one column, and nothing sticks out.
+
+These are web only, like the rest of grid.
+
+::classes grid-cols-fit-32 grid-cols-fit-64 grid-cols-fit-64/4 grid-cols-fit-xs grid-cols-fit-[18rem] grid-cols-fill-40 grid-cols-fill-64 grid-rows-fit-20
+
 ## Grid column span, start and end
 
 By default each child takes one cell. `col-span-2` makes a child two columns wide, and `col-span-full` makes it the full width of the grid.

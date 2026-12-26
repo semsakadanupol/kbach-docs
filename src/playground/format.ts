@@ -29,16 +29,20 @@ export interface Formatted {
 }
 
 export async function formatCode(code: string, mode: EditorMode): Promise<Formatted> {
+  // (a plain text file has no layout to give it)
+  if (mode === 'text') return { code, sorted: false };
   const [{ format }, ...plugins] = await Promise.all(
     mode === 'html'
       ? [import('prettier/standalone'), import('prettier/plugins/html')]
-      : mode === 'ts' || mode === 'tsx'
-        ? [import('prettier/standalone'), import('prettier/plugins/typescript'), import('prettier/plugins/estree')]
-        : [import('prettier/standalone'), import('prettier/plugins/babel'), import('prettier/plugins/estree')],
+      : mode === 'style'
+        ? [import('prettier/standalone'), import('prettier/plugins/postcss')]
+        : mode === 'ts' || mode === 'tsx'
+          ? [import('prettier/standalone'), import('prettier/plugins/typescript'), import('prettier/plugins/estree')]
+          : [import('prettier/standalone'), import('prettier/plugins/babel'), import('prettier/plugins/estree')],
   );
   const source = mode === 'html' ? sortClasses(code) : code;
   const out = await format(source, {
-    parser: mode === 'html' ? 'html' : mode === 'ts' || mode === 'tsx' ? 'typescript' : 'babel',
+    parser: mode === 'html' ? 'html' : mode === 'style' ? 'css' : mode === 'json' ? 'json' : mode === 'ts' || mode === 'tsx' ? 'typescript' : 'babel',
     plugins: plugins.map((p) => (('default' in p ? p.default : p) as object)),
     printWidth: 100,
     tabWidth: 2,

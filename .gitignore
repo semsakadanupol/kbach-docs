@@ -48,3 +48,7 @@ shots/
 
 # the playground TypeScript service's type files (scripts/ts-files.mjs makes them on every build)
 /public/ts/
+
+# Kbach from the repository around this folder (npm run kbach:update) and its CDN build (scripts/kbach-browser.mjs)
+/kbach-packs/
+/public/kbach/

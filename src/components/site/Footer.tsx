@@ -25,6 +25,7 @@ const FOOTER_LINKS: { title: string; links: { label: string; href: string }[] }[
     links: [
       { label: 'GitHub', href: GITHUB },
       { label: 'Report an issue', href: ISSUES_URL + '/new' },
+      { label: 'Kbach icons', href: '/kbach-icons' },
       { label: 'Playground', href: '/playground' },
     ],
   },

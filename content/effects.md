@@ -1,6 +1,6 @@
 ---
 title: Effects
-description: Box shadows, rings, inset shadows, text shadows, opacity, blend modes and masks.
+description: Box shadows, rings, inset shadows, text shadows, opacity, blend modes, masks and shapes to clip to.
 ---
 
 Effects are the finishing touches that give a flat design some depth. A shadow lifts a card off the page, a ring outlines a field, and opacity fades something back.
@@ -13,7 +13,7 @@ Read it as: a white card with a large, soft shadow under it, so it looks raised 
 
 Shadows, inset shadows, rings and ring offsets are all drawn with the same CSS property, `box-shadow`. Kbach combines them for you, so `shadow-lg ring-2 ring-offset-4` gives you all three, instead of the last one replacing the others.
 
-On React Native, `shadow-*` and `opacity-*` work. Shadow colors, rings, inset shadows, text shadows, blend modes and masks are web only, marked **Web only** in the tables.
+On React Native, `shadow-*` and `opacity-*` work. Shadow colors, rings, inset shadows, text shadows, blend modes, masks and clips are web only, marked **Web only** in the tables.
 
 ## Box shadow
 
@@ -167,6 +167,27 @@ Read `mask-b-from-50%` as "fade out toward the **b**ottom, starting **from** hal
 ```
 
 `mask-b-from-40%`, `mask-x-from-60%` and `mask-radial-from-30%`.
+
+## Clip to a shape {#clip}
+
+A mask fades; `clip-*` cuts. Whatever is outside the shape is gone, and can't be clicked either:
+
+```preview
+<div class="flex flex-wrap gap-4">
+  <div class="size-20 bg-linear-to-br from-sky-5 to-violet-6 clip-hexagon"></div>
+  <div class="size-20 bg-linear-to-br from-sky-5 to-violet-6 clip-star"></div>
+  <div class="size-20 bg-linear-to-br from-sky-5 to-violet-6 clip-diamond"></div>
+  <div class="size-20 bg-linear-to-br from-sky-5 to-violet-6 clip-arrow-right"></div>
+  <div class="h-20 w-32 bg-linear-to-br from-sky-5 to-violet-6 clip-ticket"></div>
+  <div class="h-20 w-32 bg-linear-to-br from-sky-5 to-violet-6 clip-parallelogram"></div>
+</div>
+```
+
+The shape stretches to the box, so give a star or a hexagon a square one (`size-20`). `clip-slant-b` cuts the bottom edge of a page section at an angle. Write any other shape in brackets, with `_` for spaces: `clip-[circle(40%)]`.
+
+A shadow, a ring and an outline sit outside the box, so the clip cuts them off too. On a button that hides the keyboard's focus outline: show focus another way, such as a new background color.
+
+::classes clip-circle clip-ellipse clip-triangle clip-triangle-down clip-triangle-left clip-triangle-right clip-diamond clip-pentagon clip-hexagon clip-octagon clip-star clip-cross clip-arrow-left clip-arrow-right clip-chevron-left clip-chevron-right clip-parallelogram clip-trapezoid clip-ticket clip-slant-t clip-slant-b clip-none clip-[circle(40%)]
 
 ## Putting it together {#putting-it-together}
 

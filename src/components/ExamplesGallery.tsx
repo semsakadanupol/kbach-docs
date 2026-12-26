@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { clsx } from '@kbach/react';
 import { EXAMPLES, type ExampleTag } from '../playground/examples';
 import type { PlaygroundMode } from '../playground/share';
+import { useScrollLock } from '../lib/scrollLock';
 import { CloseIcon, PlusIcon } from './icons';
 
 // The playground's examples as a gallery: a picture of each, its name, what it shows, and tags. The
 // pictures are made by scripts/example-thumbnails.mjs, so the gallery opens at once. Each example
-// exists as HTML and React; the switch at the top picks which one a card opens.
+// is one kind of page (HTML, React or React Native); the switch at the top shows that kind's.
 
 const TAGS: { id: ExampleTag; label: string }[] = [
   { id: 'responsive', label: 'Responsive' },
@@ -17,7 +18,7 @@ const TAGS: { id: ExampleTag; label: string }[] = [
   { id: 'states', label: 'States' },
   { id: 'forms', label: 'Forms' },
   { id: 'config', label: 'Config' },
-  { id: 'typescript', label: 'TypeScript' },
+  { id: 'components', label: 'Components' },
 ];
 
 export function ExamplesGallery({
@@ -30,11 +31,11 @@ export function ExamplesGallery({
 }: {
   /** the example the code came from, if any */
   current: string | null;
-  /** the kind of page open now: what a card opens, until the switch says otherwise */
+  /** the kind of page open now: whose examples show, until the switch says otherwise */
   mode: PlaygroundMode;
   /** the code differs from that example (picking another one can be undone) */
   edited: boolean;
-  onPick: (id: string, kind: PlaygroundMode) => void;
+  onPick: (id: string) => void;
   /** an empty page, of the kind the switch picked */
   onBlank: (kind: PlaygroundMode) => void;
   onClose: () => void;
@@ -42,6 +43,7 @@ export function ExamplesGallery({
   const [tag, setTag] = useState<ExampleTag | null>(null);
   const [kind, setKind] = useState<PlaygroundMode>(mode);
   const first = useRef<HTMLButtonElement>(null);
+  useScrollLock(true);
   useEffect(() => {
     first.current?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -54,7 +56,14 @@ export function ExamplesGallery({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const shown = tag ? EXAMPLES.filter((e) => e.tags.includes(tag)) : EXAMPLES;
+  const native = kind === 'native';
+  const inKind = EXAMPLES.filter((e) => e.kind === kind);
+  // a tag is offered only where it narrows the list (one every example has would keep them all)
+  const tags = TAGS.filter((t) => inKind.some((e) => e.tags.includes(t.id)) && !inKind.every((e) => e.tags.includes(t.id)));
+  const on = tags.some((t) => t.id === tag) ? tag : null;
+  const shown = on ? inKind.filter((e) => e.tags.includes(on)) : inKind;
+  // (a React Native example's picture is of the phone screen it draws)
+  const picture = (id: string, dark: boolean) => '/playground/' + id + (dark ? '-dark' : '') + '.jpg';
   const chip = (on: boolean) =>
     clsx(
       'rounded-full px-3 py-1 text-[13px] font-medium whitespace-nowrap transition-colors',
@@ -68,20 +77,30 @@ export function ExamplesGallery({
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 pt-5 pb-4 sm:px-6">
           <div>
             <h2 className="font-display text-xl font-semibold text-ink">Examples</h2>
-            <p className="mt-0.5 text-sm text-muted">Pages made only with Kbach classes, each as HTML and as React. Pick one, then change anything.</p>
+            <p className="mt-0.5 text-sm text-muted">Whole projects made only with Kbach classes, in folders of reusable parts: three of each kind. Pick one, then change anything.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {/* which version a card opens */}
-            <div role="group" aria-label="Open as" className="flex rounded-lg bg-raised p-0.5 text-[12px] font-semibold">
-              {(['html', 'react'] as const).map((k) => (
+            {/* which kind of page's examples it shows */}
+            <div role="group" aria-label="Examples for" className="flex rounded-lg bg-raised p-0.5 text-[12px] font-semibold">
+              {(['html', 'react', 'native'] as const).map((k) => (
                 <button
                   key={k}
                   type="button"
                   aria-pressed={kind === k}
+                  aria-label={k === 'native' ? 'React Native' : undefined}
                   onClick={() => setKind(k)}
-                  className={clsx('rounded-md px-2.5 py-1 transition-colors', kind === k ? 'bg-card text-ink shadow-xs' : 'text-muted hover:text-ink active:text-ink')}
+                  className={clsx('rounded-md px-2.5 py-1 whitespace-nowrap transition-colors', kind === k ? 'bg-card text-ink shadow-xs' : 'text-muted hover:text-ink active:text-ink')}
                 >
-                  {k === 'react' ? 'React' : 'HTML'}
+                  {k === 'native' ? (
+                    <>
+                      <span className="sm:hidden">RN</span>
+                      <span className="hidden sm:inline">React Native</span>
+                    </>
+                  ) : k === 'react' ? (
+                    'React'
+                  ) : (
+                    'HTML'
+                  )}
                 </button>
               ))}
             </div>
@@ -97,11 +116,11 @@ export function ExamplesGallery({
         </div>
 
         <div className="flex shrink-0 gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] sm:px-6" role="group" aria-label="Show examples about">
-          <button type="button" aria-pressed={tag === null} onClick={() => setTag(null)} className={chip(tag === null)}>
-            All {EXAMPLES.length}
+          <button type="button" aria-pressed={on === null} onClick={() => setTag(null)} className={chip(on === null)}>
+            All {inKind.length}
           </button>
-          {TAGS.map((t) => (
-            <button key={t.id} type="button" aria-pressed={tag === t.id} onClick={() => setTag(tag === t.id ? null : t.id)} className={chip(tag === t.id)}>
+          {tags.map((t) => (
+            <button key={t.id} type="button" aria-pressed={on === t.id} onClick={() => setTag(on === t.id ? null : t.id)} className={chip(on === t.id)}>
               {t.label}
             </button>
           ))}
@@ -111,7 +130,7 @@ export function ExamplesGallery({
             tallest card without stretching to fill the dialog */}
         <div className="min-h-0 flex-1 overflow-y-auto">
           <ul className="grid grid-cols-1 gap-4 px-5 pt-1 pb-6 min-[30rem]:grid-cols-2 sm:auto-rows-fr sm:px-6 lg:grid-cols-3">
-            {/* start from nothing: always the first card, whatever the tag, in the kind "Open as" picks */}
+            {/* start from nothing: always the first card, whatever the tag, in the kind picked above */}
             <li>
               <button
                 ref={first}
@@ -124,17 +143,17 @@ export function ExamplesGallery({
                 </span>
                 <span className="min-w-0">
                   <span className="block font-semibold text-ink">Blank page</span>
-                  <span className="block text-[13px] leading-5 text-muted">{kind === 'react' ? 'A fresh App.jsx to write in' : 'A fresh index.html to write in'}</span>
+                  <span className="block text-[13px] leading-5 text-muted">{kind === 'html' ? 'A fresh index.html to write in' : native ? 'A fresh React Native App.jsx to write in' : 'A fresh App.jsx to write in'}</span>
                 </span>
               </button>
             </li>
             {shown.map((ex) => {
-              const open = ex.id === current && kind === mode;
+              const open = ex.id === current;
               return (
                 <li key={ex.id}>
                   <button
                     type="button"
-                    onClick={() => onPick(ex.id, kind)}
+                    onClick={() => onPick(ex.id)}
                     aria-current={open ? 'true' : undefined}
                     className={clsx(
                       'group flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-card text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.98]',
@@ -143,8 +162,8 @@ export function ExamplesGallery({
                   >
                     <span className="relative block aspect-[16/10] overflow-hidden border-b border-line bg-raised">
                       {/* the picture in the site's mode */}
-                      <img src={'/playground/' + ex.id + '.jpg'} alt="" loading="lazy" decoding="async" className="size-full object-cover object-top transition duration-300 group-hover:scale-[1.03] dark:hidden" />
-                      <img src={'/playground/' + ex.id + '-dark.jpg'} alt="" loading="lazy" decoding="async" className="hidden size-full object-cover object-top transition duration-300 group-hover:scale-[1.03] dark:block" />
+                      <img src={picture(ex.id, false)} alt="" loading="lazy" decoding="async" className="size-full object-cover object-top transition duration-300 group-hover:scale-[1.03] dark:hidden" />
+                      <img src={picture(ex.id, true)} alt="" loading="lazy" decoding="async" className="hidden size-full object-cover object-top transition duration-300 group-hover:scale-[1.03] dark:block" />
                       {open && (
                         <span className="absolute top-2 left-2 rounded-full bg-gold px-2 py-0.5 text-[11px] font-semibold text-accent-ink shadow">
                           {edited ? 'Open, edited' : 'Open now'}

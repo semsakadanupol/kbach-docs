@@ -38,12 +38,10 @@ Because classes are worked out while the app runs, a class built from pieces wor
 
 | Where the app runs | Engine |
 | :-- | :-- |
-| Android: a development build, a release build, or React Native CLI | The Rust engine, through a native module. The app must be rebuilt once after installing |
-| iOS, in any kind of build | A JavaScript version of the engine |
-| Expo Go | The same JavaScript version (Expo Go can't load native modules) |
+| Android and iOS: Expo Go, a development build or a release build | Kbach's engine in JavaScript. No native code, so nothing to rebuild |
 | Expo Web | The web engine, writing real CSS. Everything that works on the web works here |
 
-The JavaScript version gives the same result as the Rust engine for everyday classes. Where it falls short is listed [below](#ios-and-expo-go).
+On a phone, Kbach gives the same style objects as the engine the docs' playground uses: a test compares the two on every change.
 
 ## What works on a phone {#what-works-on-a-phone}
 
@@ -56,7 +54,8 @@ The JavaScript version gives the same result as the Rust engine for everyday cla
 - **Shadows:** `shadow-*`, which gives a shadow on iOS and an elevation on Android.
 - **Text:** `text-sm` and the other sizes, `font-*` weights, `italic`, `leading-6` and the other numbered line heights, `text-left`, `text-center`, `text-right`, `text-justify`, `underline`, `line-through`, `uppercase`, `lowercase`, `capitalize`, and letter spacing in pixels (`tracking-[1px]`).
 - **Transforms:** `translate-*`, `rotate-*`, `scale-*`, `skew-*`.
-- **Other:** `opacity-*`, `hidden`, `overflow-hidden`, `overflow-scroll`, `backface-hidden`.
+- **Images:** `object-contain`, `object-cover`, `object-fill`, `object-none` and `object-scale-down` on an `Image`.
+- **Other:** `opacity-*`, `hidden`, `overflow-hidden`, `overflow-scroll`, `backface-hidden`, and `container` (the full width, with your config's `center` and `padding`).
 
 ## What doesn't {#what-doesnt-work}
 
@@ -110,17 +109,9 @@ export default {
 
 On a phone only the first name, `Inter`, is used, so the same config works on the web and in the app. See [Fonts](/fonts).
 
-## On iOS and Expo Go {#ios-and-expo-go}
-
-The JavaScript version of the engine handles everything listed in [What works on a phone](#what-works-on-a-phone), with these exceptions:
-
-- `object-*` classes (`object-cover`, `object-contain`) do nothing. Use the `resizeMode` prop on `Image`.
-- The smallest named widths (`w-3xs`, `w-2xs`, `w-xs`, and the same names on `min-w-`, `max-w-` and `basis-`) do nothing. Use a number instead: `w-80` is 320px.
-- There are no warnings for mistyped classes.
-
 ## Warnings while you develop {#warnings}
 
-In an Android development build, a class that matches nothing prints a warning once, in the Metro terminal, with the class you probably meant: `bg-blue-500 → did you mean bg-blue-6?`. Classes that are valid but do nothing on a phone stay quiet, because they're not mistakes.
+A bracket value a phone can't use, like `h-[10vh]` or `w-[calc(10vw+8px)]`, is dropped and prints a warning once in the Metro terminal, with the class marked. A mistyped class (`bg-blue-500`) does nothing on a phone, without a warning: the [VS Code extension](/editor-setup) underlines it as you type, with the class you probably meant. Classes that are valid but do nothing on a phone stay quiet, because they're not mistakes.
 
 ## Related {#related}
 

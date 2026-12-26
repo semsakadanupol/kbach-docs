@@ -42,7 +42,9 @@ await p.goto(URL, { waitUntil: 'networkidle' });
 await p.frameLocator('iframe[title="Playground canvas"]').locator('h1').waitFor({ timeout: 30000 });
 check((await p.locator('.cm-editor').count()) === 0, 'no code editor while the preview is shown');
 check(!urls.some((u) => u.endsWith('/ts/files.json')), 'TypeScript isn’t loaded');
-check(urls.filter((u) => u.includes('.wasm')).length === 1, 'the engine is fetched once (' + urls.filter((u) => u.includes('.wasm')).length + ')');
+// the site's own engine; the preview's CDN script fetches its copy from /kbach/
+const engines = urls.filter((u) => u.includes('.wasm') && !u.includes('/kbach/')).length;
+check(engines === 1, 'the engine is fetched once (' + engines + ')');
 await p.getByText('Loading the playground…').waitFor({ state: 'detached', timeout: 5000 });
 check(true, 'the loading words go once the page shows');
 
@@ -61,7 +63,8 @@ q.on('pageerror', (e) => errors.push(String(e)));
 await q.goto(URL, { waitUntil: 'networkidle' });
 await q.frameLocator('iframe[title="Playground canvas"]').locator('h1').waitFor({ timeout: 30000 });
 await q.getByRole('button', { name: 'Inspect' }).tap();
-await q.frameLocator('iframe[title="Playground canvas"]').locator('h1').tap();
+// (its corner: the middle of the first example's heading is a <span> in it)
+await q.frameLocator('iframe[title="Playground canvas"]').locator('h1').tap({ position: { x: 4, y: 4 } });
 // (the inspector's own button, in the preview's pane: the bar under it has a Code button too)
 await q.locator('section[aria-label="Output"]').getByRole('button', { name: 'Code', exact: true }).tap();
 await q.waitForSelector('.cm-content:visible', { timeout: 20000 });

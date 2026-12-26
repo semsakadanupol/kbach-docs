@@ -4,6 +4,7 @@ import { chromium, firefox } from 'playwright';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { check, finish } from './check.js';
+import { pickTheme } from './theme.js';
 
 const BASE = 'http://localhost:5176';
 const b = await chromium.launch();
@@ -20,7 +21,7 @@ check(h1.includes('Write a class once'), 'the hero headline: ' + h1);
 check((await p.$('aside nav[aria-label="Documentation"]')) === null, 'no docs sidebar on the home page');
 const sections = await p.$$eval('main h2', (hs) => hs.map((h) => h.textContent));
 check(
-  sections.join(' / ') === 'Read a class like a sentence / 26 colors, 12 shades each / A wrong class gets a name, not a blank space / Three ways in / Everything in the docs',
+  sections.join(' / ') === 'Read a class like a sentence / 26 colors, 12 shades each / Kbach icons / A wrong class gets a name, not a blank space / Three ways in / Everything in the docs',
   'it has its sections: ' + sections.join(' / '),
 );
 
@@ -77,6 +78,29 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
   const parts = await p.$$eval('[data-part]', (ps) => ps.map((x) => x.querySelectorAll('ul a').length));
   const nav = [...readFileSync(new URL('../../src/lib/docs.ts', import.meta.url), 'utf-8').matchAll(/title: '([^']+)',\s*pages: \[([^\]]*)\]/g)].map((m) => [...m[2].matchAll(/'([^']+)'/g)].length);
   check(JSON.stringify(parts) === JSON.stringify(nav), 'the contents list every part and page of the sidebar ' + JSON.stringify(parts));
+}
+
+// the icons: each look and the logos, the package's own drawings and counts, each opening the icons page on it
+{
+  const require = createRequire(import.meta.url);
+  const { iconNames } = require('@kbach/icons');
+  const { brandNames } = require('@kbach/icons/brands');
+  const t = await ctx.newPage();
+  await t.goto(BASE + '/', { waitUntil: 'networkidle' });
+  const rows = await t.$$eval('[data-icon-row]', (rs) => rs.map((r) => [r.querySelector('a > span').textContent, r.querySelector('a').getAttribute('href'), r.querySelectorAll('svg').length].join(' ')));
+  check(rows.join(', ') === 'Outline /kbach-icons 12, Solid /kbach-icons?look=solid 12, Duotone /kbach-icons?look=duotone 12, Logos /kbach-icons?set=brands 12', 'the icons section shows three looks and the logos: ' + rows.join(', '));
+  const says = await t.$eval('section:has([data-icon-row]) p', (e) => e.textContent);
+  check(says.includes(iconNames.length + ' icons') && says.includes(brandNames.length + ' brand logos'), 'with the package’s own counts: ' + says);
+  const paths = await t.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js')).map((r) => r.name));
+  let carries = 0;
+  for (const src of paths) if (src.startsWith(BASE) && (await (await ctx.request.get(src)).text()).includes('alarm-clock')) carries++;
+  check(paths.length > 0 && carries === 0, 'the page’s scripts don’t carry the icon set (' + carries + ' of ' + paths.length + ' do)');
+  await t.locator('[data-icon-row] a', { hasText: 'Solid' }).click();
+  await t.waitForURL(BASE + '/kbach-icons?look=solid');
+  check((await t.$eval('h1', (e) => e.textContent)) === 'Kbach icons', 'the Solid line opens Kbach icons on that look');
+  const footer = await t.goto(BASE + '/').then(() => t.$$eval('footer a[href="/kbach-icons"]', (as) => as.map((a) => a.textContent)));
+  check(footer.join() === 'Kbach icons', 'the footer links to it too');
+  await t.close();
 }
 
 // every internal link lands on a real page
@@ -290,7 +314,7 @@ for (const scheme of ['light', 'dark']) {
   // the page-change bar: none on the first load, one on a page change
   check((await t.$('.animate-\\[kbd-progress_700ms_cubic-bezier\\(0\\.22\\,1\\,0\\.36\\,1\\)_forwards\\]')) === null, 'no page-change bar on the first load');
   await t.evaluate(() => window.scrollTo(0, 0));
-  await t.click('header a:has-text("Utilities")');
+  await t.click('header nav a:has-text("Docs")');
   // (waits for it: the new page arrives a little later when the machine is busy, and the bar comes with it)
   const bar = await t.waitForSelector('div[class*="kbd-progress"]', { timeout: 3000 }).catch(() => null);
   check(bar !== null, 'a page change runs the gold bar across the top');
@@ -353,7 +377,7 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
     icon: system === 'dark' ? '/kbach-icon-192.png' : '/kbach-icon-light-192.png',
     bar: pick === 'Dark' ? '#1a2125' : '#faf7f0',
   };
-  await t.click('header [role="radio"][aria-label="' + pick + '"]');
+  await pickTheme(t, pick);
   await t.waitForTimeout(200);
   const after = await read();
   // (loaded and started: a dark browser's tab icon switches once React runs, IconFollowsBrowser)
@@ -375,16 +399,16 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   await t.emulateMedia({ colorScheme: 'dark' });
   await t.waitForTimeout(300);
   const followed = await html();
-  await t.click('header [role="radio"][aria-label="Light"]');
+  await pickTheme(t, 'Light');
   await t.emulateMedia({ colorScheme: 'dark' });
   await t.waitForTimeout(300);
   const held = await html();
-  await t.click('header [role="radio"][aria-label="System"]');
+  await pickTheme(t, 'System');
   await t.waitForTimeout(300);
   const back = await html();
   check(first === 'light' && followed === 'dark' && held === 'light' && back === 'dark', 'System follows the device live, a pick holds, System gives it back to the device ' + JSON.stringify({ first, followed, held, back }));
   // with the site held on Light, a browser switch moves the tab icon, not the navbar logo
-  await t.click('header [role="radio"][aria-label="Light"]');
+  await pickTheme(t, 'Light');
   const both = () => t.evaluate(() => ({ navbar: [...document.querySelectorAll('header img')].find((i) => getComputedStyle(i).display !== 'none').getAttribute('src'), tab: document.getElementById('kb-icon').getAttribute('href') }));
   await t.emulateMedia({ colorScheme: 'dark' });
   await t.waitForTimeout(200);
@@ -406,14 +430,15 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
     t.evaluate(() => {
       const h = document.querySelector('header');
       return {
-        brand: h.querySelector('div > div').textContent.replace(/\s+/g, ' ').trim(),
-        main: [...h.querySelectorAll('nav[aria-label="Main"] a')].map((a) => a.textContent),
+        brand: h.querySelector('a[aria-label="Kbach home"]').textContent.replace(/\s+/g, ' ').trim(),
+        // where the links start
+        siteLeft: Math.round(h.querySelector('nav[aria-label="Site"]').getBoundingClientRect().left),
         site: [...h.querySelectorAll('nav[aria-label="Site"] a')].map((a) => a.textContent + (a.getAttribute('aria-current') ? '*' : '')),
         getStarted: !!h.querySelector('a[href="/introduction"].bg-accent'),
         // the last control on the bar (GitHub, at the far right)
         last: [...h.querySelectorAll('a, button')].filter((x) => x.offsetParent).pop()?.getAttribute('aria-label'),
-        wideSearch: !!h.querySelector('button:has(kbd) span.truncate'),
-        version: !!h.querySelector('a[href*="npmjs"]'),
+        // each thing on the bar and where it starts
+        items: [...h.querySelectorAll('a, button')].filter((x) => x.offsetParent).map((x) => (x.getAttribute('aria-label') ?? x.textContent) + ' ' + Math.round(x.getBoundingClientRect().left)).join(', '),
         border: getComputedStyle(h).borderBottomColor,
         // a link or button taller than the bar's 36px controls has wrapped onto a second line
         rows: [...h.querySelectorAll('a, button')].filter((x) => x.offsetParent).some((x) => x.getBoundingClientRect().height > 44),
@@ -421,22 +446,44 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
     });
   await t.goto(BASE + '/', { waitUntil: 'networkidle' });
   const home = await header();
-  check(home.brand === 'Kbach' && home.main.join(',') === 'Docs,Utilities,Customization,API,Playground' && !home.getStarted && home.last === 'Kbach on GitHub' && !home.version && home.site.length === 0, 'home: the brand, the main links, no Get started, GitHub at the far right ' + JSON.stringify(home));
+  check(home.brand === 'Kbach' && home.site.join(',') === 'Docs,Icons,Playground' && !home.getStarted && home.last === 'Kbach on GitHub', 'home: the brand, then Docs, Icons and Playground, no Get started, GitHub at the far right ' + JSON.stringify(home));
   check(home.border === 'rgba(0, 0, 0, 0)', 'home: the bar is see-through over the hero (' + home.border + ')');
   await t.mouse.wheel(0, 600);
   await t.waitForTimeout(500);
   check((await header()).border !== 'rgba(0, 0, 0, 0)', 'home: it gets its border once the page scrolls');
   await t.goto(BASE + '/typography', { waitUntil: 'networkidle' });
   const docs = await header();
-  check(docs.brand.includes('Docs') && docs.site.join(',') === 'Docs*,Playground' && docs.wideSearch && docs.version && docs.main.length === 0 && !docs.getStarted && docs.last === 'Kbach on GitHub', 'a docs page: "Kbach / Docs", the wide search, the version, Docs marked in the switch, GitHub at the far right ' + JSON.stringify(docs));
+  check(docs.brand === 'Kbach' && docs.site.join(',') === 'Docs*,Icons,Playground' && docs.items === home.items, 'a docs page has the home page’s bar, each thing in its place, with Docs marked ' + JSON.stringify([home.items, docs.items]));
   // the playground is its own full-screen page: no navbar, no footer
   await t.goto(BASE + '/playground', { waitUntil: 'networkidle' });
   const pg = await t.evaluate(() => ({ header: !!document.querySelector('header'), footer: !!document.querySelector('footer') }));
   check(!pg.header && !pg.footer, 'the playground has no navbar and no footer ' + JSON.stringify(pg));
-  for (const w of [1024, 1280]) {
-    await t.setViewportSize({ width: w, height: 900 });
-    await t.goto(BASE + '/', { waitUntil: 'networkidle' });
-    check(!(await header()).rows, w + 'px: nothing in the home navbar wraps onto two lines');
+  // the menu button or the links, never both: they swap at 640px. GitHub is always there
+  for (const touch of [false, true]) {
+    const c = await b.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: touch, isMobile: touch });
+    await Promise.all(['/', '/typography', '/kbach-icons'].map(async (path) => {
+      const n = await c.newPage();
+      await n.goto(BASE + path, { waitUntil: 'networkidle' });
+      const bad = [];
+      for (const w of [320, 390, 639, 640, 767, 768, 1023, 1024, 1280]) {
+        await n.setViewportSize({ width: w, height: 900 });
+        await n.waitForTimeout(150);
+        const m = await n.evaluate(() => {
+          const h = document.querySelector('header');
+          const seen = [...h.querySelectorAll('a, button')].filter((x) => x.offsetParent && x.getBoundingClientRect().width);
+          const r = seen.map((x) => x.getBoundingClientRect()).sort((a, c) => a.left - c.left);
+          const has = (s) => !!h.querySelector(s)?.offsetParent;
+          return {
+            fits: r.every((x, i) => x.height <= 44.5 && x.left >= 0 && x.right <= innerWidth && (!i || x.left >= r[i - 1].right - 0.5)),
+            links: seen.filter((x) => x.closest('nav')).length, theme: has('button[aria-label^="Theme:"]'), menu: has('button[aria-label="Open navigation"]'), github: has('a[aria-label="Kbach on GitHub"]'),
+          };
+        });
+        const want = { fits: true, links: w >= 640 ? 3 : 0, theme: w >= 640, menu: w < 640, github: true };
+        if (JSON.stringify(m) !== JSON.stringify(want)) bad.push(w + ' ' + JSON.stringify(m));
+      }
+      check(bad.length === 0, path + (touch ? ' touch' : '') + ': from 320 to 1280px the navbar shows what fits, on one line, nothing overlapping ' + bad.join(' | '));
+    }));
+    await c.close();
   }
   // the phone menu starts with where you are
   await t.setViewportSize({ width: 390, height: 800 });
@@ -444,7 +491,24 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   await t.click('button[aria-label="Open navigation"]');
   await t.waitForTimeout(400);
   const places = await t.$$eval('.fixed nav[aria-label="Site"] a', (as) => as.map((a) => a.textContent + (a.getAttribute('aria-current') ? '*' : '')));
-  check(places.join(',') === 'Home,Docs*,Playground', 'the phone menu: Home, Docs (current), Playground, then the sections (' + places.join(',') + ')');
+  check(places.join(',') === 'Docs*,Icons,Playground', 'the phone menu: Docs (current), Icons, Playground, then the sections (' + places.join(',') + ')');
+  const pinned = await t.evaluate(() => {
+    const list = document.querySelector('.fixed nav[aria-label="Documentation"]').parentElement;
+    list.scrollTop = list.scrollHeight;
+    const r = document.querySelector('.fixed nav[aria-label="Site"]').getBoundingClientRect();
+    return { scrolled: list.scrollTop > 100, top: Math.round(r.top) };
+  });
+  check(pinned.scrolled && pinned.top >= 52 && pinned.top <= 58, 'those three stay in view while the page list scrolls ' + JSON.stringify(pinned));
+  // a tablet: the bar has the links, so the page list opens from a button on the page, with only the list
+  await t.setViewportSize({ width: 820, height: 1000 });
+  await t.goto(BASE + '/typography', { waitUntil: 'networkidle' });
+  await t.click('article button:has-text("All pages")');
+  await t.waitForTimeout(400);
+  const tablet = await t.evaluate(() => ({ list: !!document.querySelector('.fixed nav[aria-label="Documentation"]')?.offsetParent || !!document.querySelector('.fixed nav[aria-label="Documentation"]')?.getBoundingClientRect().width, links: document.querySelector('.fixed nav[aria-label="Site"]').getBoundingClientRect().width }));
+  await t.click('.fixed nav[aria-label="Documentation"] a[href="/colors"]');
+  await t.waitForURL(BASE + '/colors');
+  check(tablet.list && tablet.links === 0, '820px: "All pages" opens the page list, without the bar’s links again ' + JSON.stringify(tablet));
+  await t.setViewportSize({ width: 390, height: 800 });
   // on the home page the menu is the home links, not the docs' pages
   await t.goto(BASE + '/', { waitUntil: 'networkidle' });
   await t.click('button[aria-label="Open navigation"]');
@@ -452,17 +516,16 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   const homeMenu = await t.evaluate(() => {
     const panel = document.querySelector('.fixed.inset-0.z-40');
     return {
-      links: [...panel.querySelectorAll('nav[aria-label="Main"] a span.block.font-semibold, nav[aria-label="Main"] a span.text-\\[15px\\]')].map((s) => s.textContent),
+      links: [...panel.querySelectorAll('nav[aria-label="Site"] a [data-label]')].map((s) => s.textContent),
       docsList: !!panel.querySelector('nav[aria-label="Documentation"]'),
       getStarted: /Get started/.test(panel.textContent),
-      github: !!panel.querySelector('a[href^="https://github.com/"]'),
     };
   });
   // no Get started in the menu (as in the header: the hero has it)
-  check(homeMenu.links.join(',') === 'Docs,Utilities,Customization,API,Playground' && !homeMenu.docsList && !homeMenu.getStarted && homeMenu.github, 'the home page phone menu: the home links and GitHub, no Get started, not the docs list ' + JSON.stringify(homeMenu));
-  await t.click('.fixed.inset-0.z-40 a:has-text("Utilities")');
+  check(homeMenu.links.join(',') === 'Docs,Icons,Playground' && !homeMenu.docsList && !homeMenu.getStarted, 'the home page phone menu: the same three links, no Get started, not the docs list ' + JSON.stringify(homeMenu));
+  await t.click('.fixed.inset-0.z-40 nav a:has-text("Icons")');
   await t.waitForTimeout(400);
-  check(new URL(t.url()).pathname === '/layout' && !(await t.isVisible('button[aria-label="Close navigation"]')), 'picking one goes there and closes the menu');
+  check(new URL(t.url()).pathname === '/kbach-icons' && !(await t.isVisible('button[aria-label="Close navigation"]')), 'picking one goes there and closes the menu');
   // a docs page's bar starts see-through too
   await t.setViewportSize({ width: 1440, height: 900 });
   await t.goto(BASE + '/typography', { waitUntil: 'networkidle' });
@@ -605,17 +668,18 @@ for (const engine of [chromium, firefox]) {
   await t.goto(BASE + '/', { waitUntil: 'networkidle' });
   const visible = () => t.$$eval('[data-part]', (ps) => ps.map((p) => [...p.querySelectorAll('ul a')].filter((a) => a.offsetParent).length));
   const before = await visible();
-  // (a part folds only when that hides 2 pages or more: Core concepts' 6 all show; Customization's 8 show 5
-  // and "Show 3 more")
-  check(JSON.stringify(before) === JSON.stringify([4, 6, 3, 5, 5, 5, 5]), 'the contents show 5 pages a part, all of a part with 6 or fewer ' + JSON.stringify(before));
+  // (a part folds only when that hides 2 pages or more: Platforms' 3 all show; Core concepts' 7
+  // show 5 and "Show 2 more")
+  check(JSON.stringify(before) === JSON.stringify([4, 5, 3, 5, 5, 5, 5]), 'the contents show 5 pages a part, all of a part with 6 or fewer ' + JSON.stringify(before));
   const utilities = t.locator('[data-part]').nth(3);
   const button = utilities.locator('button');
-  check((await button.textContent()).trim() === 'Show 16 more' && (await button.getAttribute('aria-expanded')) === 'false', 'Utilities (21 pages) offers "Show 16 more" (' + (await button.textContent()).trim() + ')');
-  check((await t.locator('[data-part]').nth(2).locator('button').count()) === 0 && (await t.locator('[data-part]').nth(1).locator('button').count()) === 0, 'Platforms (3 pages) and Core concepts (6) have no button');
+  check((await button.textContent()).trim() === 'Show 19 more' && (await button.getAttribute('aria-expanded')) === 'false', 'Utilities (24 pages) offers "Show 19 more" (' + (await button.textContent()).trim() + ')');
+  check((await t.locator('[data-part]').nth(2).locator('button').count()) === 0, 'Platforms (3 pages) has no button');
+  check((await t.locator('[data-part]').nth(1).locator('button').textContent()).trim() === 'Show 2 more', 'Core concepts (7 pages) offers "Show 2 more"');
   await button.scrollIntoViewIfNeeded();
   await button.click();
   const opened = await visible();
-  check(opened[3] === 21 && (await button.getAttribute('aria-expanded')) === 'true' && (await button.textContent()).trim() === 'Show fewer', 'clicking it shows all 21, and it becomes "Show fewer" ' + JSON.stringify(opened));
+  check(opened[3] === 24 && (await button.getAttribute('aria-expanded')) === 'true' && (await button.textContent()).trim() === 'Show fewer', 'clicking it shows all 24, and it becomes "Show fewer" ' + JSON.stringify(opened));
   await button.click();
   check((await visible())[3] === 5, 'and "Show fewer" folds it back to 5');
   await t.close();

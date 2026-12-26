@@ -107,7 +107,16 @@ export interface SearchEntry {
  * Served as /search.json.
  */
 export function searchEntries(): SearchEntry[] {
-  return docPages().flatMap((p) => [
+  // the icon browser isn't a docs page (no file in content/), so it's added by hand
+  const browser = {
+    href: '/kbach-icons',
+    title: 'Kbach icons',
+    section: 'Core concepts',
+    kind: 'page' as const,
+    haystack: 'kbach icons all icons icon browser library brand logos social svg find search copy',
+    text: '',
+  };
+  return [browser, ...docPages().flatMap((p) => [
     {
       href: hrefFor(p.slug),
       title: p.title,
@@ -132,7 +141,7 @@ export function searchEntries(): SearchEntry[] {
       haystack: (h.text + (h.tabLabel ? ' ' + h.tabLabel : '')).toLowerCase(),
       text: '',
     })),
-  ]);
+  ])];
 }
 
 // --- for AI assistants (https://llmstxt.org): /llms.txt and /llms-full.txt ---

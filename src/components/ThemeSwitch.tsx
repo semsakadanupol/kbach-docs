@@ -1,4 +1,5 @@
 import { clsx, useTheme, type ThemeMode } from '@kbach/react';
+import { iconButton } from './site/iconButton';
 import { MonitorIcon, MoonIcon, SunIcon } from './icons';
 
 const OPTIONS: { mode: ThemeMode; label: string; icon: typeof SunIcon }[] = [
@@ -34,5 +35,19 @@ export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
         </button>
       ))}
     </div>
+  );
+}
+
+/** The header's: one button that goes round the three, showing the one that's on. */
+export function ThemeButton() {
+  const { mode, setMode } = useTheme();
+  const at = OPTIONS.findIndex((o) => o.mode === mode);
+  const next = OPTIONS[(at + 1) % OPTIONS.length];
+  const { label, icon: Icon } = OPTIONS[at];
+  const name = 'Theme: ' + label + '. Switch to ' + next.label;
+  return (
+    <button type="button" onClick={() => setMode(next.mode)} aria-label={name} title={name} className={iconButton}>
+      <Icon />
+    </button>
   );
 }

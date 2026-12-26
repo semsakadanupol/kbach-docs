@@ -34,6 +34,12 @@ export function Preview({ html, title }: { html: string; title?: string }) {
   // Interactivity page's script lets it on a reader's own page
   useEffect(() => (html.includes('data-drag-scroll') && box.current ? enableDragScroll(box.current) : undefined), [html]);
 
+  // <kb-icon> and <kb-brand> in an example: @kbach/icons' elements, as its CDN scripts define them on a plain page
+  useEffect(() => {
+    if (html.includes('<kb-icon')) import('@kbach/icons/element').then((m) => m.defineIconElement(window));
+    if (html.includes('<kb-brand')) import('@kbach/icons/brands/element').then((m) => m.defineBrandElement(window));
+  }, [html]);
+
   return (
     <div className="my-6 overflow-hidden rounded-xl border border-line bg-card shadow-sm dark:shadow-none">
       <div className="flex h-11 items-center gap-1 border-b border-line bg-panel px-2">

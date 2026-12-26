@@ -182,7 +182,7 @@ const stillFull = await p.evaluate(() => getComputedStyle(document.documentEleme
 check(stillFull, 'Esc does not leave full screen, and there is no full-screen toggle');
 
 // --- inspector ---
-await openExample(p, 'http://localhost:5176', '1-landing');
+await openExample(p, 'http://localhost:5176', 'landing');
 await p.waitForTimeout(700);
 await p.click('button[aria-label="Inspect"]');
 // the preview in view (the editor was made taller above), as someone using it would have it

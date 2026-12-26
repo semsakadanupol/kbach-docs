@@ -127,7 +127,7 @@ A mode-aware color becomes a CSS variable. `bg-surface` is `background-color: rg
 
 ### On React Native {#on-react-native}
 
-On a phone, a mode-aware color becomes its light or dark value for the current color scheme each time the element renders. Use the grouped `dark` form there: React Native's config doesn't read the per-color `{ light, dark }` form yet.
+On a phone, a mode-aware color becomes its light or dark value for the current color scheme each time the element renders. Both forms work there, so one `kbach.config.js` serves the web and a phone.
 
 ## Reading theme colors in code {#reading-theme-colors-in-code}
 
@@ -161,4 +161,4 @@ Open the [Playground](/playground) in HTML mode, open its `kbach.config.js` tab,
 - `extend.colors: { brand: '#ff6b35' }` adds `bg-brand`, `text-brand`, `border-brand` and every other color class.
 - `/<number>` makes any color see-through: `bg-brand/10`.
 - A value can be another color's name, with or without opacity: `'blue-6'`, `'brand/30'`.
-- A mode-aware color switches with the theme by itself: `{ light, dark }` per color, or a `dark: { … }` group (the form React Native reads).
+- A mode-aware color switches with the theme by itself: `{ light, dark }` per color, or a `dark: { … }` group.

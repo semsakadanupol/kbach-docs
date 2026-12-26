@@ -22,7 +22,7 @@ Yes. Kbach is open source, under the MIT License. The code is on [GitHub](https:
 
 ## Does it work on iOS? {#does-it-work-on-ios}
 
-Yes. On iOS, Kbach uses a JavaScript version of its engine, the same one Expo Go uses. It covers the everyday classes. The faster native module is Android only for now. See [Which engine runs](/react-native#which-engine-runs).
+Yes. Kbach runs the same JavaScript engine on iOS and Android, in Expo Go and in Expo builds, so a class looks the same on both. See [Which engine runs](/react-native#which-engine-runs).
 
 ## Which browsers does it work in? {#which-browsers-does-it-work-in}
 

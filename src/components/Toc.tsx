@@ -17,10 +17,10 @@ export function Toc({ page }: { page: DocPage }) {
     if (!headings.length) return;
     const onScroll = () => {
       // The section being read is the last heading at or above this line:
-      // a little below where a TOC link scrolls a heading to (72-96px, the
+      // a little below where a TOC link scrolls a heading to (64-96px, the
       // scroll-mt on headings), so clicking a link always marks that link.
       // On a page with a setup tab bar, the bar sticks under the header and
-      // steps land lower (scroll-mt 8.5rem = 136px), so the line moves too.
+      // steps land lower (scroll-mt 8rem = 128px), so the line moves too.
       const line = page.tabs.length ? 160 : 120;
       let current = headings[0].id;
       for (const h of headings) {

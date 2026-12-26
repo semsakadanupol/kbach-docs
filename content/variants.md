@@ -14,6 +14,7 @@ A class like `bg-blue-6` applies all the time. Real interfaces change: a button 
 | Parts the browser draws | `before:` `after:` `placeholder:` `selection:` `marker:` | [Before, after and pseudo-elements](/pseudo-elements) |
 | Another element's state | `group-hover:` `peer-checked:` `has-checked:` `*:` | [Group, peer and has](/group-peer-has) |
 | The device and the person's settings | `md:` `dark:` `motion-safe:` `print:` `@md:` | [Media and device variants](/media-queries) |
+| The scroll position | `stuck:` `snapped:` `scrollable-bottom:` | [Scroll state](/media-queries#scroll-state) |
 | Attributes and any selector | `data-[state=open]:` `aria-expanded:` `[&_a]:` | [Data, ARIA and custom selectors](/attribute-variants) |
 
 ## How variants work {#how-variants-work}
@@ -68,7 +69,7 @@ The order you write classes in doesn't matter. A class with a variant wins over 
 6. `group-*`, `peer-*` and `in-*`
 7. `dark:`
 8. `motion-safe:`, `motion-reduce:`, `print:` and the other media queries
-9. Screen sizes, smallest first, then `max-*`, container queries and `supports-*`
+9. Screen sizes, smallest first, then `max-*`, container queries, `stuck:` and the other scroll states, and `supports-*`
 10. `starting:`
 
 A class with several variants takes the place of the one furthest down the list. When two classes are at the same place, their next variant decides: `dark:active:bg-blue-8` wins over `dark:hover:bg-blue-7` while the button is pressed, just as `active:` wins over `hover:`.
@@ -279,6 +280,18 @@ When containers are nested, name the one you mean: `@container/sidebar` on the p
   </div>
 </aside>
 ```
+
+## Scroll state
+
+Step by step, with live examples: [Media and device variants](/media-queries#scroll-state).
+
+| Variant | When |
+| :-- | :-- |
+| `stuck:` `stuck-top:` `stuck-bottom:` … | The `sticky` parent is held at an edge |
+| `snapped:` `snapped-x:` `snapped-y:` | The parent is the item a snapping scroller rests on |
+| `scrollable:` `scrollable-top:` `scrollable-bottom:` … | There's more to scroll to in that direction |
+
+Mark that parent with `@container-scroll-state`; the variants go on what's inside it.
 
 ## Anything else: arbitrary variants
 

@@ -19,10 +19,14 @@ export const COMPILER_OPTIONS = (ts: typeof TS): TS.CompilerOptions => ({
   skipLibCheck: true,
   isolatedModules: true,
   allowImportingTsExtensions: true,
+  // (the reader's JSON files, imported as their value)
+  resolveJsonModule: true,
 });
 
 /** The playground's files, as the TypeScript service names them. */
 export const PATHS = {
   config: '/kbach.config.js',
-  script: (react: boolean, ts: boolean) => (react ? (ts ? '/App.tsx' : '/App.jsx') : ts ? '/script.ts' : '/script.js'),
+  // (where the project keeps it, so its imports of the reader's own files resolve: src/App.jsx in
+  // a Vite project, App.jsx at the top of an Expo app)
+  script: (kind: 'html' | 'react' | 'native', ts: boolean) => (kind === 'html' ? (ts ? '/script.ts' : '/script.js') : (kind === 'react' ? '/src/App.' : '/App.') + (ts ? 'tsx' : 'jsx')),
 };

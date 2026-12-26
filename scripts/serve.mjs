@@ -43,7 +43,10 @@ export function serve(folder, port) {
       }
     }
     const file = found ?? join(root, '404.html');
-    res.writeHead(found ? 200 : 404, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    const headers = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' };
+    // the playground's preview (a frame with no origin) fetches public/kbach/'s .wasm cross-origin
+    if (found && path.replace(/\\/g, '/').startsWith('kbach/')) headers['access-control-allow-origin'] = '*';
+    res.writeHead(found ? 200 : 404, headers);
     res.end(await readFile(file));
   });
   return new Promise((ok, fail) => {

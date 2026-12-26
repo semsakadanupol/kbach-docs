@@ -52,7 +52,7 @@ check(!where.codeExamples && !where.outputShare && !where.outputMore && where.ou
 check(!where.outputFooter, 'the preview has no footer under it');
 
 // --- a fresh start every visit
-check((await exampleName()) === 'Landing page' && (await firstLine()) === '<!doctype html>' && (await hasLine(p, '<title>Landing page: a hero, a class builder, numbers that count up</title>')), 'a first visit opens the Landing page, under its name, Landing page (' + (await exampleName()) + ')');
+check((await exampleName()) === 'Aurora' && (await firstLine()) === '<!doctype html>' && (await hasLine(p, '<title>Aurora: notes that write back</title>')) && (await p.$('[aria-label="(edited)"]')) === null, 'a first visit opens the first example, under its name, untouched: Aurora (' + (await exampleName()) + ')');
 await p.click('.cm-editor:visible .cm-content');
 // the end of the <body …> line (its attributes vary)
 await cursorAfter(p, '<body');
@@ -61,13 +61,13 @@ await p.keyboard.type('\n<!-- mine -->', { delay: 10 });
 await p.waitForTimeout(900);
 check((await p.$('[aria-label="(edited)"]')) !== null, 'editing marks the code as edited');
 let items = await openMore();
-check(items.some((t) => t === 'Reset Landing page') && !items.some((t) => t.startsWith('Restore')), 'the ⋯ menu offers Reset Landing page (and nothing to restore yet): ' + items.join(' / '));
+check(items.some((t) => t === 'Reset Aurora') && !items.some((t) => t.startsWith('Restore')), 'the ⋯ menu offers Reset Aurora (and nothing to restore yet): ' + items.join(' / '));
 await p.keyboard.press('Escape');
 
 await p.reload({ waitUntil: 'networkidle' });
 await p.waitForSelector('.cm-content');
 await p.waitForTimeout(1200);
-check(!(await hasLine(p, '<!-- mine -->')) && (await exampleName()) === 'Landing page' && (await p.$('[aria-label="(edited)"]')) === null, 'a reload starts again from the untouched Landing page (first line: ' + (await firstLine()) + ')');
+check(!(await hasLine(p, '<!-- mine -->')) && (await exampleName()) === 'Aurora' && (await p.$('[aria-label="(edited)"]')) === null, 'a reload starts again from the untouched Aurora (first line: ' + (await firstLine()) + ')');
 const st = await statusText();
 check(st.includes('Started fresh') && st.includes('Restore my last code'), 'the status bar says so, and offers the last code back: ' + st.trim());
 items = await openMore();
@@ -88,9 +88,9 @@ check(await hasLine(p, '<!-- mine -->'), 'the notice\u2019s Restore button works
 
 // Reset puts the example back, with Undo
 items = await openMore();
-await p.click('[role="menuitem"]:has-text("Reset Landing page")');
+await p.click('[role="menuitem"]:has-text("Reset Aurora")');
 await p.waitForTimeout(800);
-check(!(await hasLine(p, '<!-- mine -->')) && (await statusText()).includes('Undo'), 'Reset Landing page puts the example back, and offers Undo');
+check(!(await hasLine(p, '<!-- mine -->')) && (await statusText()).includes('Undo'), 'Reset Aurora puts the example back, and offers Undo');
 await p.click('button:has-text("Undo")');
 await p.waitForTimeout(800);
 check(await hasLine(p, '<!-- mine -->'), 'Undo brings the edit back');
@@ -161,7 +161,8 @@ for (const w of [320, 390, 700, 768, 1024, 1280, 1440]) {
     const out = document.querySelector('section[aria-label="Output"]');
     const bar = out.firstElementChild;
     const over = [...header.querySelectorAll('*'), ...document.querySelectorAll('section[aria-label] *')].filter((e) => {
-      if (e.closest('.cm-scroller, [role="menu"], iframe') || getComputedStyle(e).visibility === 'hidden') return false;
+      // (the open files scroll sideways, as VS Code's tabs: one out of view isn't over the edge)
+      if (e.closest('.cm-scroller, [role="menu"], iframe') || e.parentElement?.closest('[role="tablist"][aria-label="Files"]') || getComputedStyle(e).visibility === 'hidden') return false;
       const r = e.getBoundingClientRect();
       return r.width && (r.right > innerWidth + 0.5 || r.left < -0.5);
     }).map((e) => e.tagName + '.' + String(e.className).slice(0, 40));
@@ -174,7 +175,8 @@ for (const w of [320, 390, 700, 768, 1024, 1280, 1440]) {
       editorBarRows: rows(document.querySelector('section[aria-label="Code"] [role="tablist"]').parentElement),
       over,
       split: getComputedStyle(document.querySelector('section[aria-label="Code"]').parentElement).flexDirection,
-      name: header.querySelector('.truncate.font-semibold').getBoundingClientRect().width,
+      // the example's name has room: shown whole, not cut short with …
+      nameCut: (({ scrollWidth, clientWidth }) => scrollWidth > clientWidth + 1)(header.querySelector('.truncate.font-semibold')),
     };
   });
   let m = await measure();
@@ -186,7 +188,7 @@ for (const w of [320, 390, 700, 768, 1024, 1280, 1440]) {
     m = { ...m, editorBarRows: code.editorBarRows, over: [...m.over, ...code.over], pageScroll: Math.max(m.pageScroll, code.pageScroll) };
   }
   check(
-    m.pageScroll <= 0 && m.over.length === 0 && m.headerRows === 1 && m.editorBarRows === 1 && m.name >= 60,
+    m.pageScroll <= 0 && m.over.length === 0 && m.headerRows === 1 && m.editorBarRows === 1 && !m.nameCut,
     w + 'px ' + layout + ': no overflow, header and editor bar on one row each, preview bar ' + m.barRows + ' row(s) ' + JSON.stringify(m),
   );
   await p.screenshot({ path: 'shots/layout-' + w + '.png' });

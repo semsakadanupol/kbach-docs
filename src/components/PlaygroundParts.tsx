@@ -4,30 +4,77 @@ import { preloadEditor } from './CodeEditor';
 import type { EditorHandle, EditorStatus } from './KbachEditor';
 import type { PlaygroundMode } from '../playground/share';
 import { useTouch } from '../lib/browser';
-import { AlertIcon, CheckIcon, CodeIcon, DotsIcon, DownloadIcon, ExternalIcon, FileIcon, HistoryIcon, KeyboardIcon, MonitorIcon, MoonIcon, PanesIcon, PlayIcon, ResetIcon, SparklesIcon, SunIcon } from './icons';
+import { useScrollLock } from '../lib/scrollLock';
+import { AlertIcon, CheckIcon, CloseIcon, CodeIcon, DotsIcon, DownloadIcon, ExternalIcon, FileIcon, HistoryIcon, KeyboardIcon, MonitorIcon, MoonIcon, PanesIcon, PlayIcon, ResetIcon, SparklesIcon, SunIcon } from './icons';
 
 // The playground's smaller pieces: file tabs, the console, the examples
 // menu, the editor's status bar, the drag handle between panes, and the
 // keyboard shortcut sheet.
 
-export function FileTab({ active, onClick, badge, children, title }: { active: boolean; onClick: () => void; badge: ReactNode; children: ReactNode; title?: string }) {
+/** `apart`: the first of Kbach's outputs (kbach.css, native-styles.js), set off from the project's own files. */
+export function FileTab({
+  active,
+  onClick,
+  badge,
+  children,
+  title,
+  apart,
+  onClose,
+  name,
+}: {
+  active: boolean;
+  onClick: () => void;
+  badge: ReactNode;
+  children: ReactNode;
+  title?: string;
+  apart?: boolean;
+  /** an × that closes the tab (VS Code's open editors): shown on the open tab, and on any tab under the pointer */
+  onClose?: () => void;
+  /** the file's name, for the × (Close App.jsx) */
+  name?: string;
+}) {
   return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      title={title}
-      // VS Code's editor tabs: the open one joins the editor, a blue line on top
-      className={clsx(
-        'relative flex shrink-0 items-center gap-1.5 border-r border-(--ed-tabs) px-1.5 font-sans text-[13px] transition-colors @min-[28rem]:px-2 @min-[50rem]:px-3',
-        active ? 'bg-(--ed-bg) text-(--ed-tab-on-fg)' : 'bg-(--ed-tab) text-(--ed-tab-fg) hover:text-(--ed-icon-hover) active:text-(--ed-icon-hover)',
+    <div role="presentation" className={clsx('group relative flex shrink-0', apart && 'ml-3 border-l border-(--ed-tabs)')}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={active}
+        onClick={onClick}
+        // a middle click closes it, as in VS Code
+        onAuxClick={(e) => {
+          if (e.button === 1 && onClose) {
+            e.preventDefault();
+            onClose();
+          }
+        }}
+        title={title}
+        // VS Code's editor tabs: the open one joins the editor, a blue line on top
+        className={clsx(
+          'relative flex shrink-0 items-center gap-1.5 border-r border-(--ed-tabs) px-1.5 font-sans text-[13px] transition-colors @min-[28rem]:px-2 @min-[50rem]:px-3',
+          // (room for the ×; a phone's icon-only tabs have none: the palette's Close the file)
+          onClose && '@min-[28rem]:pr-6 @min-[50rem]:pr-7',
+          active ? 'bg-(--ed-bg) text-(--ed-tab-on-fg)' : 'bg-(--ed-tab) text-(--ed-tab-fg) hover:text-(--ed-icon-hover) active:text-(--ed-icon-hover)',
+        )}
+      >
+        {badge}
+        {children}
+        <span className={clsx('absolute inset-x-0 top-0 h-px', active ? 'bg-gold' : 'bg-transparent')} />
+      </button>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={'Close ' + (name ?? 'the file')}
+          title={'Close (' + (name ?? 'the file') + ')'}
+          className={clsx(
+            'absolute top-1/2 right-1 hidden size-5 @min-[28rem]:inline-flex -translate-y-1/2 items-center justify-center rounded text-(--ed-icon) transition-opacity hover:bg-(--ed-hover) hover:text-(--ed-icon-hover) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-gold @min-[50rem]:right-1.5',
+            active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
+          )}
+        >
+          <CloseIcon className="text-[13px]" aria-hidden="true" />
+        </button>
       )}
-    >
-      {badge}
-      {children}
-      <span className={clsx('absolute inset-x-0 top-0 h-px', active ? 'bg-gold' : 'bg-transparent')} />
-    </button>
+    </div>
   );
 }
 
@@ -356,6 +403,7 @@ export interface Confirm {
  */
 export function ConfirmDialog({ ask, onClose }: { ask: Confirm; onClose: () => void }) {
   const cancel = useRef<HTMLButtonElement>(null);
+  useScrollLock(true);
   useEffect(() => {
     cancel.current?.focus();
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -554,12 +602,12 @@ export function MoreMenu({
             </div>
           )}
           {kind && (
-            <div className="@min-[40rem]:hidden" role="group" aria-label="Kind of page">
+            <div className="@min-[44rem]:hidden" role="group" aria-label="Kind of page">
               <div className="my-1 border-t border-line" />
-              {(['html', 'react'] as const).map((m) => (
+              {(['html', 'react', 'native'] as const).map((m) => (
                 <button key={m} type="button" role="menuitemradio" aria-checked={kind.mode === m} onClick={act(() => kind.onChange(m))} className={item}>
-                  <CodeIcon className={clsx('shrink-0', m === 'react' ? 'text-[#61dafb]' : 'text-faint')} />
-                  <span className="flex-1">{m === 'html' ? 'HTML page' : 'React app (JSX)'}</span>
+                  <CodeIcon className={clsx('shrink-0', m === 'html' ? 'text-faint' : m === 'react' ? 'text-[#61dafb]' : 'text-[#58c4dc]')} />
+                  <span className="flex-1">{m === 'html' ? 'HTML page' : m === 'react' ? 'React app (JSX)' : 'React Native app'}</span>
                   {kind.mode === m && <CheckIcon className="shrink-0 text-accent" />}
                 </button>
               ))}

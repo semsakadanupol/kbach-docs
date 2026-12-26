@@ -2,17 +2,18 @@
 
 import { useEffect, useRef, useState, type RefObject, type TouchEvent } from 'react';
 import { clsx } from '@kbach/react';
-import { GITHUB } from '../../lib/site';
 import { Sidebar } from '../Sidebar';
 import { SiteLink } from '../SiteLink';
 import { ThemeSwitch } from '../ThemeSwitch';
-import { ChevronRightIcon, CloseIcon, GitHubIcon } from '../icons';
+import { CloseIcon } from '../icons';
 import { Brand } from './Header';
-import { HOME_LINKS, PLACES, type Place } from './places';
+import { PLACES, type Place } from './places';
+import { useScrollLock } from '../../lib/scrollLock';
 
 /**
  * The phone menu: slides in from the left, and a finger can drag it back out (useSwipeToClose).
- * On the home page it lists where to go; in the docs, the docs' pages.
+ * Docs, Icons and Playground first, as on the wide header; in the docs, the docs' pages under them.
+ * The theme is at the bottom, as a phone's bar has no room for it.
  */
 export function MobileNav({ open, current, at, onClose }: { open: boolean; current: string; at: Place; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -21,12 +22,9 @@ export function MobileNav({ open, current, at, onClose }: { open: boolean; curre
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  useScrollLock(open);
 
   return (
     <div className={clsx('fixed inset-0 z-40 lg:hidden', open ? 'visible' : 'invisible pointer-events-none')} aria-hidden={!open}>
@@ -45,80 +43,67 @@ export function MobileNav({ open, current, at, onClose }: { open: boolean; curre
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
-          <Brand at="home" />
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
+          <Brand onClick={onClose} />
           <button type="button" onClick={onClose} aria-label="Close navigation" className="grid size-9 pointer-coarse:size-11 place-items-center rounded-lg text-xl text-muted hover:bg-raised hover:text-ink active:bg-raised active:text-ink">
             <CloseIcon />
           </button>
         </div>
-        {at === 'home' ? (
-          <HomeMenu onClose={onClose} />
-        ) : (
-          <div className="flex-1 overflow-y-auto px-3 py-5">
-            {/* the main places first, the current one marked */}
-            <nav aria-label="Site" className="mb-6 grid grid-cols-3 gap-1.5">
-              {[{ id: 'home', label: 'Home', href: '/' }, ...PLACES].map((p) => {
-                const on = p.id === at;
-                return (
-                  <SiteLink
-                    key={p.id}
-                    href={p.href}
-                    onClick={onClose}
-                    aria-current={on ? 'page' : undefined}
-                    className={clsx(
-                      'rounded-lg border px-2 py-2 text-center text-[13px] font-medium transition-colors',
-                      on ? 'border-gold/50 bg-gold/12 text-accent' : 'border-line text-muted hover:text-ink active:text-ink',
-                    )}
-                  >
-                    {p.label}
-                  </SiteLink>
-                );
-              })}
+        {at === 'docs' ? (
+          <>
+            {/* the site's three parts stay on top while the page list scrolls (from sm they're on the bar) */}
+            <nav aria-label="Site" className="grid shrink-0 grid-cols-3 gap-1 border-b border-line p-2 sm:hidden">
+              {PLACES.map((p) => (
+                <SiteLink
+                  key={p.id}
+                  href={p.href}
+                  onClick={onClose}
+                  aria-current={p.id === at ? 'page' : undefined}
+                  className={clsx(
+                    'flex flex-col items-center gap-1 rounded-lg py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-gold',
+                    p.id === at ? 'bg-gold/12 text-accent' : 'text-muted hover:bg-raised hover:text-ink active:bg-raised active:text-ink',
+                  )}
+                >
+                  <p.icon className="text-lg" />
+                  {p.label}
+                </SiteLink>
+              ))}
             </nav>
-            <Sidebar current={current} onPick={onClose} />
-          </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
+              <Sidebar current={current} onPick={onClose} />
+            </div>
+          </>
+        ) : (
+          // no page list here, so each part has a line of its own, and says what it's for
+          <nav aria-label="Site" className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
+            {PLACES.map((p) => (
+              <SiteLink
+                key={p.id}
+                href={p.href}
+                onClick={onClose}
+                aria-current={p.id === at ? 'page' : undefined}
+                className={clsx(
+                  'flex items-center gap-3 rounded-xl p-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-gold',
+                  p.id === at ? 'bg-gold/12' : 'hover:bg-raised active:bg-raised',
+                )}
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#f5ead2] text-lg text-bronze shadow-sm ring-1 ring-gold/25 dark:bg-logo dark:text-gold">
+                  <p.icon />
+                </span>
+                <span className="min-w-0">
+                  <span data-label="" className={clsx('block text-base font-semibold', p.id === at ? 'text-accent' : 'text-ink')}>
+                    {p.label}
+                  </span>
+                  <span className="block text-[13px] leading-5 text-muted">{p.note}</span>
+                </span>
+              </SiteLink>
+            ))}
+          </nav>
         )}
-        <div className="flex items-center justify-between border-t border-line px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between border-t border-line px-4 py-3 sm:hidden">
           <span className="text-sm text-muted">Theme</span>
           <ThemeSwitch />
         </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The phone menu on the home page: where to go, not the docs' 34 pages.
- * The same links as the wide header, each with what it's for, then Get
- * started and GitHub.
- */
-function HomeMenu({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="flex flex-1 flex-col overflow-y-auto px-3 py-5">
-      <nav aria-label="Main" className="space-y-1">
-        {HOME_LINKS.map((l) => (
-          <SiteLink key={l.href} href={l.href} onClick={onClose} className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-raised active:bg-raised">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#f5ead2] dark:bg-logo text-base text-bronze dark:text-gold shadow-sm ring-1 ring-gold/25">
-              <l.icon />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-ink">{l.label}</span>
-              <span className="block text-xs leading-5 text-muted">{l.note}</span>
-            </span>
-            <ChevronRightIcon className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-active:translate-x-0.5" />
-          </SiteLink>
-        ))}
-      </nav>
-      {/* no Get started here, as in the header: the hero right behind the menu has it */}
-      <div className="mt-auto pt-6">
-        <a
-          href={GITHUB}
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center justify-center gap-2 rounded-xl border border-line px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-gold/60 active:border-gold/60"
-        >
-          <GitHubIcon /> GitHub
-        </a>
       </div>
     </div>
   );

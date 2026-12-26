@@ -23,7 +23,7 @@ export function NotFoundPage() {
     // pages, centered. The same main#content as every page (the skip link), and the soft gold
     // light.
     <main id="content" className="relative isolate mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
-      <div className="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-[24rem] bg-[radial-gradient(45%_80%_at_50%_0%,rgb(199_162_93/0.14),transparent)]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-x-0 -top-14 -z-10 h-[24rem] bg-[radial-gradient(45%_80%_at_50%_0%,rgb(199_162_93/0.14),transparent)]" aria-hidden="true" />
       <article className="mx-auto max-w-3xl">
         <NotFound />
         <Footer />

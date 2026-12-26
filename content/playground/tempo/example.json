@@ -1,0 +1,6 @@
+{
+  "kind": "react",
+  "name": "Tempo",
+  "hint": "A music player: album art made of gradients, a playing song with a live equalizer, a working seek bar",
+  "tags": ["animation", "states", "dark", "config", "components"]
+}

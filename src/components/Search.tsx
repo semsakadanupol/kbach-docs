@@ -4,7 +4,7 @@ import { clsx } from '@kbach/react';
 import type { SearchEntry } from '../lib/content';
 import { CloseIcon, FileIcon, HashIcon, SearchIcon } from './icons';
 import { usePageInfo } from './site/SiteData';
-import { useModKey } from '../lib/browser';
+import { useScrollLock } from '../lib/scrollLock';
 
 interface Hit {
   href: string;
@@ -72,23 +72,6 @@ function search(entries: SearchEntry[], q: string): Hit[] {
   return hits.sort((a, b) => b.score - a.score).slice(0, 12);
 }
 
-export function SearchButton({ onOpen }: { onOpen: () => void }) {
-  const mod = useModKey();
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group flex h-9 w-full max-w-sm items-center gap-2.5 rounded-lg border border-line bg-panel pl-3 pr-1.5 text-sm text-faint transition-colors hover:border-gold/50 hover:text-muted focus-visible:outline-2 focus-visible:outline-gold active:border-gold/50 active:text-muted"
-    >
-      <SearchIcon className="text-base" />
-      <span className="min-w-0 flex-1 truncate text-left">Search the docs…</span>
-      <kbd className="hidden sm:pointer-fine:inline-flex items-center gap-0.5 rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted">
-        {mod} K
-      </kbd>
-    </button>
-  );
-}
-
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   // mounted only while open, so every search starts empty
   return open ? <SearchBox onClose={onClose} /> : null;
@@ -106,6 +89,7 @@ function SearchBox({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     requestAnimationFrame(() => input.current?.focus());
   }, []);
+  useScrollLock(true);
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [sel]);

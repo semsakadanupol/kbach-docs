@@ -2,7 +2,7 @@
 // (window.kbachConfig) and as the build plugin's (module.exports), the tags in <head>, the config
 // put inline for the preview, the problems it flags, older code upgraded. Node runs the
 // TypeScript file as it is. (No browser.)
-import { CDN_SRC, SCRIPT_MARK, cdnProblems, configAsScript, hasCdnScript, hasConfigScript, hasScriptTag, isModuleConfig, packageImports, renameScriptTag, scriptAsConfig, scriptProblems, upgradeHtmlPage, withCdnSetup, withConfigInline, withoutCdnSetup, withoutScriptTag, withScriptMark, withScriptTag } from '../src/playground/cdn.ts';
+import { BRANDS_CDN_SRC, CDN_SRC, ICONS_CDN_SRC, LOCAL_BRANDS_PATH, LOCAL_CDN_PATH, LOCAL_ICONS_PATH, SCRIPT_MARK, cdnProblems, configAsScript, hasCdnScript, hasConfigScript, hasScriptTag, isModuleConfig, packageImports, renameScriptTag, scriptAsConfig, scriptProblems, upgradeHtmlPage, withCdnSetup, withConfigInline, withLocalCdn, withoutCdnSetup, withoutScriptTag, withScriptMark, withScriptTag } from '../src/playground/cdn.ts';
 import { DEFAULT_CONFIG, parseConfig } from '../src/playground/config.ts';
 
 let failures = 0;
@@ -27,6 +27,16 @@ const head = set.slice(set.indexOf('<head>'), set.indexOf('</head>'));
 check(head.includes('    <script src="kbach.config.js"></script>\n    <script src="' + CDN_SRC + '"></script>\n'), 'withCdnSetup: <script src="kbach.config.js">, then the CDN script, as the head’s children:\n' + head);
 check(hasCdnScript(set) && hasConfigScript(set) && withCdnSetup(set) === set, 'a page that already loads Kbach is left as it is');
 check(withoutCdnSetup(set) === page, 'withoutCdnSetup gives back the page as it was');
+
+// --- the preview loads this site's own Kbach build; nothing else in the page changes
+const local = withLocalCdn(set, 'http://localhost:3000');
+check(local === set.replace(CDN_SRC, 'http://localhost:3000' + LOCAL_CDN_PATH), 'withLocalCdn: only the CDN tag’s src changes, to the site’s ' + LOCAL_CDN_PATH);
+check(withLocalCdn(page, 'http://x') === page, 'withLocalCdn: a page without the CDN tag is left alone');
+const withIcons = set.replace('</head>', '<script src="' + ICONS_CDN_SRC + '"></script>\n</head>');
+check(withLocalCdn(withIcons, 'http://x').includes('<script src="http://x' + LOCAL_ICONS_PATH + '"></script>') && !withLocalCdn(withIcons, 'http://x').includes(ICONS_CDN_SRC), 'withLocalCdn: the icons script too, to the site’s ' + LOCAL_ICONS_PATH);
+const withBrands = withIcons.replace('</head>', '<script src="' + BRANDS_CDN_SRC + '"></script>\n</head>');
+const brandsLocal = withLocalCdn(withBrands, 'http://x');
+check(brandsLocal.includes('<script src="http://x' + LOCAL_BRANDS_PATH + '"></script>') && brandsLocal.includes('<script src="http://x' + LOCAL_ICONS_PATH + '"></script>') && !brandsLocal.includes('jsdelivr.net/npm/@kbach/icons'), 'withLocalCdn: the brand logos\u2019 script to the site\u2019s ' + LOCAL_BRANDS_PATH + ', next to the icons\u2019');
 
 // --- the preview and a download: the file's text where its tag was
 const inline = withConfigInline(set, plain);

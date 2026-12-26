@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
   // instead of the 404 page.
   output: process.env.NODE_ENV === "development" ? undefined : "export",
   env: { KBACH_VERSION: kbachVersion },
+  // The playground's preview is a sandboxed frame with no origin: it fetches the local Kbach CDN
+  // build's .wasm (public/kbach/, scripts/kbach-browser.mjs) cross-origin. `next dev` only: an
+  // export has no headers (serve.mjs and vercel.json send the same).
+  ...(process.env.NODE_ENV === "development"
+    ? { headers: async () => [{ source: "/kbach/:file*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] }] }
+    : {}),
   // Cache Components and Partial Prefetching are for server-rendered pages. Every page here is
   // built ahead of time, so they're off.
   experimental: {
@@ -38,6 +44,12 @@ const nextConfig: NextConfig = {
       "*": {
         condition: { query: "?raw" },
         loaders: [path.join(process.cwd(), "scripts", "raw-loader.cjs")],
+        as: "*.js",
+      },
+      // `import folder from '…/<id>/example.json?example'`: a playground example's whole folder
+      "example.json": {
+        condition: { query: "?example" },
+        loaders: [path.join(process.cwd(), "scripts", "example-loader.cjs")],
         as: "*.js",
       },
     },

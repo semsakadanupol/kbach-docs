@@ -48,7 +48,7 @@ await p.keyboard.type('native');
 await p.keyboard.press('Enter');
 await p.waitForTimeout(500);
 const tab = await p.$eval('[role="tablist"][aria-label="Files"] [role="tab"][aria-selected="true"]', (t) => t.textContent);
-check(asCommands && /Native/.test(tab), '">" switches to the commands, deleting it back; Enter on native-styles.js opens its tab (' + tab + ')');
+check(asCommands && /native-styles\.js/.test(tab), '">" switches to the commands, deleting it back; Enter on native-styles.js opens its tab (' + tab + ')');
 
 // --- F1 opens the commands too, Esc closes
 await p.keyboard.press('F1');

@@ -13,7 +13,7 @@ import { ArrowRightIcon, ChevronRightIcon, GitHubIcon, PlayIcon } from "./icons"
 import { GITHUB } from "../lib/site";
 
 // The home page (/). It shows what Kbach does: the map of what it works with, a class read word by
-// word, the palette, a mistake being caught, the three ways in, and the docs' contents. Each
+// word, the palette, the icons, a mistake being caught, the three ways in, and the docs' contents. Each
 // section has its own form.
 //
 // Everything shown is real: tests/e2e/home.mjs checks the words and the warning against the engine.
@@ -233,6 +233,40 @@ function PaletteStrip() {
   );
 }
 
+/** The icons section's pictures, drawn on the server (src/app/_site/home.tsx): importing @kbach/icons here would put the whole set in this page's script. */
+export type IconRows = { icons: number; logos: number; rows: { label: string; href: string; svgs: string[] }[] };
+
+/** The same icons in each look, line under line, then the logos. A line opens the icons page on that look. */
+function Icons({ icons, logos, rows }: IconRows) {
+  return (
+    <Section
+      title="Kbach icons"
+      intro={icons + " icons that each come in three looks and can move, and " + logos + " brand logos. For React, React Native and plain HTML."}
+      aside={
+        <SiteLink href="/kbach-icons" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+          Browse Kbach icons <ArrowRightIcon />
+        </SiteLink>
+      }
+    >
+      <ul className="divide-y divide-line border-y border-line">
+        {rows.map((row) => (
+          <li key={row.label} data-icon-row="">
+            <SiteLink href={row.href} className="group grid gap-y-4 py-5 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center sm:py-6">
+              <span className="text-sm font-semibold text-muted transition-colors group-hover:text-accent group-active:text-accent">{row.label}</span>
+              {/* six on a phone, nine on a tablet, all twelve from lg */}
+              <span className="grid grid-cols-6 items-center justify-items-center sm:grid-cols-9 lg:grid-cols-12" aria-hidden="true">
+                {row.svgs.map((svg, i) => (
+                  <span key={i} className={clsx("size-7", i >= 9 ? "hidden lg:block" : i >= 6 && "hidden sm:block")} dangerouslySetInnerHTML={{ __html: svg }} />
+                ))}
+              </span>
+            </SiteLink>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 /** Where a mistake gets its name, beside the terminal saying it. */
 function Mistakes() {
   return (
@@ -437,12 +471,13 @@ export function HeroBackdrop() {
   );
 }
 
-export function Landing() {
+export function Landing({ icons }: { icons: IconRows }) {
   return (
     <div className="pb-8">
       <Hero />
       <Anatomy />
       <PaletteStrip />
+      <Icons {...icons} />
       <Mistakes />
       <Platforms />
       <Contents />

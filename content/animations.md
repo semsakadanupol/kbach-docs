@@ -8,7 +8,7 @@ A **transition** smooths a change you cause, like a button fading to a darker co
 
 ## The built-in animations {#built-in-animations}
 
-Four come ready to use, each as one class:
+About fifty come ready to use, each as one class. These four are the most common; [Ready-made animations](/ready-made-animations) has the rest, with classes for speed, delay and repeat:
 
 | Class | What it does | Good for |
 | :-- | :-- | :-- |
@@ -58,8 +58,8 @@ Read it as: at the start and the end (`0%, 100%`), tilted 3 degrees left; halfwa
 
 ```js title="kbach.config.js"
 keyframes: {
-  'fade-in-up': {
-    from: { opacity: 0, transform: 'translateY(12px)' },
+  'drop-in': {
+    from: { opacity: 0, transform: 'translateY(-12px)' },
     to: { opacity: 1, transform: 'translateY(0)' },
   },
   glow: '0%, 100% { box-shadow: 0 0 0 0 rgb(124 58 237 / 0) } 50% { box-shadow: 0 0 0 6px rgb(124 58 237 / 0.35) }',
@@ -108,9 +108,10 @@ This site's own config has exactly this `wiggle`, and a `spin-slow` (see [More y
 ## More you can do {#more}
 
 - **Reuse a built-in's keyframes.** `'spin-slow': 'spin 3s linear infinite'` is a slower `animate-spin`, with no keyframes to write. `ping`, `pulse` and `bounce` work the same way.
-- **Replace a built-in.** An `animation.spin` of your own makes `animate-spin` yours.
+- **Replace a built-in.** An `animation.spin` of your own makes `animate-spin` yours, and the same for `shake`, `fade-in-up` and every other ready-made one.
+- **Change one where you use it.** `animate-duration-500`, `animate-delay-200`, `animate-once` and the [other options](/ready-made-animations#options) work with your own animations too.
 - **Play several at once,** separated by commas, as in CSS. Yours and the built-ins mix: `'wiggle-pulse': 'wiggle 1s ease-in-out infinite, pulse 2s infinite'`. When two of them animate the same property, such as `transform` in both `wiggle` and `bounce`, the last one in the list wins.
-- **Play it once.** `'fade-in-up': 'fade-in-up 0.5s ease-out both'` plays once when the element appears and stays at the end (`both`).
+- **Play it once.** `'drop-in': 'drop-in 0.5s ease-out both'` plays once when the element appears and stays at the end (`both`).
 
 ## With variants, groups and compose {#using-them}
 
@@ -171,7 +172,7 @@ In the [Playground](/playground), add the `wiggle` keyframes and animation from 
 
 ## Recap {#recap}
 
-- `animate-spin`, `animate-ping`, `animate-pulse` and `animate-bounce` are built in.
+- `animate-spin`, `animate-pulse` and about fifty [more](/ready-made-animations) are built in.
 - `extend.keyframes` holds the steps; `extend.animation` names an animation, which becomes `animate-<name>`.
 - A value reads `name duration timing count`: `'wiggle 1s ease-in-out infinite'`.
 - Put animations behind `motion-safe:`. They're web only.

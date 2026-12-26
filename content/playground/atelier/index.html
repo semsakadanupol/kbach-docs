@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Atelier Nord: architecture for quiet rooms</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Manrope:wght@400;500;600;700&display=swap"
+    />
+    <!-- Kbach's icons: <kb-icon name="…">, sized and colored by its classes -->
+    <script src="https://cdn.jsdelivr.net/npm/@kbach/icons"></script>
+  </head>
+  <body class="bg-bone p-0 font-sans text-ink antialiased selection:bg-clay/25">
+    <!-- bone, ink, ash, seam and clay come from kbach.config.js; kicker and chip are compose names -->
+    <!-- viewport-fit=cover lets the page reach a phone's edges: the safe classes keep it beside the
+       notch (px-safe-or-6: the notch's room, or 1.5rem if that's more) -->
+    <header class="mx-auto flex max-w-7xl items-center justify-between px-safe-or-6 py-6">
+      <a href="#" class="tap flex items-center gap-3">
+        <span
+          class="grid size-9 place-items-center rounded-full bg-ink font-serif text-lg text-bone italic"
+          >N</span
+        >
+        <span class="text-sm leading-tight font-semibold"
+          >Atelier<br /><span class="font-normal text-ash">Nord</span></span
+        >
+      </a>
+      <nav
+        class="hidden gap-10 text-sm md:flex *:relative *:after:(absolute -bottom-1 left-0 h-px w-0 bg-ink transition-all) *:hover:after:w-full"
+      >
+        <a href="#work">Work</a><a href="#approach">Approach</a><a href="#journal">Journal</a
+        ><a href="#contact">Contact</a>
+      </nav>
+      <a
+        href="#contact"
+        class="rounded-full border border-ink px-5 py-2 text-sm font-semibold transition hover:(bg-ink text-bone) pointer-coarse:py-3"
+      >
+        Start a project
+      </a>
+    </header>
+
+    <main class="px-safe">
+      <!-- the hero: words on the left, a building on the right -->
+      <section
+        class="mx-auto grid max-w-7xl items-end gap-12 px-6 pt-10 pb-24 lg:grid-cols-[1.1fr_1fr]"
+      >
+        <div>
+          <p class="kicker animate-fade-in text-balance">Architecture · Interiors · Since 2009</p>
+          <h1
+            class="mt-6 animate-fade-in-up font-serif text-6xl leading-[0.95] font-light tracking-tight text-balance sm:text-8xl"
+          >
+            Quiet rooms for <em class="text-clay">loud</em> cities.
+          </h1>
+          <p
+            class="mt-8 max-w-md animate-fade-in-up text-lg leading-relaxed text-pretty text-ash animate-delay-150"
+          >
+            We design homes, libraries and workplaces from Porto to Oslo: buildings that take their
+            light seriously and their owners at their word.
+          </p>
+          <div class="mt-10 flex animate-fade-in-up items-center gap-8 animate-delay-300">
+            <a href="#work" class="group inline-flex items-center gap-3 font-semibold">
+              <span
+                class="grid size-12 place-items-center rounded-full bg-clay text-white transition group-hover:rotate-45"
+                ><kb-icon name="arrow-up-right" class="size-5"></kb-icon
+              ></span>
+              See the work
+            </a>
+            <p class="text-sm text-ash">
+              <b class="block font-serif text-3xl font-normal text-ink">48</b>buildings
+            </p>
+            <p class="text-sm text-ash">
+              <b class="block font-serif text-3xl font-normal text-ink">11</b>awards
+            </p>
+          </div>
+        </div>
+        <!-- an arch against the evening, all CSS -->
+        <div
+          class="relative h-[28rem] animate-fade-in overflow-hidden rounded-[2rem] lg:h-[34rem] bg-linear-to-b from-violet-4 via-rose-3 to-amber-3 shadow-2xl shadow-clay/20 animate-delay-200 dark:(from-violet-10 via-rose-9 to-amber-8)"
+        >
+          <div
+            class="absolute top-[12%] left-[18%] size-24 rounded-full bg-amber-1/80 blur-[2px]"
+          ></div>
+          <div
+            class="absolute bottom-0 left-1/2 h-[72%] w-[60%] -translate-x-1/2 rounded-t-full bg-stone-1 shadow-2xl"
+          ></div>
+          <div
+            class="absolute bottom-0 left-1/2 h-[40%] w-[26%] -translate-x-1/2 rounded-t-full bg-stone-10"
+          ></div>
+          <div class="absolute inset-x-0 bottom-0 h-[8%] bg-stone-3 dark:bg-stone-8"></div>
+          <div
+            class="absolute bottom-6 left-6 rounded-2xl bg-bone/85 px-4 py-3 text-sm backdrop-blur"
+          >
+            <p class="font-serif text-lg">The Reading Room</p>
+            <p class="text-ash">Bergen, 2025</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- the work: <project-card>s from data/projects.js; the chips filter them (lib/filter.js) -->
+      <section id="work" class="mx-auto max-w-7xl scroll-mt-8 px-6 py-20">
+        <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <p class="kicker">Selected work</p>
+            <h2 class="mt-3 font-serif text-5xl font-light text-balance">
+              Six buildings, six skies
+            </h2>
+          </div>
+          <div id="work-filter" class="flex flex-wrap gap-2" role="group" aria-label="Show">
+            <button data-kind="all" aria-pressed="true" class="chip">All</button>
+            <button data-kind="houses" aria-pressed="false" class="chip">Houses</button>
+            <button data-kind="culture" aria-pressed="false" class="chip">Culture</button>
+            <button data-kind="workplace" aria-pressed="false" class="chip">Workplace</button>
+          </div>
+        </div>
+        <div
+          id="work-grid"
+          class="mt-12 grid auto-rows-[20rem] gap-x-6 gap-y-12 md:grid-cols-3"
+        ></div>
+      </section>
+
+      <!-- how we work: big numerals -->
+      <section id="approach" class="border-y border-seam bg-ink py-24 text-bone">
+        <div class="mx-auto max-w-7xl px-6">
+          <p class="kicker">Approach</p>
+          <ol class="mt-10 grid gap-12 md:grid-cols-3">
+            <li class="border-t border-bone/20 pt-6">
+              <span class="font-serif text-7xl font-light text-clay italic">01</span>
+              <h3 class="mt-4 text-xl font-semibold text-balance">Listen for a season</h3>
+              <p class="mt-2 leading-relaxed text-pretty text-bone/60">
+                We visit the site at dawn, noon and dusk, in rain and in sun, before we draw a line.
+              </p>
+            </li>
+            <li class="border-t border-bone/20 pt-6">
+              <span class="font-serif text-7xl font-light text-clay italic">02</span>
+              <h3 class="mt-4 text-xl font-semibold text-balance">Build with the light</h3>
+              <p class="mt-2 leading-relaxed text-pretty text-bone/60">
+                Every room is placed by where the sun falls, then by everything else.
+              </p>
+            </li>
+            <li class="border-t border-bone/20 pt-6">
+              <span class="font-serif text-7xl font-light text-clay italic">03</span>
+              <h3 class="mt-4 text-xl font-semibold text-balance">Stay for a decade</h3>
+              <p class="mt-2 leading-relaxed text-pretty text-bone/60">
+                We come back every year for ten, and fix what time has found.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- the journal: a row that snaps card by card -->
+      <section id="journal" class="py-24">
+        <div class="mx-auto flex max-w-7xl items-end justify-between px-6">
+          <h2 class="font-serif text-5xl font-light text-balance">From the journal</h2>
+          <p class="hidden items-center gap-2 text-sm text-ash sm:flex">
+            Scroll sideways <kb-icon name="arrow-right" class="size-4"></kb-icon>
+          </p>
+        </div>
+        <div
+          class="mt-10 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-px-6 px-6 pb-6 [scrollbar-width:none]"
+        >
+          <article
+            class="w-80 shrink-0 snap-start rounded-3xl border border-seam p-7 transition hover:border-ink"
+          >
+            <p class="kicker">Essay · 6 min</p>
+            <h3 class="mt-4 font-serif text-2xl leading-snug text-balance">
+              Why every window should frame one thing
+            </h3>
+            <p class="mt-6 text-sm text-ash">March 2027</p>
+          </article>
+          <article class="w-80 shrink-0 snap-start rounded-3xl bg-clay p-7 text-white">
+            <p class="text-xs font-semibold tracking-[0.25em] uppercase opacity-80">Award</p>
+            <h3 class="mt-4 font-serif text-2xl leading-snug text-balance">
+              The Reading Room wins the Nordic Light Prize
+            </h3>
+            <p class="mt-6 text-sm opacity-80">January 2027</p>
+          </article>
+          <article
+            class="w-80 shrink-0 snap-start rounded-3xl border border-seam p-7 transition hover:border-ink"
+          >
+            <p class="kicker">Process · 9 min</p>
+            <h3 class="mt-4 font-serif text-2xl leading-snug text-balance">
+              A year of drawings for a house in Porto
+            </h3>
+            <p class="mt-6 text-sm text-ash">November 2026</p>
+          </article>
+          <article
+            class="w-80 shrink-0 snap-start rounded-3xl border border-seam p-7 transition hover:border-ink"
+          >
+            <p class="kicker">Material · 4 min</p>
+            <h3 class="mt-4 font-serif text-2xl leading-snug text-balance">
+              Lime plaster, and why it breathes
+            </h3>
+            <p class="mt-6 text-sm text-ash">September 2026</p>
+          </article>
+          <article
+            class="w-80 shrink-0 snap-start rounded-3xl border border-seam p-7 transition hover:border-ink"
+          >
+            <p class="kicker">Studio · 3 min</p>
+            <h3 class="mt-4 font-serif text-2xl leading-snug text-balance">
+              We're hiring two architects in Lisbon
+            </h3>
+            <p class="mt-6 text-sm text-ash">August 2026</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- contact: each field checks itself; user-invalid: shows a problem only once the field
+           was left (lib/contact.js sends it) -->
+      <section id="contact" class="mx-auto max-w-7xl scroll-mt-8 px-6 pb-24">
+        <form
+          id="contact-form"
+          class="group/form grid gap-12 rounded-[2rem] bg-white p-8 shadow-xl shadow-ink/5 sm:p-14 lg:grid-cols-[1fr_1.2fr] dark:bg-seam/40"
+          novalidate
+        >
+          <div>
+            <p class="kicker">Contact</p>
+            <h2 class="mt-3 font-serif text-5xl font-light text-balance">
+              Tell us about the place.
+            </h2>
+            <p class="mt-4 max-w-sm text-pretty text-ash">
+              A site, a sketch, a feeling about light. We answer every letter within a week.
+            </p>
+          </div>
+          <div class="space-y-6 group-data-done/form:hidden">
+            <label class="block">
+              <span class="text-sm font-semibold">Your name</span>
+              <input
+                name="name"
+                required
+                minlength="2"
+                placeholder="Ana Lopes"
+                class="peer mt-2 block w-full border-b-2 border-seam bg-transparent py-2 text-lg outline-none transition placeholder:text-ash/50 focus:border-clay user-invalid:border-rose-6"
+              />
+              <span class="mt-1 hidden text-sm text-rose-7 peer-user-invalid:block dark:text-rose-4"
+                >Tell us what to call you.</span
+              >
+            </label>
+            <label class="block">
+              <span class="text-sm font-semibold">Email</span>
+              <input
+                name="email"
+                type="email"
+                required
+                placeholder="ana@example.com"
+                class="peer mt-2 block w-full border-b-2 border-seam bg-transparent py-2 text-lg outline-none transition placeholder:text-ash/50 focus:border-clay user-invalid:border-rose-6"
+              />
+              <span class="mt-1 hidden text-sm text-rose-7 peer-user-invalid:block dark:text-rose-4"
+                >That doesn't look like an email address.</span
+              >
+            </label>
+            <label class="block">
+              <span class="text-sm font-semibold">The project</span>
+              <textarea
+                name="about"
+                rows="3"
+                placeholder="A house by the sea, about 200 m²…"
+                class="mt-2 block w-full resize-none border-b-2 border-seam bg-transparent py-2 text-lg outline-none transition field-sizing-content placeholder:text-ash/50 focus:border-clay"
+              ></textarea>
+            </label>
+            <button
+              class="inline-flex items-center gap-3 rounded-full bg-ink px-7 py-3.5 font-semibold text-bone transition hover:bg-clay active:scale-95 group-has-user-invalid/form:(pointer-events-none opacity-40)"
+            >
+              Send <kb-icon name="arrow-right" class="size-4"></kb-icon>
+            </button>
+          </div>
+          <p
+            data-sent
+            class="hidden animate-fade-in-up self-center font-serif text-4xl font-light group-data-done/form:block"
+          >
+            Thank you, <b class="font-normal text-clay italic"></b>. We'll write back within a week.
+          </p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="border-t border-seam px-safe pb-safe">
+      <div
+        class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-ash"
+      >
+        <p class="text-pretty">Atelier Nord · Rua das Flores 28, Porto · Fjellveien 4, Bergen</p>
+        <p>© 2027</p>
+      </div>
+    </footer>
+  </body>
+</html>

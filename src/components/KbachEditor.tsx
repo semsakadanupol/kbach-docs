@@ -9,6 +9,7 @@ import {
   WidgetType,
   scrollPastEnd,
   hoverTooltip,
+  tooltips,
   keymap,
   type DecorationSet,
   type ViewUpdate,
@@ -111,15 +112,34 @@ import { classListText, writtenFix } from "../playground/groups";
 // className = '…', and class="…" inside template strings.
 
 /**
- * html and js/ts are the reader's files. css (the generated stylesheet) and
- * native (the React Native style objects, as JavaScript) are Kbach's output:
- * read-only, never checked for classes, never formatted.
+ * html and js/ts are the reader's files, and so are style (a CSS file of
+ * their own), json and text (any other file they make). css (the generated
+ * stylesheet) and native (the React Native style objects, as JavaScript) are
+ * Kbach's output, and setup is a project's setup file (package.json,
+ * vite.config.js, babel.config.js: setupFiles.ts; setup-text: README.md,
+ * .gitignore): read-only, never checked for classes, never formatted.
  */
 export type EditorMode =
-  "html" | "js" | "ts" | "jsx" | "tsx" | "css" | "native";
+  | "html"
+  | "js"
+  | "ts"
+  | "jsx"
+  | "tsx"
+  | "css"
+  | "native"
+  | "setup"
+  | "setup-text"
+  | "style"
+  | "json"
+  | "text";
 
-/** Kbach's output, not the reader's code. */
-const generated = (mode: EditorMode) => mode === "css" || mode === "native";
+/** Kbach's output or a setup file, not the reader's code. */
+const generated = (mode: EditorMode) =>
+  mode === "css" || mode === "native" || mode === "setup" || mode === "setup-text";
+
+/** A file whose text holds no class lists: no class checks, swatches or class suggestions. */
+const noClasses = (mode: EditorMode) =>
+  generated(mode) || mode === "style" || mode === "json" || mode === "text";
 
 const modeFacet = Facet.define<EditorMode, EditorMode>({
   combine: (v) => v[0] ?? "html",
@@ -160,7 +180,7 @@ function classContext(
   state: EditorState,
   pos: number,
 ): { start: number; token: string } | null {
-  if (generated(state.facet(modeFacet))) return null;
+  if (noClasses(state.facet(modeFacet))) return null;
   const before = state.sliceDoc(Math.max(0, pos - 2000), pos);
   const html = state.facet(modeFacet) === "html";
   const inClassList = html ? null : classListOpen(before);
@@ -207,7 +227,7 @@ function tokenAt(
  */
 type ClassRange = { from: number; to: number; cls: string; text: string };
 function classRanges(doc: string, mode: EditorMode): ClassRange[] {
-  if (generated(mode)) return [];
+  if (noClasses(mode)) return [];
   const found: ClassRange[] = [];
   const addValue = (written: string, at: number) => {
     // a template's ${…} is code, not classes, spaces in it or not: `p-4 ${ active }`
@@ -874,20 +894,47 @@ const kbachLint = linter(
 // --- wrapping: at spaces, with the continuation indented under the code -------
 // The browser may break a line after any "-", which splits class names
 // (rounded-|2xl). Each run of non-space characters is marked nowrap, so a
-// wrap only happens at a space. Runs are capped at 60 characters, so a very
-// long token (a URL) can still break instead of running off the side.
-const nowrapRuns = new MatchDecorator({
-  regexp: /\S{1,60}/g,
-  decoration: Decoration.mark({ class: "cm-kb-run" }),
-});
+// wrap only happens at a space. A run is at most what fits in a row, less
+// room for indentation (60 characters in a wide editor, fewer beside the
+// Explorer or on a phone), so a token longer than that (a URL) still breaks
+// instead of running off the side: before a quote, =, < or / where it can
+// (src="…" | ></script>), else where the run ends.
+const runMark = Decoration.mark({ class: "cm-kb-run" });
+const runsOf = (cap: number) =>
+  new MatchDecorator({
+    regexp: new RegExp(
+      "\\S{1," + cap + "}(?=[\"'=<>/]|\\s|$)|\\S{1," + cap + "}",
+      "g",
+    ),
+    decoration: runMark,
+  });
+/** The longest run for this editor's width (a hidden editor has none yet: it's measured when shown). */
+function runCap(view: EditorView): number {
+  // (the room in view, from the text's left edge to the scroller's right, less the content's
+  // right padding: the content's own width grows to fit its widest nowrap run, so measuring it
+  // would keep a long run as wide as it is)
+  const left = view.contentDOM.getBoundingClientRect().left - view.scrollDOM.getBoundingClientRect().left + view.scrollDOM.scrollLeft;
+  const room = view.scrollDOM.clientWidth - left - 40;
+  const chars = Math.floor(room / view.defaultCharacterWidth);
+  return chars > 0 ? Math.max(16, Math.min(60, chars - 16)) : 60;
+}
 const nowrapPlugin = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
+    cap: number;
+    runs: MatchDecorator;
     constructor(view: EditorView) {
-      this.decorations = nowrapRuns.createDeco(view);
+      this.cap = runCap(view);
+      this.runs = runsOf(this.cap);
+      this.decorations = this.runs.createDeco(view);
     }
     update(u: ViewUpdate) {
-      this.decorations = nowrapRuns.updateDeco(u, this.decorations);
+      const cap = u.geometryChanged ? runCap(u.view) : this.cap;
+      if (cap !== this.cap) {
+        this.cap = cap;
+        this.runs = runsOf(cap);
+        this.decorations = this.runs.createDeco(u.view);
+      } else this.decorations = this.runs.updateDeco(u, this.decorations);
     }
   },
   { decorations: (p) => p.decorations },
@@ -1577,8 +1624,19 @@ function languageFor(mode: EditorMode): Extension {
   // the generated stylesheet: selectable, searchable, copyable, but Kbach writes it
   if (mode === "css")
     return [cssLanguage(), modeFacet.of(mode), EditorState.readOnly.of(true)];
-  if (mode === "native")
-    return [javascript(), modeFacet.of(mode), EditorState.readOnly.of(true)];
+  // (setup: JavaScript, or package.json, which reads as JavaScript too)
+  if (mode === "native" || mode === "setup")
+    return [
+      javascript({ jsx: true }),
+      modeFacet.of(mode),
+      EditorState.readOnly.of(true),
+    ];
+  if (mode === "setup-text")
+    return [modeFacet.of(mode), EditorState.readOnly.of(true)];
+  // the reader's own CSS, JSON and other files
+  if (mode === "style") return [cssLanguage(), modeFacet.of(mode)];
+  if (mode === "json") return [javascript(), modeFacet.of(mode)];
+  if (mode === "text") return [modeFacet.of(mode)];
   if (mode !== "html")
     return [
       javascript({
@@ -1885,6 +1943,9 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
           doc: value,
           extensions: [
             basicSetup,
+            // tooltips (hover, problems, suggestions) over the whole page: one that reaches past
+            // the code pane stays on top of the preview, not under it
+            tooltips({ parent: document.body }),
             // Tab takes the highlighted suggestion, as in VS Code; with no list open it falls
             // through to Emmet (ul>li*3) and then to indenting
             Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),

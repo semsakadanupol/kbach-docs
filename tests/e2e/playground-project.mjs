@@ -70,25 +70,27 @@ await p.waitForTimeout(1000);
 
 // --- the header names the example the code came from (the gallery button)
 const title = await p.evaluate(() => document.querySelector('button[aria-haspopup="dialog"] .truncate.font-semibold').textContent);
-check(title === 'Landing page', 'the gallery button names the example: Landing page (' + title + ')');
+check(title === 'Aurora', 'the gallery button names the example: Aurora (' + title + ')');
 
-// --- VS Code: the tabs, the status bar in Kbach's gold (no Explorer side panel)
-check(!(await p.$('nav[aria-label="Explorer"]')), 'there is no Explorer side panel');
+// --- VS Code: the Explorer, the tabs, the status bar in Kbach's gold
+const tree = await p.$$eval('nav[aria-label="Explorer"] button[data-path]', (els) => els.map((e) => e.dataset.path));
+check(['index.html', 'script.js', 'kbach.config.js', 'kbach.css', 'style.css', 'README.md'].every((x) => tree.includes(x)) && !tree.includes('native-styles.js'), 'the Explorer side panel lists the project’s files (a download’s): ' + tree.join(', '));
 const tabs = await p.$$eval('[role="tablist"][aria-label="Files"] [role="tab"]', (ts) => ts.map((x) => x.textContent.trim()));
 check(tabs.length === 5 && tabs[2].includes('kbach.config.js') && tabs[3].includes('kbach.css') && tabs[4].includes('native-styles.js'), 'the tabs show the three files, then kbach.css and native-styles.js: ' + tabs.join(' / '));
 const look = await p.evaluate(() => ({
   status: getComputedStyle(document.querySelector('section[aria-label="Code"] > div:last-of-type')).backgroundColor,
   color: getComputedStyle(document.querySelector('section[aria-label="Code"] > div:last-of-type')).color,
   editor: getComputedStyle(document.querySelector('.cm-editor:not([class*="hidden"])')).backgroundColor,
-  activeTab: getComputedStyle(document.querySelector('[role="tab"][aria-selected="true"]')).backgroundColor,
+  activeTab: getComputedStyle(document.querySelector('[role="tablist"][aria-label="Files"] [role="tab"][aria-selected="true"]')).backgroundColor,
 }));
 check(look.status === 'rgb(199, 162, 93)' && look.color === 'rgb(31, 26, 16)' && look.editor === 'rgb(255, 255, 255)' && look.activeTab === 'rgb(255, 255, 255)', 'the gold status bar with dark text; in light mode the Light editor and its open tab ' + JSON.stringify(look));
 // dark mode: VS Code's Dark+ (the editor follows the site's mode)
 await p.emulateMedia({ colorScheme: 'dark' });
-await p.waitForTimeout(400);
+// (the tab's color eases over: wait until it has settled)
+await p.waitForFunction(() => getComputedStyle(document.querySelector('[role="tablist"][aria-label="Files"] [role="tab"][aria-selected="true"]')).backgroundColor === 'rgb(30, 30, 30)', null, { timeout: 3000 }).catch(() => {});
 const darkLook = await p.evaluate(() => ({
   editor: getComputedStyle(document.querySelector('.cm-editor:not([class*="hidden"])')).backgroundColor,
-  activeTab: getComputedStyle(document.querySelector('[role="tab"][aria-selected="true"]')).backgroundColor,
+  activeTab: getComputedStyle(document.querySelector('[role="tablist"][aria-label="Files"] [role="tab"][aria-selected="true"]')).backgroundColor,
   tag: getComputedStyle(document.querySelector('.cm-editor:not([class*="hidden"]) .cm-content')).color,
 }));
 check(darkLook.editor === 'rgb(30, 30, 30)' && darkLook.activeTab === 'rgb(30, 30, 30)', 'in dark mode the Dark+ editor and its open tab ' + JSON.stringify(darkLook));
@@ -128,13 +130,15 @@ const until = async (fn, ok, arg) => {
 };
 const bgOf = (id) => getComputedStyle(document.getElementById(id)).backgroundColor;
 await openFile('index.html');
-await setEditor(cdnPage('<div id="brand" class="bg-brand p-4">brand</div>'));
-// the landing page's kbach.config.js has a brand color (amber-6): bg-brand is a class
-check((await lintFlags()).length === 0, 'bg-brand, from the example’s kbach.config.js, is a known class');
-const brandBg = await until(bgOf, (v) => v === 'rgb(245, 158, 11)', 'brand');
-check(brandBg === 'rgb(245, 158, 11)', 'and the CDN script gives it the config’s color, amber-6 (' + brandBg + ')');
+await setEditor(cdnPage('<div id="brand" class="bg-glow p-4">brand</div>'));
+// the first example's kbach.config.js has a glow color (violet-6 in light mode): bg-glow is a class
+check((await lintFlags()).length === 0, 'bg-glow, from the example’s kbach.config.js, is a known class');
+const glowBg = await until(bgOf, (v) => v === 'rgb(139, 92, 246)', 'brand');
+check(glowBg === 'rgb(139, 92, 246)', 'and the CDN script gives it the config’s color, violet-6 (' + glowBg + ')');
 await openFile('kbach.config.js');
 await setEditor("window.kbachConfig = {\n  darkMode: 'class',\n  extend: { colors: { brand: '#ff0000', tide: '#0e7490' } },\n};");
+await openFile('index.html');
+await setEditor(cdnPage('<div id="brand" class="bg-brand p-4">brand</div>'));
 const red = await until(bgOf, (v) => v === 'rgb(255, 0, 0)', 'brand');
 check(red === 'rgb(255, 0, 0)', 'a brand color in kbach.config.js styles bg-brand on the page: a fresh page runs the file (' + red + ')');
 await openFile('index.html');

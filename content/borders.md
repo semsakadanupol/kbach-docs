@@ -43,6 +43,27 @@ To round only some corners, add a side or a corner: `rounded-t-lg` rounds the to
 
 Pick one or two radii for your whole design and stick to them. Buttons at `rounded-lg` and cards at `rounded-2xl` look like they belong together.
 
+## Corner shape {#corner-shape}
+
+`rounded-*` says how big a corner is, and `corner-*` what it looks like. The most useful is `corner-squircle`, the soft, almost square corner of phone app icons. Without a `rounded-*` there's nothing to shape.
+
+```preview
+<div class="flex flex-wrap gap-4 font-mono text-xs text-white">
+  <div class="grid size-20 place-items-center rounded-3xl bg-sky-6">round</div>
+  <div class="grid size-20 place-items-center rounded-3xl corner-squircle bg-sky-6">squircle</div>
+  <div class="grid size-20 place-items-center rounded-3xl corner-bevel bg-violet-6">bevel</div>
+  <div class="grid size-20 place-items-center rounded-3xl corner-scoop bg-violet-6">scoop</div>
+  <div class="grid size-20 place-items-center rounded-3xl corner-notch bg-pink-6">notch</div>
+  <div class="grid size-20 place-items-center rounded-3xl corner-t-bevel bg-pink-6">t-bevel</div>
+</div>
+```
+
+A side or a corner works as in `rounded-*`: `corner-t-bevel`, `corner-br-notch`. The border and the shadow follow the shape.
+
+Chrome and Edge draw these. Other browsers show ordinary round corners, so use them as a nice extra. For a shape every browser cuts, see [Clip to a shape](/effects#clip). Web only.
+
+::classes corner-round corner-squircle corner-bevel corner-scoop corner-notch corner-square corner-t-squircle corner-b-bevel corner-tl-scoop corner-br-notch corner-[superellipse(1.5)]
+
 ## Border width
 
 How thick the line is. A bare `border` is 1px, the usual choice. Numbers are pixels: `border-2` is 2px and `border-4` 4px. (Unlike spacing, they aren't multiplied by 4.)

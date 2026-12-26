@@ -25,13 +25,14 @@ export interface PageInfo {
 
 export const NAV: { title: string; pages: string[] }[] = [
   { title: 'Getting started', pages: ['introduction', 'installation', 'quick-start', 'editor-setup'] },
-  { title: 'Core concepts', pages: ['how-it-works', 'utility-classes', 'variants', 'colors', 'dark-mode', 'dynamic-classes'] },
+  { title: 'Core concepts', pages: ['how-it-works', 'utility-classes', 'variants', 'colors', 'icons', 'dark-mode', 'dynamic-classes'] },
   { title: 'Platforms', pages: ['web', 'react-native', 'plain-html'] },
   {
     title: 'Utilities',
     pages: [
       'layout', 'flexbox-grid', 'spacing', 'sizing', 'typography', 'backgrounds', 'borders', 'effects',
-      'filters', 'tables', 'transitions-animation', 'transforms', 'interactivity', 'svg', 'accessibility',
+      'filters', 'tables', 'transitions-animation', 'ready-made-animations', 'transforms', 'interactivity', 'svg', 'accessibility',
+      'fluid-sizes', 'anchored-popups',
       // the variants, one page per kind (Variants in Core concepts is the overview)
       'states', 'position', 'pseudo-elements', 'group-peer-has', 'media-queries', 'attribute-variants',
     ],

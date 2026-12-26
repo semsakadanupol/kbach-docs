@@ -1,6 +1,6 @@
 ---
 title: Transitions & Animation
-description: Which properties transition, how long, with what easing and delay, and the built-in spin, ping, pulse and bounce animations.
+description: Which properties transition, how long, with what easing and delay, plus springy curves and the everyday loading animations.
 ---
 
 Without help, a change on the page happens instantly: a button turns from blue to violet in a single frame. A **transition** makes the change take a moment, so the color fades across instead. An **animation** is movement that runs by itself, like a spinning loader, with no hover or click needed.
@@ -78,9 +78,19 @@ The **easing**: whether the change goes at one steady speed or speeds up and slo
 | `ease-out` | Starts fast, ends slow, like something settling. Good for things arriving. |
 | `ease-in-out` | Slow, fast, slow. Good for things moving from one place to another. |
 
+These have more character. Keep them for movement and size; a color can't overshoot:
+
+| Class | Feels like |
+| :-- | :-- |
+| `ease-in-back` `ease-out-back` `ease-in-out-back` | Pulls back a little first, or goes a little too far and returns |
+| `ease-in-expo` `ease-out-expo` `ease-in-out-expo` | Like `ease-in`, `ease-out` and `ease-in-out`, but much sharper |
+| `ease-spring` | A soft spring that settles. Needs a longer duration, 500ms or more |
+| `ease-elastic` | A loose spring that swings past the end a few times |
+| `ease-bounce` | A ball that bounces before it lies still |
+
 For any other curve, write a `cubic-bezier()` in brackets.
 
-::classes ease-linear ease-in ease-out ease-in-out ease-initial ease-[cubic-bezier(0.22,1,0.36,1)]
+::classes ease-linear ease-in ease-out ease-in-out ease-in-back ease-out-back ease-in-out-back ease-in-expo ease-out-expo ease-in-out-expo ease-spring ease-elastic ease-bounce ease-initial ease-[cubic-bezier(0.22,1,0.36,1)]
 
 ```preview
 <div class="group space-y-2 rounded-xl bg-gray-1 p-4 font-mono text-xs text-white dark:bg-gray-9">
@@ -89,10 +99,12 @@ For any other curve, write a `cubic-bezier()` in brackets.
   <div class="w-24 rounded-md bg-violet-6 px-2 py-1 transition-all duration-700 ease-in group-hover:w-full">ease-in</div>
   <div class="w-24 rounded-md bg-pink-6 px-2 py-1 transition-all duration-700 ease-out group-hover:w-full">ease-out</div>
   <div class="w-24 rounded-md bg-amber-6 px-2 py-1 transition-all duration-700 ease-in-out group-hover:w-full">ease-in-out</div>
+  <div class="w-24 rounded-md bg-emerald-7 px-2 py-1 transition-all duration-700 ease-spring group-hover:w-4/5">ease-spring</div>
+  <div class="w-24 rounded-md bg-rose-6 px-2 py-1 transition-all duration-700 ease-bounce group-hover:w-4/5">ease-bounce</div>
 </div>
 ```
 
-All four bars take 700ms. Watch how differently they get there.
+All six bars take 700ms. Watch how differently they get there.
 
 ## Transition delay
 
@@ -102,7 +114,7 @@ Waits before the change starts. Give the items of a list growing delays (`delay-
 
 ## Animation
 
-An animation plays by itself, and keeps repeating. Four come built in, each with a usual job:
+An animation plays by itself. These four keep repeating, each with a usual job:
 
 | Class | Use it for |
 | :-- | :-- |
@@ -123,6 +135,8 @@ An animation plays by itself, and keeps repeating. Four come built in, each with
 ```
 
 The ping dot is two circles on top of each other: the one behind has `animate-ping` and grows outward, and the one in front stays still.
+
+There are about fifty more, to fade, slide, pop, shake and shimmer things, with classes for their speed and delay, for lists that arrive one by one, and for animations that follow the scroll. See [Ready-made animations](/ready-made-animations).
 
 ## Custom animations {#custom-animations}
 

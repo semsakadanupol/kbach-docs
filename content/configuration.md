@@ -245,7 +245,7 @@ compose: {
 ## When changes apply {#when-changes-apply}
 
 - **Vite and Next.js:** save the file and the CSS is rebuilt, no restart needed. If the file has a mistake mid-edit, the terminal says so and the last working config stays in use.
-- **React Native:** restart Metro with its cache cleared: `npx expo start --clear` or `npx react-native start --reset-cache`.
+- **React Native:** restart Metro with its cache cleared: `npx expo start --clear`.
 - **Plain HTML:** reload the page. To change the settings while the page runs, call `Kbach.config({ ... })`.
 - **At runtime in React:** to change the theme while the app runs, after a login for example, call `applyKbachConfig(config)`. See the [React API](/react-api#applykbachconfig).
 
@@ -272,7 +272,7 @@ Look in your `package.json`. If it has `"type": "module"` (projects made from th
 - **A setting outside `extend`.** `export default { colors: { … } }` is ignored: colors go in `extend.colors` (or `theme.colors`). `darkMode` and `compose` are the settings that go at the top level.
 - **`theme` instead of `extend`.** Your colors work but every built-in one is gone. Use `extend` to add.
 - **`module.exports` in a `"type": "module"` project.** Use `export default`, as explained [above](#export-default-or-module-exports).
-- **No restart on React Native.** Metro keeps the old config until you start it with `--clear` (Expo) or `--reset-cache`.
+- **No restart on React Native.** Metro keeps the old config until you start it with `npx expo start --clear`.
 
 ## Recap {#recap}
 

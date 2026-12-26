@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clsx } from '@kbach/react';
+import { useScrollLock } from '../lib/scrollLock';
 
 // The playground's command palette, like VS Code's: Ctrl+Shift+P (or F1) lists commands, Ctrl+P the
 // files. Every typed word must match, in any order. A leading ">" switches the file list to
@@ -45,6 +46,7 @@ export function CommandPalette({
   );
 
   useEffect(() => input.current?.focus(), []);
+  useScrollLock(true);
   // the highlighted row stays in view
   useEffect(() => {
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });

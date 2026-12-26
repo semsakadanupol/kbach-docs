@@ -1,6 +1,6 @@
 // The generated CSS as an editor tab (kbach.css), and scrolling past the last line.
 import { chromium } from 'playwright';
-import { cdnPage } from './example-link.js';
+import { cdnPage, openExample } from './example-link.js';
 import { check, finish, pageErrors } from './check.js';
 
 const b = await chromium.launch();
@@ -10,6 +10,8 @@ const errors = pageErrors(p);
 await p.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'networkidle' });
+// the landing test page (tests/e2e/fixtures): one page, its own config, no other files
+await openExample(p, 'http://localhost:5176', 'landing');
 await p.waitForTimeout(1200);
 
 const tab = (name) => p.locator('[role="tablist"][aria-label="Files"] [role="tab"]', { hasText: name });

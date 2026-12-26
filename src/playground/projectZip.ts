@@ -3,15 +3,19 @@
 //   An HTML page: index.html, kbach.config.js, script.js (with script.ts, the script.js it
 //   compiles to, since a browser can't run TypeScript), kbach.css (the CSS for its classes, so
 //   the page is styled from the first paint; the CDN script styles what a script adds later and
-//   runs dark mode), style.css (the preview's page basics) and a README.
-//   A React page: a Vite project as the Installation page sets one up: package.json,
-//   vite.config, index.html, src/main, src/App, src/kbach.css (the plugin rewrites it on the
-//   first run), kbach.config.js, .gitignore and a README.
+//   runs dark mode), and its setup files.
+//   A React page: a Vite project as the Installation page sets one up: index.html, src/App,
+//   src/kbach.css (the plugin rewrites it on the first run), kbach.config.js and its setup files.
+//   A React Native page: an Expo app: App.jsx, kbach.config.js and its setup files.
+// The setup files (package.json, vite.config, app.json, README.md, …) are the ones the
+// playground's Explorer shows: setupFiles.ts. The reader's own files (userFiles.ts) go in at
+// their paths; an empty folder keeps a .gitkeep, as git can't hold an empty one.
 import { strToU8, zipSync } from 'fflate';
 import { renameScriptTag } from './cdn';
+import { setupFiles, usesIcons, usesSafeArea, usesSvg } from './setupFiles';
 
 export interface ProjectInput {
-  mode: 'html' | 'react';
+  mode: 'html' | 'react' | 'native';
   /** the folder's name (and the .zip's) */
   name: string;
   html: string;
@@ -24,11 +28,11 @@ export interface ProjectInput {
   kbachCss: string;
   /** an HTML page: the preview's page basics (style.css) */
   basics: string;
-  /** @kbach/react's version, for package.json */
+  /** Kbach's version, for package.json */
   kbachVersion: string;
+  /** the reader's own files, by path (a path ending in / is an empty folder) */
+  extra?: Record<string, string>;
 }
-
-const SITE = 'https://kbach.vercel.app';
 
 /** One line before the line that holds `close` (a closing tag), indented as that tag's children. */
 function insertBefore(html: string, close: RegExp, line: string): string {
@@ -39,12 +43,22 @@ function insertBefore(html: string, close: RegExp, line: string): string {
 
 const withNewline = (text: string) => (text.endsWith('\n') ? text : text + '\n');
 
-/** CSS a rule to a line ("a { … } b { … }" → one rule per line). */
-const ruleLines = (css: string) => css.replace(/\}\s*/g, '}\n').trim() + '\n';
-
 /** The project's files, by path inside its folder. */
 export function projectFiles(p: ProjectInput): Record<string, string> {
-  return p.mode === 'react' ? reactProject(p) : htmlProject(p);
+  const files = p.mode === 'react' ? reactProject(p) : p.mode === 'native' ? nativeProject(p) : htmlProject(p);
+  // (the kind's own files win a clash: the playground never lets one happen)
+  for (const [path, text] of Object.entries(p.extra ?? {})) {
+    const at = path.endsWith('/') ? path + '.gitkeep' : path;
+    if (!(at in files)) files[at] = text;
+  }
+  return files;
+}
+
+/** The kind's setup files (setupFiles.ts), by path. */
+function setup(p: ProjectInput): Record<string, string> {
+  const code = [p.script, ...Object.values(p.extra ?? {})];
+  const opts = { hasScript: !!p.script.trim(), basics: p.basics, safeArea: code.some(usesSafeArea), icons: p.mode !== 'html' && code.some(usesIcons), svg: code.some(usesSvg) };
+  return Object.fromEntries(setupFiles(p.mode, p.lang, p.name, p.kbachVersion, opts).map((f) => [f.path, f.text]));
 }
 
 function htmlProject(p: ProjectInput): Record<string, string> {
@@ -57,7 +71,6 @@ function htmlProject(p: ProjectInput): Record<string, string> {
     'index.html': html,
     'kbach.config.js': withNewline(p.config),
     'kbach.css': withNewline(p.kbachCss),
-    'style.css': "/* The Kbach playground preview's page basics: its padding and default colors. */\n" + ruleLines(p.basics),
   };
   if (p.script.trim()) {
     if (ts) {
@@ -67,67 +80,31 @@ function htmlProject(p: ProjectInput): Record<string, string> {
       files['script.js'] = p.script;
     }
   }
-  files['README.md'] = [
-    '# ' + p.name,
-    '',
-    'A plain HTML page made in the [Kbach playground](' + SITE + '/playground).',
-    '',
-    '- `index.html`: the page. It loads `kbach.config.js`, then Kbach from its CDN, and its script.',
-    '- `kbach.config.js`: Kbach’s settings (`window.kbachConfig`). See [Plain HTML](' + SITE + '/plain-html).',
-    ...(p.script.trim() ? [ts ? '- `script.ts`: the page’s script, and `script.js`, what it compiles to (`index.html` loads that one).' : '- `script.js`: the page’s script.'] : []),
-    '- `kbach.css`: the CSS Kbach generated for the page’s classes, so it’s styled from the first paint. The CDN script styles what a script adds later, and runs dark mode.',
-    '- `style.css`: the playground preview’s page basics (padding, colors).',
-    '',
-    'Open it through a local server, not as a file: a browser won’t load a module script from `file://`.',
-    '',
-    '```sh',
-    'npx serve .',
-    '```',
-    '',
-  ].join('\n');
-  return files;
+  return { ...files, ...setup(p) };
 }
 
 function reactProject(p: ProjectInput): Record<string, string> {
   const x = p.lang === 'ts' ? 'tsx' : 'jsx';
-  const configExt = p.lang === 'ts' ? 'ts' : 'js';
   const html = insertBefore(p.html, /<\/body>/, '<script type="module" src="/src/main.' + x + '"></script>');
-  const pkg = {
-    name: p.name,
-    private: true,
-    version: '0.0.0',
-    type: 'module',
-    scripts: { dev: 'vite', build: 'vite build', preview: 'vite preview' },
-    dependencies: { '@kbach/react': '^' + p.kbachVersion, react: '^19.2.0', 'react-dom': '^19.2.0' },
-    devDependencies: { '@vitejs/plugin-react': '^6.3.0', vite: '^8.4.0' },
-  };
+  const { 'package.json': pkg, ...rest } = setup(p);
   return {
-    'package.json': JSON.stringify(pkg, null, 2) + '\n',
-    ['vite.config.' + configExt]: "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nimport { kbach } from '@kbach/react/vite';\n\nexport default defineConfig({\n  plugins: [kbach(), react()],\n});\n",
+    'package.json': pkg,
+    ...rest,
     'index.html': html,
-    ['src/main.' + x]:
-      "import { StrictMode } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport App from './App';\nimport './kbach.css';\n\ncreateRoot(document.getElementById('root')" +
-      (p.lang === 'ts' ? '!' : '') +
-      ').render(\n  <StrictMode>\n    <App />\n  </StrictMode>,\n);\n',
     ['src/App.' + x]: p.script,
     'src/kbach.css': withNewline(p.kbachCss),
     'kbach.config.js': withNewline(p.config),
-    '.gitignore': 'node_modules\ndist\n',
-    'README.md': [
-      '# ' + p.name,
-      '',
-      'A React page made in the [Kbach playground](' + SITE + '/playground), as a Vite project set up the way [Installation](' + SITE + '/installation) does.',
-      '',
-      '```sh',
-      'npm install',
-      'npm run dev',
-      '```',
-      '',
-      '- `src/App.' + x + '`: the page.',
-      '- `kbach.config.js`: Kbach’s settings, read by the plugin in `vite.config.' + configExt + '`.',
-      '- `src/kbach.css`: the CSS for your classes. The plugin writes it: don’t edit it by hand.',
-      '',
-    ].join('\n'),
+  };
+}
+
+function nativeProject(p: ProjectInput): Record<string, string> {
+  const x = p.lang === 'ts' ? 'tsx' : 'jsx';
+  const { 'package.json': pkg, ...rest } = setup(p);
+  return {
+    'package.json': pkg,
+    ...rest,
+    ['App.' + x]: p.script,
+    'kbach.config.js': withNewline(p.config),
   };
 }
 

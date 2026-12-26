@@ -1,5 +1,5 @@
 // Whether a class does anything on React Native, worked out from the engine
-// itself: resolve_style_json is the same Rust code the Android build runs.
+// itself: resolve_style_json is the Rust code that @kbach/react-native's JavaScript engine copies (a parity test keeps them equal).
 //
 // The engine's answer isn't enough on its own. For some classes it returns a
 // style property React Native doesn't have (`float`, `columns`, `display:
@@ -58,24 +58,38 @@ const PROPS: Record<string, readonly string[] | null> = {
   objectFit: ['contain', 'cover', 'fill', 'scale-down', 'none'],
 };
 
-/** A value React Native can't read: a CSS length with a unit, or a CSS-only keyword. */
-function unusable(prop: string, value: unknown): boolean {
+// The rule below, as JavaScript source: the playground's React Native preview runs it in its frame
+// (nativeModule.ts), so it draws only what a phone would. One text for both, so they can't differ.
+const UNUSABLE_SOURCE = `function unusable(prop, value) {
   if (typeof value === 'string') {
-    if (/^-?[\d.]+(px|rem|em|vw|vh|ch)$/.test(value)) return true;
-    if (/currentColor|inherit|var\(/.test(value)) return true;
-    // fonts the default theme names for the web; no phone has a font by these names
+    if (/^-?[\\d.]+(px|rem|em|vw|vh|ch)$/.test(value)) return true;
+    if (/currentColor|inherit|var\\(/.test(value)) return true;
     if (prop === 'fontFamily' && /^ui-/.test(value)) return true;
   }
   if (prop === 'zIndex' && typeof value !== 'number') return true;
   return false;
-}
-
-/** Whether one style property and its value do something on React Native. */
-export function nativeUses(prop: string, value: unknown): boolean {
-  if (!(prop in PROPS)) return false;
+}`;
+const USES_SOURCE = `function nativeUses(prop, value) {
+  if (!Object.prototype.hasOwnProperty.call(PROPS, prop)) return false;
   const allowed = PROPS[prop];
   if (allowed && !allowed.includes(String(value))) return false;
   return !unusable(prop, value);
+}`;
+
+/**
+ * `nativeUses` as JavaScript source, with its list: for a page of its own (the React Native
+ * preview). A value React Native can't read is a CSS length with a unit, or a CSS-only keyword;
+ * `ui-…` fonts are the web theme's, and no phone has a font by those names.
+ */
+export function nativeUsesSource(): string {
+  return 'const PROPS = ' + JSON.stringify(PROPS) + ';\n' + UNUSABLE_SOURCE + '\n' + USES_SOURCE + '\n';
+}
+
+const nativeUsesHere = new Function(nativeUsesSource() + 'return nativeUses;')() as (prop: string, value: unknown) => boolean;
+
+/** Whether one style property and its value do something on React Native. */
+export function nativeUses(prop: string, value: unknown): boolean {
+  return nativeUsesHere(prop, value);
 }
 
 /**

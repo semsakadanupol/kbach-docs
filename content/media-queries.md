@@ -1,7 +1,7 @@
 ---
 title: Media and device variants
 nav: Media, devices
-description: Style for the screen size, dark mode, reduced motion, print, touch screens, high contrast and text direction, and size children by their container, with media and feature variants.
+description: Style for the screen size, dark mode, reduced motion, print, touch screens, high contrast and text direction, size children by their container, and react to scrolling, with media and feature variants.
 ---
 
 Some styles depend on the **device** and the **person's settings**, not on the element: a wider layout on a big screen, darker colors when the system is in dark mode, no animation for someone who turned motion off, no menu when printing. These variants ask the browser about the screen and the settings, and apply only when the answer is yes.
@@ -95,6 +95,38 @@ Now the children go side by side when the **parent** is at least 28rem (448px) w
 
 `@max-md:` applies below a size, and `@min-[...]:` / `@max-[...]:` take any width. Name a container when they're nested: `@container/sidebar` on the parent, `@md/sidebar:` on a child. `@container-size` also tracks the height, for the `cqh` and `cqb` units.
 
+## By the scroll: stuck, snapped and scrollable {#scroll-state}
+
+A header with `sticky top-0` scrolls with the page until it reaches the top, and stays there. It often wants a shadow then, and only then. `stuck:` knows when. Mark the sticky element with `@container-scroll-state`, and put `stuck:` on something **inside** it:
+
+```preview
+<div class="h-56 overflow-y-auto rounded-xl bg-gray-1 dark:bg-gray-9">
+  <p class="p-6 text-sm text-gray-8 dark:text-gray-3">Scroll this box ↓</p>
+  <div class="sticky top-0 @container-scroll-state">
+    <div class="bg-white px-6 py-3 font-semibold text-gray-12 transition stuck:(bg-indigo-6 text-white shadow-lg) dark:bg-gray-10 dark:text-white">Stuck to the top?</div>
+  </div>
+  <div class="space-y-3 p-6 text-sm text-gray-8 dark:text-gray-3">
+    <p>The bar turns blue while it's held at the top.</p><p>Row 2</p><p>Row 3</p><p>Row 4</p><p>Row 5</p><p>Row 6</p><p>Row 7</p><p>Row 8</p>
+  </div>
+</div>
+```
+
+```html
+<header class="sticky top-0 @container-scroll-state">
+  <div class="transition stuck:shadow-lg">…</div>
+</header>
+```
+
+| Variant | `@container-scroll-state` goes on | Applies when |
+| :-- | :-- | :-- |
+| `stuck:` `stuck-top:` `stuck-bottom:` `stuck-left:` `stuck-right:` | The `sticky` element | It's held at an edge |
+| `snapped:` `snapped-x:` `snapped-y:` | An item with `snap-center` or `snap-start` | The scroller rests on it |
+| `scrollable:` `scrollable-top:` `scrollable-bottom:` `scrollable-left:` `scrollable-right:` | The scrolling box | There's more that way: a "more below" arrow, or a "back to top" button |
+
+`not-` works too: `not-snapped:opacity-50` fades the slides next to the current one.
+
+Chrome and Edge can do this. Other browsers never apply these classes, so use them for extras, not for anything people need.
+
 ## On React Native {#on-react-native}
 
 `dark:` and the screen sizes work on a phone, against the system's color scheme and the window width. The other variants on this page, and container queries, do nothing there, with no error; they work on Expo Web. See [Variants on React Native](/variants#on-react-native).
@@ -107,6 +139,7 @@ In the [Playground](/playground), write `<div class="bg-rose-3 md:bg-emerald-3 p
 
 - **Desktop first.** `grid-cols-4 sm:grid-cols-1` is backwards; start with the phone: `grid-cols-1 lg:grid-cols-4`.
 - **Animations with no `motion-safe:`.** Some people get sick from them; it's one prefix.
+- **`stuck:` on the sticky element itself.** It goes on an element inside it.
 - **`@md:` with no `@container` parent.** A container query needs a parent marked `@container`.
 - **Confusing `md:` and `@md:`.** `md:` is the window (768px), `@md:` the parent (448px).
 

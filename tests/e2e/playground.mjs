@@ -25,13 +25,13 @@ const canvasEval = async (fn, arg) => {
   }
   throw new Error('canvas never settled');
 };
-await page.waitForFunction(() => document.querySelector('iframe[title="Playground canvas"]')?.srcdoc.includes('One set of classes'), null, { timeout: 15000 });
-await page.waitForTimeout(800);
-const landing = await canvasEval(() => ({
+await page.waitForFunction(() => document.querySelector('iframe[title="Playground canvas"]')?.srcdoc.includes('Notes that'), null, { timeout: 15000 });
+await page.waitForTimeout(1500);
+const first = await canvasEval(() => ({
   radius: getComputedStyle(document.querySelector('.rounded-xl')).borderTopLeftRadius,
-  command: document.getElementById('command').textContent,
+  plans: document.querySelectorAll('price-card h3').length,
 }));
-check(landing.radius === '12px' && landing.command === 'npm install @kbach/react', 'playground renders the first example and runs its script (' + JSON.stringify(landing) + ')');
+check(first.radius === '12px' && first.plans === 3, 'playground renders the first example and runs its script, which loads its components (' + JSON.stringify(first) + ')');
 // its own page: full screen, the code beside the preview, nothing of the docs around it
 const boxes = await page.evaluate(() => {
   const ed = document.querySelector('.cm-editor').closest('section').getBoundingClientRect();

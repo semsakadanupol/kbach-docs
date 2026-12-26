@@ -40,11 +40,10 @@ Which version of the engine runs depends on where the app runs:
 
 | Where | Engine |
 | :-- | :-- |
-| Android (development build or release) | The Rust engine, through a native module |
-| iOS (any build) and Expo Go | A JavaScript version of the engine. It covers the same everyday classes, with a few gaps |
+| Android and iOS: Expo Go, development and release builds | Kbach's engine in JavaScript, so there's no native code to build |
 | Expo Web | The same WebAssembly engine as the web, writing real CSS |
 
-[React Native](/react-native) lists what the JavaScript version leaves out, and which classes do nothing on a phone at all.
+[React Native](/react-native) lists which classes do nothing on a phone.
 
 ## In a plain HTML page: in the browser {#in-plain-html}
 

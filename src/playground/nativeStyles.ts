@@ -3,8 +3,8 @@ import { defaultTheme as webDefaults, type ThemeConfig } from '@kbach/react';
 import { nativeUses } from '../reference/native';
 
 // The playground's native-styles.js tab: what @kbach/react-native gives each
-// element of index.html. It asks resolve_style_json, the same Rust code the
-// Android build runs, then sorts what comes back with the docs' list of real
+// element of index.html. It asks resolve_style_json, the Rust code that
+// @kbach/react-native's JavaScript engine copies, then sorts what comes back with the docs' list of real
 // React Native style props (reference/native.ts): a property React Native
 // doesn't have is shown as ignored, and a class with nothing for React
 // Native under any width, mode or press is "web only". Call it after the

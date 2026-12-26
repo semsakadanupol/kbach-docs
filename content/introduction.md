@@ -32,7 +32,7 @@ Kbach has one engine, written in Rust, that knows what every class means. It run
 ::cards
 
 - **Web (React):** a plugin for Vite or Next.js finds the classes in your code when you build, and writes the CSS they need into one file. Nothing runs in the browser to style the page.
-- **React Native:** each element's classes are turned into a React Native style object when it renders, on Android, iOS and Expo.
+- **React Native:** each element's classes are turned into a React Native style object when it renders, in Expo, on Android, iOS and the web.
 - **Plain HTML:** one `<script>` tag from a CDN styles the page in the browser. No build step and no React.
 
 All three use the same class names, the same colors and the same settings file, `kbach.config.js`. A phone isn't a web page, though, so some classes (grid layouts, filters, gradients, transitions) only work on the web. [React Native](/react-native) says exactly what works there, and the reference tables mark every class that does nothing on a phone as **Web only**.
@@ -42,7 +42,7 @@ All three use the same class names, the same colors and the same settings file, 
 | Package | What it's for |
 | :-- | :-- |
 | `@kbach/react` | React on the web, with Vite, Next.js or any PostCSS setup |
-| `@kbach/react-native` | React Native and Expo: Android, iOS, Expo Go and Expo Web |
+| `@kbach/react-native` | Expo: Expo Go and Expo builds on Android and iOS, and Expo Web |
 | `@kbach/browser` | A plain HTML page, from a CDN |
 | `@kbach/cli` | Setting a project up (`init`) and checking it (`doctor`) |
 | Kbach IntelliSense | The VS Code extension: completion, hover and typo checks |

@@ -2,7 +2,6 @@
 import { readFileSync } from 'fs';
 import { strFromU8, unzipSync } from 'fflate';
 import { chromium } from 'playwright';
-import { openExample } from './example-link.js';
 import { check, finish, pageErrors } from './check.js';
 
 const b = await chromium.launch();
@@ -28,82 +27,53 @@ const inCanvas = async (fn, arg) => {
 // the editor's status bar: its problem count covers unknown classes in the HTML
 const status = () => p.$eval('section[aria-label="Code"] button[title$="problems"], section[aria-label="Code"] button[title="No problems"]', (e) => e.textContent.replace(/\s+/g, ''));
 const consoleErrors = () => p.$eval('button:has-text("Console")', (e) => e.querySelector('.bg-red-6')?.textContent ?? '0');
-// the playground's example (the landing page), opened as a share link
+// the playground's first example (Aurora), opened fresh
 const load = async () => {
-  await openExample(p, 'http://localhost:5176', '1-landing');
-  await p.waitForTimeout(700);
+  await p.goto('about:blank');
+  await p.goto('http://localhost:5176/playground?examples#example=aurora', { waitUntil: 'networkidle' });
+  await p.waitForSelector('.cm-content');
+  await p.waitForTimeout(1500);
 };
 
 await load();
 const problems = await status();
-check(problems === '⚠0✕0problems' && (await consoleErrors()) === '0', 'Landing page: every class is a Kbach class and the script runs without errors (' + problems + ')');
-
-// landing: switch package, copy
-await frame().click('button:has-text("React Native")');
-await frame().click('#copy');
-await p.waitForTimeout(300);
-const landing = await inCanvas(() => ({ cmd: document.getElementById('command').textContent, copy: document.getElementById('copy').textContent.trim(), pressed: document.querySelector('[data-cmd*="react-native"]').getAttribute('aria-pressed') }));
-check(landing.cmd === 'npm install @kbach/react-native' && landing.pressed === 'true' && (landing.copy === 'Copied' || landing.copy === 'Ctrl+C'), 'landing: picking React Native changes the command, Copy answers (' + JSON.stringify(landing) + ')');
-// landing on a phone: the links hide behind the menu button, which opens and closes them
+check(problems === '⚠0✕0problems' && (await consoleErrors()) === '0', 'Aurora: every class is a Kbach class and the script runs without errors (' + problems + ')');
+// its parts are files of their own: script.js imports them, and the custom elements draw
+const parts = await inCanvas(() => ({ header: !!document.querySelector('site-header header'), cards: document.querySelectorAll('feature-card').length, prices: document.querySelectorAll('price-card h3').length }));
+check(parts.header && parts.cards > 0 && parts.prices === 3, 'Aurora: its components (components/*.js) load and draw ' + JSON.stringify(parts));
+// on a phone: the links hide behind the menu button, which opens them
 await p.click('button[aria-label="Phone"]');
 await p.waitForTimeout(900);
-const menuState = () => inCanvas(() => ({ button: !!document.querySelector('#menu-button').offsetParent, open: !!document.querySelector('#mobile-menu').offsetParent, expanded: document.querySelector('#menu-button').getAttribute('aria-expanded') }));
+const menuState = () => inCanvas(() => ({ button: !!document.querySelector('[data-menu]').offsetParent, open: !!document.querySelector('[data-links]').offsetParent, expanded: document.querySelector('[data-menu]').getAttribute('aria-expanded') }));
 const closed = await menuState();
-await frame().click('#menu-button');
+await frame().click('[data-menu]');
 await p.waitForTimeout(300);
 const opened = await menuState();
-await frame().click('#mobile-menu a:has-text("Docs")');
-await p.waitForTimeout(300);
-const afterLink = await menuState();
-check(closed.button && !closed.open && opened.open && opened.expanded === 'true' && !afterLink.open, 'landing on a phone: the menu button opens the links, a link closes them ' + JSON.stringify({ closed, opened, afterLink }));
-await p.click('button[aria-label="Fill"]');
+check(closed.button && !closed.open && opened.open && opened.expanded === 'true', 'Aurora on a phone: the menu button opens the links ' + JSON.stringify({ closed, opened }));
+await p.click('button[aria-label="Desktop"]');
 await p.waitForTimeout(900);
-check(!(await menuState()).button, 'landing, wide: no menu button (the links are in the bar)');
-// "Back to top" must not point at the sticky bar, which is always in view, so nothing would scroll
-await inCanvas(() => document.querySelector('footer').scrollIntoView());
-await p.waitForTimeout(800);
-const scrolledTo = await inCanvas(() => scrollY);
-await frame().click('footer a:has-text("Back to top")');
-await p.waitForTimeout(1500);
-const backAt = await inCanvas(() => scrollY);
-check(scrolledTo > 500 && backAt === 0, 'landing: Back to top scrolls back to the top (' + scrolledTo + ' → ' + backAt + ')');
-
-// the official logo: it loads in the preview, the light one in light mode and the dark one in dark
-const logo = () =>
-  inCanvas(() =>
-    [...document.querySelectorAll('header img')].map((i) => ({ src: i.getAttribute('src'), loaded: i.naturalWidth > 0, shown: !!i.offsetParent })),
-  );
-const lightLogo = await logo();
-check(lightLogo.length === 2 && lightLogo.every((l) => l.loaded) && lightLogo.find((l) => l.shown)?.src === '/kbach-logo-light-64.png', 'landing: the header has the official logo, the light one in light mode ' + JSON.stringify(lightLogo));
-await p.click('button[aria-label="Preview in dark mode"]');
-await p.waitForTimeout(1500);
-const darkLogo = await logo();
-check(darkLogo.find((l) => l.shown)?.src === '/kbach-logo-64.png', 'landing: and the dark one in dark mode ' + JSON.stringify(darkLogo));
-await p.click('button[aria-label="Preview in light mode"]');
-await p.waitForTimeout(800);
-// the works-with strip: each one's official logo, loaded (its own items and the script's copies)
-const marks = await inCanvas(() => [...document.querySelectorAll('#marquee img')].map((i) => ({ src: i.getAttribute('src'), loaded: i.naturalWidth > 0 })));
-check(marks.length === 14 && marks.every((m) => m.loaded), 'landing: the works-with strip shows each official logo ' + JSON.stringify(marks.slice(0, 7).map((m) => m.src)));
-// Download: a .zip, each file on its own; a downloaded copy can't load
-// "/kbach-logo-64.png" from a disk, so its URLs are made full
+check(!(await menuState()).button, 'Aurora on a desktop: no menu button (the links are in the bar)');
+// Download: a .zip, each file on its own, the example's folders kept
 await p.click('button[aria-label="More"]');
 const download = p.waitForEvent('download');
 await p.click('[role="menuitem"]:has-text("Download")');
 const zipFile = await download;
 const zipped = Object.fromEntries(Object.entries(unzipSync(readFileSync(await zipFile.path()))).map(([k, v]) => [k, strFromU8(v)]));
-const saved = zipped['landing/index.html'] ?? '';
-check(zipFile.suggestedFilename() === 'landing.zip' && ['index.html', 'kbach.config.js', 'kbach.css', 'script.js', 'style.css', 'README.md'].every((f) => ('landing/' + f) in zipped), 'landing: Download gives landing.zip, its files apart: ' + Object.keys(zipped).join(', '));
-check(saved.includes('src="http://localhost:5176/kbach-logo-64.png"') && saved.includes('href="#top"'), 'landing: the downloaded page has the logo’s full URL (and #top left as it is)');
-check(saved.includes('<link rel="stylesheet" href="kbach.css" />') && saved.includes('<link rel="stylesheet" href="style.css" />') && saved.includes('<script src="kbach.config.js"></script>') && saved.includes('<script type="module" src="script.js"></script>') && zipped['landing/kbach.config.js'].includes('window.kbachConfig = {'), 'landing: index.html loads kbach.css, style.css, kbach.config.js (window.kbachConfig) and script.js, each a file of its own');
-// kbach.css is the generated CSS, the same as the kbach.css tab (2026-11-27: the zip had none for an HTML page)
+const saved = zipped['aurora/index.html'] ?? '';
+check(
+  zipFile.suggestedFilename() === 'aurora.zip' && ['index.html', 'kbach.config.js', 'kbach.css', 'script.js', 'style.css', 'README.md', 'components/price-card.js', 'lib/typewriter.js'].every((f) => ('aurora/' + f) in zipped),
+  'Aurora: Download gives aurora.zip, its files and folders apart: ' + Object.keys(zipped).join(', '),
+);
+check(saved.includes('<link rel="stylesheet" href="kbach.css" />') && saved.includes('<link rel="stylesheet" href="style.css" />') && saved.includes('<script src="kbach.config.js"></script>') && saved.includes('<script type="module" src="script.js"></script>') && zipped['aurora/kbach.config.js'].includes('window.kbachConfig = {'), 'Aurora: index.html loads kbach.css, style.css, kbach.config.js (window.kbachConfig) and script.js, each a file of its own');
+// kbach.css is the generated CSS, the same as the kbach.css tab
 await p.click('[role="tablist"][aria-label="Files"] [role="tab"]:has-text("kbach.css")');
 await p.waitForTimeout(300);
 await p.click('section[aria-label="Code"] button[aria-label="Copy code"]');
 await p.waitForTimeout(200);
 const tabCss = (await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
-const zipCss = zipped['landing/kbach.css'];
-check(zipCss.startsWith('/* kbach:start */') && zipCss.includes('.bg-brand') && zipCss.trimEnd() === tabCss.trimEnd(), 'landing: the zip’s kbach.css is the generated CSS, exactly the kbach.css tab (' + zipCss.length + ' bytes, .bg-brand in it)');
-check(!zipped['landing/style.css'].includes('.bg-brand') && zipped['landing/style.css'].includes('padding: 1.5rem'), 'landing: style.css is only the preview’s page basics');
+const zipCss = zipped['aurora/kbach.css'];
+check(zipCss.startsWith('/* kbach:start */') && zipCss.includes('.bg-canvas') && zipCss.trimEnd() === tabCss.trimEnd(), 'Aurora: the zip’s kbach.css is the generated CSS, exactly the kbach.css tab (' + zipCss.length + ' bytes, .bg-canvas in it)');
+check(!zipped['aurora/style.css'].includes('.bg-canvas') && zipped['aurora/style.css'].includes('padding: 1.5rem'), 'Aurora: style.css is only the preview’s page basics');
 await p.click('[role="tablist"][aria-label="Files"] [role="tab"]:has-text("index.html")');
 
 // Kbach help in the script editor: completion and checks inside classList.add('…')
@@ -138,14 +108,20 @@ const breaks = await p.evaluate(() => {
     const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
     let lastTop = null;
     let prevChar = '';
+    // (a token near a row's width, a long URL, may break inside: the editor lets it, so it can't run off the side)
+    const text = line.textContent;
+    const rowWidth = line.getBoundingClientRect().width;
+    let at = 0;
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      for (let i = 0; i < n.length; i++) {
+      for (let i = 0; i < n.length; i++, at++) {
         r.setStart(n, i);
         r.setEnd(n, i + 1);
-        const top = Math.round(r.getBoundingClientRect().top);
+        const box = r.getBoundingClientRect();
+        const top = Math.round(box.top);
         if (lastTop !== null && top > lastTop + 2) {
           wrapped++;
-          if (prevChar !== ' ') bad.push(prevChar + '|' + n.data[i]);
+          const token = (text.slice(0, at).match(/\S*$/)[0] + text.slice(at).match(/^\S*/)[0]).length;
+          if (prevChar !== ' ' && token * box.width < rowWidth * 0.6) bad.push(prevChar + '|' + n.data[i]);
         }
         lastTop = top;
         prevChar = n.data[i];

@@ -26,6 +26,8 @@ One thing that surprises people: Kbach's reset (a few base rules it adds for the
 | Show at most 3 lines | `line-clamp-3` |
 | A small label in capitals | `text-xs font-semibold tracking-wide uppercase` |
 | Make a paragraph easier to read | `leading-relaxed` and `max-w-prose` |
+| A headline that shrinks on a phone | `text-fluid-5xl` ([Fluid sizes](/fluid-sizes)) |
+| A gradient in the letters | `text-gradient bg-linear-to-r from-… to-…` |
 
 ## Font family
 
@@ -184,6 +186,35 @@ A slash sets the opacity: `text-gray-12/50` is half see-through. `text-current` 
   <p class="text-gray-12/50 dark:text-white/50">text-gray-12/50</p>
 </div>
 ```
+
+## Gradient text {#gradient-text}
+
+`text-gradient` fills the letters with the element's own background, and the usual gradient classes set its colors (see [Backgrounds](/backgrounds)):
+
+```preview
+<p class="inline-block bg-linear-to-r from-sky-6 via-violet-6 to-pink-6 text-4xl font-bold text-gradient">Colorful letters</p>
+```
+
+The gradient covers the whole box, so on a line shorter than its box you only see the first colors. `inline-block` or `w-fit` makes the box as wide as the text. Web only.
+
+::classes text-gradient
+
+## Text outline {#text-outline}
+
+`text-stroke-2` draws a 2px line around the letters, and `text-stroke-violet-6` colors it. For hollow letters, add `text-transparent`:
+
+```preview
+<div class="space-y-2 text-5xl font-black">
+  <p class="text-stroke-4 text-stroke-violet-6 text-white">Outlined</p>
+  <p class="text-stroke-2 text-stroke-violet-6 text-transparent">Hollow</p>
+</div>
+```
+
+- **Without a color, the line has the text's color,** so it only looks bolder. Hollow letters need a stroke color, or you see nothing at all.
+- Half of the line is outside the letter and half is behind it, so the letter keeps its shape. On hollow letters you see both halves, and in some fonts the places where two strokes of a letter overlap.
+- It's for big, bold text. Around small text it's hard to read. Web only.
+
+::classes text-stroke text-stroke-0 text-stroke-1 text-stroke-2 text-stroke-4 text-stroke-[0.05em] text-stroke-violet-6 text-stroke-black/50
 
 ## Text align
 

@@ -1,88 +1,113 @@
 import type { ScriptLang } from './script';
-import type { PlaygroundFiles } from './share';
+import type { PlaygroundFiles, PlaygroundMode } from './share';
+import type { UserFiles } from './userFiles';
 import { DEFAULT_CONFIG } from './config';
 import { configAsScript, withCdnSetup, withScriptTag } from './cdn';
-import { reactIndexFor } from './react';
+import { NATIVE_INDEX_HTML } from './nativeModule';
 
-// The playground's examples, one folder each in content/playground/ (outside the scanned folders:
-// their classes come from the engine at runtime). Every example is the same page twice, and the
-// header's HTML / React switch flips between them:
+// The playground's examples: three for each kind of page (HTML, React, React Native), one folder
+// each in content/playground/ (outside the scanned folders: their classes come from the engine at
+// runtime). A folder is the project as it would be on disk, in folders of reusable parts:
 //
-//   index.html             the HTML version, a whole document. Its <title> names the example
-//                          ("Navbar: links fold into a menu below md" is the name and its hint).
-//   script.js / script.ts  the HTML version's script (optional)
-//   App.jsx / App.tsx      the React version. Its index.html is made from the HTML one's
-//                          <html>, <title> and <body> tags (reactIndexFor), so the two match.
-//   kbach.config.js        both versions' config (optional)
+//   example.json        its kind, name, hint (what it shows) and tags
+//   index.html          an HTML page's page; a React page's index.html, as Vite has it (with its
+//                       <div id="root">). React Native has none.
+//   script.js           an HTML page's script, a module: it imports the folder's other files
+//   src/App.tsx         React's App (and src/components/…, src/lib/…)
+//   App.tsx             React Native's App (and components/…, lib/…)
+//   kbach.config.js     the config (optional)
+//
+// React and React Native are in TypeScript and JavaScript: every .tsx / .ts has its .jsx / .js
+// beside it, and the JS / TS switch loads the other set while the code is the example as it is.
+// The .tsx is the one to edit: tests/example-types.mjs checks that it type-checks, and that
+// without its types it's the .jsx (--write makes the .jsx from it).
 //
 // Every class must be a real Kbach class with the example's config
-// (tests/e2e/playground-examples-menu.mjs).
+// (tests/e2e/playground-examples.mjs).
 //
 // The first example is here; the others are in examplesMore.ts, loaded when needed. Every visit
-// starts from the first one's HTML version.
-import landingHtml from '../../content/playground/1-landing/index.html?raw';
-import landingScript from '../../content/playground/1-landing/script.js?raw';
-import landingApp from '../../content/playground/1-landing/App.jsx?raw';
-import landingConfig from '../../content/playground/1-landing/kbach.config.js?raw';
+// starts from the first one, an HTML page.
+import first from '../../content/playground/aurora/example.json?example';
 
 /** What an example shows off, for the gallery's tags. */
-export type ExampleTag = 'responsive' | 'dark' | 'animation' | 'states' | 'forms' | 'config' | 'typescript';
+export type ExampleTag = 'responsive' | 'dark' | 'animation' | 'states' | 'forms' | 'config' | 'components';
 
-export interface ExampleSource {
+/** An example's folder, as scripts/example-loader.cjs reads it. */
+export interface ExampleFolder {
+  /** the folder's name */
   id: string;
-  tags: ExampleTag[];
-  html: string;
-  script?: string;
-  /** the HTML version's script and the React version's App are TypeScript (script.ts, App.tsx) */
-  ts?: boolean;
-  app: string;
-  config?: string;
-}
-
-const FIRST: ExampleSource = { id: '1-landing', html: landingHtml, script: landingScript, app: landingApp, config: landingConfig, tags: ['responsive', 'animation', 'dark', 'config'] };
-
-export interface Example {
-  id: string;
+  kind: PlaygroundMode;
   name: string;
   hint: string;
   tags: ExampleTag[];
-  /** the HTML version: index.html and its script */
-  html: PlaygroundFiles;
-  /** the React version: App.jsx (index.html from the HTML version's tags) */
-  react: PlaygroundFiles;
+  /** the language it starts in (React and React Native; js if not given) */
+  lang?: ScriptLang;
+  /** every file but example.json, by its path in the folder */
+  files: Record<string, string>;
+}
+
+export interface Example {
+  id: string;
+  kind: PlaygroundMode;
+  name: string;
+  hint: string;
+  tags: ExampleTag[];
+  /** the example, in the language it starts in */
+  files: PlaygroundFiles;
+  /** in the other language, if it has one (React and React Native) */
+  other?: PlaygroundFiles;
 }
 
 const lf = (s: string) => s.replace(/\r\n/g, '\n');
-const DOC_TITLE = /<title>\s*(.*?)\s*<\/title>/i;
+// (preview.ts's mainScriptPath, without bringing preview.ts into every page that reads a link)
+const mainScriptPath = (kind: PlaygroundMode, lang: ScriptLang) => (kind === 'html' ? 'script.' + lang : (kind === 'react' ? 'src/App.' : 'App.') + (lang === 'ts' ? 'tsx' : 'jsx'));
+const SCRIPT_EXT = /\.(tsx?|jsx?)$/;
+const twinOf = (path: string) => path.replace(SCRIPT_EXT, (_, ext: string) => '.' + ({ tsx: 'jsx', ts: 'js', jsx: 'tsx', js: 'ts' } as Record<string, string>)[ext]);
+const isTs = (path: string) => /\.tsx?$/.test(path);
 
-function toExample({ id, html, script = '', ts = false, app, config, tags }: ExampleSource): Example {
-  const title = DOC_TITLE.exec(html)?.[1] ?? id;
-  // "Navbar: links fold into a menu below md" / "Pricing (try the widths)" → a name and a hint
-  const parts = /^(.*?)(?::\s*(.*)|\s*\((.*)\))?$/.exec(title)!;
-  const hint = parts[2] ?? parts[3] ?? '';
-  const lang: ScriptLang = ts ? 'ts' : 'js';
-  const cfg = lf(config || DEFAULT_CONFIG);
+/** The folder's files in one language: a file with a twin in the other language only in its own. */
+function filesIn(folder: ExampleFolder, lang: ScriptLang): PlaygroundFiles {
+  const { kind, files } = folder;
+  const main = mainScriptPath(kind, lang);
+  const config = lf(files['kbach.config.js'] ?? DEFAULT_CONFIG);
+  const extra: UserFiles = {};
+  for (const [path, text] of Object.entries(files)) {
+    if (path === 'index.html' || path === 'kbach.config.js' || path === main || path === mainScriptPath(kind, lang === 'ts' ? 'js' : 'ts')) continue;
+    if (SCRIPT_EXT.test(path) && twinOf(path) in files && isTs(path) !== (lang === 'ts')) continue;
+    extra[path] = lf(text);
+  }
+  const script = lf(files[main] ?? '');
+  const index = lf(files['index.html'] ?? '');
+  // a plain page loads the folder's config as a script (window.kbachConfig), then Kbach's CDN
+  // script, and its own script, when it has one, before </body> (cdn.ts)
+  const html = kind === 'html' ? (script.trim() ? withScriptTag(withCdnSetup(index), lang) : withCdnSetup(index)) : kind === 'react' ? index : NATIVE_INDEX_HTML;
+  return { html, script, lang, config: kind === 'html' ? configAsScript(config) : config, mode: kind, extra };
+}
+
+function toExample(folder: ExampleFolder): Example {
+  const lang: ScriptLang = folder.lang ?? 'js';
+  const otherLang: ScriptLang = lang === 'ts' ? 'js' : 'ts';
+  const hasOther = mainScriptPath(folder.kind, otherLang) in folder.files;
   return {
-    id,
-    name: parts[1],
-    hint: hint ? hint[0].toUpperCase() + hint.slice(1) : '',
-    tags,
-    // the HTML version is a plain page: it loads the folder's config as a script (window.kbachConfig),
-    // then Kbach's CDN script, and its own script, when it has one, before </body> (cdn.ts)
-    html: { html: script.trim() ? withScriptTag(withCdnSetup(lf(html)), lang) : withCdnSetup(lf(html)), script: lf(script), lang, config: configAsScript(cfg), mode: 'html' },
-    react: { html: reactIndexFor(lf(html)), script: lf(app), lang, config: cfg, mode: 'react' },
+    id: folder.id,
+    kind: folder.kind,
+    name: folder.name,
+    hint: folder.hint,
+    tags: folder.tags,
+    files: filesIn(folder, lang),
+    ...(hasOther ? { other: filesIn(folder, otherLang) } : {}),
   };
 }
 
 /** The examples loaded so far: the first one (where every visit starts), and all of them after loadExamples(). */
-export const EXAMPLES: Example[] = [toExample(FIRST)];
+export const EXAMPLES: Example[] = [toExample(first)];
 
 let loading: Promise<void> | null = null;
 
 /**
- * The other examples (examplesMore.ts, 320 KB), kept out of the playground's own code since most
- * visits never open the gallery. Needed before the gallery, a link to an example, and a check of
- * code from elsewhere (needsExamples). Rejects when they can't load; the next call tries again.
+ * The other examples (examplesMore.ts), kept out of the playground's own code since most visits
+ * never open the gallery. Needed before the gallery, a link to an example, and a check of code
+ * from elsewhere (needsExamples). Rejects when they can't load; the next call tries again.
  */
 export function loadExamples(): Promise<void> {
   loading ??= import('./examplesMore').then(
@@ -100,16 +125,33 @@ export function examplesLoaded(): boolean {
   return EXAMPLES.length > 1;
 }
 
-const same = (a: PlaygroundFiles, b: PlaygroundFiles) => a.html === b.html && a.script === b.script && a.lang === b.lang && a.config === b.config && a.mode === b.mode;
+const sameFiles = (a: UserFiles, b: UserFiles) => {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => k in b && a[k] === b[k]);
+};
+// (a file of the reader's added, or one of the example's changed: it's the reader's page)
+const same = (a: PlaygroundFiles | undefined, b: PlaygroundFiles) =>
+  !!a && a.html === b.html && a.script === b.script && a.lang === b.lang && a.config === b.config && a.mode === b.mode && sameFiles(a.extra ?? {}, b.extra ?? {});
 
-/** The example these files are, untouched (in either version), if they are one. */
-export function exampleOf(files: PlaygroundFiles): Example | null {
-  return EXAMPLES.find((e) => same(e[files.mode], files)) ?? null;
+/**
+ * The example's files for this kind of page: in this language if it has one, else in the one it
+ * starts in. undefined: the example is another kind of page.
+ */
+export function exampleFiles(example: Example, mode: PlaygroundMode, lang?: ScriptLang): PlaygroundFiles | undefined {
+  if (mode !== example.kind) return undefined;
+  return lang && example.other?.lang === lang ? example.other : example.files;
 }
 
-/** Whether these files are the example's version of their kind, untouched. */
+const isVersionOf = (e: Example, files: PlaygroundFiles) => same(e.files, files) || same(e.other, files);
+
+/** The example these files are, untouched (in either language), if they are one. */
+export function exampleOf(files: PlaygroundFiles): Example | null {
+  return EXAMPLES.find((e) => isVersionOf(e, files)) ?? null;
+}
+
+/** Whether these files are the example, untouched, in either language. */
 export function isExampleAsIs(example: Example, files: PlaygroundFiles): boolean {
-  return same(example[files.mode], files);
+  return isVersionOf(example, files);
 }
 
 export function exampleById(id: string | null): Example | null {

@@ -33,6 +33,17 @@ Shade `6` sits roughly where `500` does, but the scale isn't a one-to-one renami
 - **`rotate-none` and `scale-none`** reset the combined `transform` rather than the separate CSS `rotate` and `scale` properties. It looks the same.
 - **A bare `text-shadow`** isn't a Tailwind class. Kbach keeps it as an extra.
 
+## Only in Kbach {#only-in-kbach}
+
+Classes Tailwind CSS doesn't have, all web only:
+
+- [Ready-made animations](/ready-made-animations): `animate-fade-in-up`, `animate-shake` and about fifty more, with `animate-delay-*`, `stagger-*` and `animate-on-view`.
+- [Fluid sizes and safe areas](/fluid-sizes): `text-fluid-5xl`, `p-fluid-4/16`, `pb-safe-or-4`.
+- [Anchored popups](/anchored-popups): `anchor/menu` and `anchored/menu anchor-bottom`.
+- [Grids that fit](/flexbox-grid#fit): `grid-cols-fit-64`.
+- [Scroll state](/media-queries#scroll-state): `stuck:`, `snapped:`, `scrollable-bottom:`.
+- [Corner shapes](/borders#corner-shape), [clip shapes](/effects#clip), [text outlines and gradient text](/typography#gradient-text), and [springy easing](/transitions-animation#transition-timing-function).
+
 ## Behavior {#behavior}
 
 - **`h-screen` and `w-screen`** are `100dvh` and `100dvw`, the part of the screen you can see, so a full-height page doesn't slide under a phone's address bar. Tailwind CSS uses `100vh` and `100vw`.

@@ -145,9 +145,11 @@ check((await flick(140)).left === 0, 'Phone: a flick back returns to the first c
 
 // --- Rotate
 const deviceBox = () => p.evaluate(() => {
-  const el = document.querySelector('iframe[title="Playground canvas"]').parentElement;
+  const el = document.querySelector('[data-device-box]');
+  // (the page's own drawing: the frame around it isn't 844:390)
+  const page = document.querySelector('iframe[title="Playground canvas"]').getBoundingClientRect();
   // (the computed transform: the inline one is already back to none while the turn animates)
-  return { transform: getComputedStyle(el).transform, w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height), sw: el.offsetWidth, sh: el.offsetHeight };
+  return { transform: getComputedStyle(el).transform, w: Math.round(page.width), h: Math.round(page.height), sw: el.offsetWidth, sh: el.offsetHeight };
 });
 await p.click('button[aria-label="Rotate to landscape"]');
 await p.waitForTimeout(80);
@@ -172,6 +174,73 @@ check(desk?.hover && !desk?.ontouch && !/url\(/.test(desk?.cursor ?? ''), 'Deskt
 await p.frameLocator(canvasEl).locator('#b').hover();
 await p.waitForTimeout(400);
 check((await bg()) !== before, 'Desktop: hover: works again (' + (await bg()) + ')');
+
+// --- the device drawn around the page (DeviceFrame.tsx), in the reader's own system's style: a
+// browser window on a desktop, with the address a dev server gives; a phone's status bar, camera
+// and home bar, around the page, which keeps its size
+const frameText = () => p.evaluate(() => document.querySelector('[data-device-box]').innerText.replace(/\s+/g, ' ').trim());
+const own = await p.evaluate(() => (/iPhone|iPad|iPod|Macintosh|Mac OS X/.test(navigator.userAgent) ? 'apple' : 'android'));
+check((await p.getAttribute('[data-device-box]', 'data-system')) === own, 'the devices start in the reader’s own system’s style (' + own + ')');
+check(/localhost:3000/.test(await frameText()), 'Desktop: a browser window, its address localhost:3000 (npx serve) (' + (await frameText()).slice(0, 80) + ')');
+await p.click('[role="group"][aria-label="Canvas size"] button[aria-label="Phone"]');
+await p.waitForTimeout(1200);
+const phoneFrame = () =>
+  p.evaluate(() => {
+    const box = document.querySelector('[data-device-box]');
+    const page = box.querySelector('iframe').getBoundingClientRect();
+    const r = box.getBoundingClientRect();
+    const bar = box.querySelector('[data-status-bar]');
+    const camera = box.querySelector('[data-camera]')?.getBoundingClientRect();
+    return {
+      text: bar?.innerText.trim() ?? '',
+      // (each icon drawn at its size: a class Kbach didn't find would leave it a dot)
+      icons: [...(bar?.querySelectorAll('svg') ?? [])].map((s) => Math.round(s.getBoundingClientRect().height / (box.firstElementChild.getBoundingClientRect().width / box.firstElementChild.offsetWidth))),
+      inBox: !!bar && bar.getBoundingClientRect().right <= r.right && bar.getBoundingClientRect().height > 0,
+      cameraLeft: camera ? camera.right <= page.left + 1 : null,
+      above: page.top - r.top,
+      below: r.bottom - page.bottom,
+    };
+  });
+for (const sys of ['android', 'apple']) {
+  await p.click('[aria-label="Device style"] button:nth-child(' + (sys === 'apple' ? 1 : 2) + ')');
+  await p.waitForTimeout(700);
+  const up = await phoneFrame();
+  check(up.text.startsWith('9:41') && up.icons.length === 3 && up.icons.every((h) => h >= 8) && up.above > up.below && up.below > 10, sys + ' phone: the status bar (9:41 and its icons) over the page, the home bar under it (' + JSON.stringify(up) + ')');
+  await p.click('button[aria-label="Rotate to landscape"]');
+  await p.waitForTimeout(900);
+  const turned = await phoneFrame();
+  check(turned.text.startsWith('9:41') && turned.inBox && turned.icons.every((h) => h >= 8) && turned.cameraLeft === true, sys + ' phone, turned: the status bar is still there, clear of the corners, and the camera is on the left (' + JSON.stringify(turned) + ')');
+  check((await inCanvas(() => innerWidth + 'x' + innerHeight)) === '844x390', sys + ' phone, turned: the page keeps 844×390');
+  await p.click('button[aria-label="Rotate to portrait"]');
+  await p.waitForTimeout(900);
+}
+check((await inCanvas(() => innerWidth + 'x' + innerHeight)) === '390x844' && (await p.evaluate(() => localStorage.getItem('kbach-playground-system'))) === 'apple', 'the page keeps the phone’s 390×844 in both styles; the style picked is remembered');
+
+// Android's two kinds of navigation: gestures (a thin bar) or 3 buttons (back, home, recents: at
+// the bottom, on the right once turned); an iPhone has gestures only, so there's no switch for it
+check((await p.locator('[aria-label="Android navigation"]').count()) === 0, 'iOS: no navigation switch (an iPhone has gestures only)');
+await p.click('[aria-label="Device style"] button:nth-child(2)');
+await p.click('[aria-label="Android navigation"] button:has-text("3 buttons")');
+await p.waitForTimeout(700);
+const navBar = () =>
+  p.evaluate(() => {
+    const box = document.querySelector('[data-device-box]');
+    const bar = box.querySelector('[data-button-bar]')?.getBoundingClientRect();
+    const page = box.querySelector('iframe').getBoundingClientRect();
+    return bar
+      ? { buttons: box.querySelector('[data-button-bar]').children.length, gesture: !!box.querySelector('[data-gesture-bar]'), below: bar.top >= page.bottom - 1, right: bar.left >= page.right - 1, tall: bar.height > bar.width }
+      : null;
+  });
+const upright = await navBar();
+check(upright?.buttons === 3 && !upright.gesture && upright.below, 'Android, 3 buttons: back, home and recents under the page, no gesture bar (' + JSON.stringify(upright) + ')');
+await p.click('button[aria-label="Rotate to landscape"]');
+await p.waitForTimeout(900);
+const sideways = await navBar();
+check(sideways?.right && sideways.tall && (await inCanvas(() => innerWidth + 'x' + innerHeight)) === '844x390', 'Android, 3 buttons, turned: the buttons go down the right side; the page keeps 844×390 (' + JSON.stringify(sideways) + ')');
+await p.click('button[aria-label="Rotate to portrait"]');
+await p.click('[aria-label="Android navigation"] button:has-text("Gestures")');
+await p.waitForTimeout(700);
+check((await navBar()) === null && (await p.locator('[data-device-box] [data-gesture-bar]').count()) === 1 && (await p.evaluate(() => localStorage.getItem('kbach-playground-nav'))) === 'gestures', 'Gestures: the thin bar again, and the choice is remembered');
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();

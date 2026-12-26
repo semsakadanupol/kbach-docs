@@ -6,7 +6,7 @@
 // talk goes through postMessage, tagged and stamped with this document's
 // generation so a message from a replaced canvas is ignored:
 //   in : html (morph the body to it), css (replace the stylesheet), dark
-//   out: ready, classes (newly seen class names), console, clear
+//   out: ready, classes (newly seen class names), console, clear, page (its title and edge colors)
 (function () {
   var me = document.currentScript;
   var GEN = Number(me.getAttribute('data-gen'));
@@ -287,13 +287,26 @@
   //   - a drag scrolls the page or the box under it, with a flick, and doesn't click or select
   //   - screen.width/height, screen.orientation, navigator.maxTouchPoints and ontouchstart are the
   //     device's, and a rotation fires orientationchange
-  // The page sets the device when it builds the canvas (data-device: touch,landscape,width,height)
-  // and sends changes as messages, so switching doesn't reload.
+  //   - a React Native app's safe area: window.__kbSafeArea, with a 'kb-safe-area' event when it
+  //     changes (the react-native-safe-area-context the preview loads reads them)
+  // The page sets the device when it builds the canvas (data-device: touch,landscape,width,height
+  // and the safe area's top,right,bottom,left) and sends changes as messages, so switching doesn't
+  // reload.
   var device = null;
   (function () {
     var d = (me.getAttribute('data-device') || '').split(',');
-    if (d.length === 4) device = { touch: d[0] === '1', landscape: d[1] === '1', w: Number(d[2]), h: Number(d[3]) };
+    if (d.length >= 4) device = { touch: d[0] === '1', landscape: d[1] === '1', w: Number(d[2]), h: Number(d[3]) };
+    if (device && d.length === 8) device.safe = { t: Number(d[4]), r: Number(d[5]), b: Number(d[6]), l: Number(d[7]) };
   })();
+  function safeArea() {
+    var s = device && device.safe;
+    var next = { top: s ? s.t : 0, right: s ? s.r : 0, bottom: s ? s.b : 0, left: s ? s.l : 0 };
+    var was = window.__kbSafeArea;
+    window.__kbSafeArea = next;
+    if (was && (was.top !== next.top || was.right !== next.right || was.bottom !== next.bottom || was.left !== next.left))
+      window.dispatchEvent(new Event('kb-safe-area'));
+  }
+  safeArea();
 
   var nativeMatchMedia = window.matchMedia;
   window.matchMedia = function (query) {
@@ -383,6 +396,7 @@
   function setDevice(next) {
     var turned = device && next && device.landscape !== next.landscape;
     device = next;
+    safeArea();
     touchGlobals();
     touchLook();
     applyScheme();
@@ -943,7 +957,35 @@
     restoreScroll();
     applyScheme();
     post({ type: 'ready' });
+    reportPage();
+    // (often: a color can change with a class, a stylesheet, a transition, a scroll)
+    setInterval(reportPage, 400);
   });
+
+  // --- for the device drawn around the canvas: the page's title, and the color at its top and its
+  // bottom edge, which a phone's status bar and home bar take on, as Safari does ------------------
+  var lastPage = '';
+  function colorAt(y) {
+    var el = document.elementFromPoint(window.innerWidth / 2, y);
+    for (; el && el.nodeType === 1; el = el.parentElement) {
+      var c = getComputedStyle(el).backgroundColor;
+      if (!c || c === 'transparent') continue;
+      // (a see-through color shows what's under it: look further down)
+      var a = /^rgba?\(([^)]*)\)/.exec(c);
+      var parts = a ? a[1].split(/[\s,\/]+/).filter(Boolean) : [];
+      if (parts.length > 3 && Number(parts[3]) < 0.5) continue;
+      return c;
+    }
+    return getComputedStyle(document.documentElement).backgroundColor || '';
+  }
+  function reportPage() {
+    if (!document.body) return;
+    var page = { type: 'page', title: document.title, top: colorAt(1), bottom: colorAt(window.innerHeight - 2) };
+    var key = page.title + '|' + page.top + '|' + page.bottom;
+    if (key === lastPage) return;
+    lastPage = key;
+    post(page);
+  }
   window.addEventListener('load', grown);
 
   // --- an HTML page's first CSS (canvas.ts, `first`): the CDN script's own rules take over ------

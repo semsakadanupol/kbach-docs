@@ -53,10 +53,10 @@ export function canvasDocument(opts: {
   inspecting?: boolean;
   /** where the last canvas was scrolled to: a re-run lands in the same place */
   scroll?: { x: number; y: number } | null;
-  /** React mode: the import map for react and react-dom goes first (react.ts) */
+  /** React or React Native: the import map for react and react-dom goes first (react.ts) */
   react?: boolean;
-  /** the code imports @kbach/react: its module (kbachModule.ts), in the import map too */
-  kbach?: string;
+  /** more in the import map: @kbach/react (kbachModule.ts), or React Native's modules (nativeModule.ts) */
+  imports?: Record<string, string>;
   /** a phone or tablet in the device view (touch), or Desktop; none for Fill (canvas-runtime.js) */
   device?: CanvasDevice | null;
 }): string {
@@ -74,7 +74,7 @@ export function canvasDocument(opts: {
     '<script>' + storage + '</script>' +
     // the variant-group expander, for the runtime: classes React or a script writes (canvas-groups.js)
     '<script>' + groups + '</script>' +
-    (opts.react || opts.kbach ? importMap(opts.kbach) : '') +
+    (opts.react || opts.imports ? importMap(opts.imports) : '') +
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<link rel="stylesheet" href="' +
     FONTS +
@@ -103,19 +103,24 @@ export function canvasDocument(opts: {
     .replace(SCRIPT_MARK, () => '<script type="module">\n' + opts.script!.replace(/<\/script/gi, '<\\/script') + '\n</script>');
 }
 
-/** The device the canvas emulates: its size, whether it's touch, and which way it's turned. */
+/**
+ * The device the canvas emulates: its size, whether it's touch, and which way it's turned. `safe`:
+ * a React Native app's safe area (it draws under the bars); a web page's is zero, as the bars are
+ * around it.
+ */
 export interface CanvasDevice {
   touch: boolean;
   landscape: boolean;
   w: number;
   h: number;
+  safe?: { t: number; r: number; b: number; l: number };
 }
 
 function runtimeTag(gen: number, offset: number, inspecting = false, scroll?: { x: number; y: number } | null, device?: CanvasDevice | null): string {
   return (
     '<script data-gen="' + gen + '" data-offset="' + offset + '"' +
     (inspecting ? ' data-inspect' : '') +
-    (device ? ' data-device="' + [device.touch ? 1 : 0, device.landscape ? 1 : 0, device.w, device.h].join(',') + '"' : '') +
+    (device ? ' data-device="' + [device.touch ? 1 : 0, device.landscape ? 1 : 0, device.w, device.h, ...(device.safe ? [device.safe.t, device.safe.r, device.safe.b, device.safe.l] : [])].join(',') + '"' : '') +
     (scroll && (scroll.x || scroll.y) ? ' data-scroll="' + Math.round(scroll.x) + ',' + Math.round(scroll.y) + '"' : '') +
     '>' + runtime + '</script>'
   );
@@ -128,7 +133,7 @@ function runtimeTag(gen: number, offset: number, inspecting = false, scroll?: { 
  * basics (`css`: canvasBase). `sandboxed`: it opens in a frame with no origin ("Open in a new
  * tab", sandboxedTab), so it first gets the canvas's localStorage (canvas-storage.js).
  */
-export function exportDocument(opts: { html: string; css: string; dark: boolean; script: string | null; react?: boolean; kbach?: string; sandboxed?: boolean }): string {
+export function exportDocument(opts: { html: string; css: string; dark: boolean; script: string | null; react?: boolean; native?: boolean; imports?: Record<string, string>; sandboxed?: boolean }): string {
   const page = pageParts(withFullUrls(opts.html));
   const own = page.head.trim();
   const lines = [
@@ -136,11 +141,14 @@ export function exportDocument(opts: { html: string; css: string; dark: boolean;
     opts.dark ? darkHtmlTag(page.htmlTag).replace(/ data-theme="dark">$/, '>') : page.htmlTag,
     page.headTag,
     ...(opts.sandboxed ? ['<script>' + storage + '</script>'] : []),
-    // React mode: react and react-dom, from esm.sh (and @kbach/react, when the code imports it)
-    ...(opts.react || opts.kbach ? [importMap(opts.kbach)] : []),
+    // React mode: react and react-dom, from esm.sh (and @kbach/react, when the code imports it;
+    // a React Native page's modules)
+    ...(opts.react || opts.imports ? [importMap(opts.imports)] : []),
     // index.html's own head (its meta tags and title); a page from before index.html had one gets these
     ...(own ? [own] : ['<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">', '<title>Kbach playground</title>']),
-    opts.react
+    opts.native
+      ? '<!-- Made in the Kbach playground: a React Native app, drawn with react-native-web as a phone draws it. Its styles are style objects; the CSS below is only the screen. -->'
+      : opts.react
       ? '<!-- Made in the Kbach playground. The CSS below is what Kbach generated for the classes on this page. -->'
       : '<!-- Made in the Kbach playground. Kbach styles the page from its CDN script, above; the CSS below is only the playground preview’s page basics (its padding and colors). -->',
     '<link rel="stylesheet" href="' + FONTS + '">',

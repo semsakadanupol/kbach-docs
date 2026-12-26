@@ -1,20 +1,19 @@
 // Opens a page in the playground as a share link (#code=…&js=…), the same
-// thing a reader gets from Share. The pages: the playground's own example
-// (content/playground/1-landing/, a folder) and the test pages in ./fixtures (navbar,
-// colors, toasts, checklist), each a body's markup plus an optional .js or
-// .ts file. A .js file, so run.mjs (which runs every .mjs here) doesn't
+// thing a reader gets from Share. The pages are the test pages in ./fixtures (landing, a whole
+// page; navbar, colors, toasts, checklist, a body's markup), each with an optional .js or .ts
+// file and .config.js. (The playground's examples are folders of many files: open those with
+// #example=<id>.) A .js file, so run.mjs (which runs every .mjs here) doesn't
 // treat it as a suite.
 import { readFileSync, existsSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const dirs = [join(here, 'fixtures'), join(here, '..', '..', 'content', 'playground')];
+const dirs = [join(here, 'fixtures')];
 const encode = (text) => Buffer.from(text, 'utf-8').toString('base64url');
 
 /**
- * The files of a page such as 'navbar' (a fixture: navbar.html, navbar.js or .ts, navbar.config.js)
- * or '1-landing' (an example's folder: index.html, script.js or .ts, kbach.config.js).
+ * The files of a test page such as 'navbar' (navbar.html, navbar.js or .ts, navbar.config.js).
  */
 function pageFiles(id) {
   for (const d of dirs) {
@@ -50,7 +49,7 @@ export function cdnPage(body, lang = 'js') {
   ].join('\n');
 }
 
-/** `/playground#code=…` for a page such as 'navbar' or '1-landing', its script and language included. */
+/** `/playground#code=…` for a test page such as 'navbar' or 'landing', its script and language included. */
 export function exampleLink(base, id) {
   const files = pageFiles(id);
   const html = readFileSync(files.html, 'utf-8').replace(/\r\n/g, '\n').replace(/^<!--.*?-->\s*\n?/, '');

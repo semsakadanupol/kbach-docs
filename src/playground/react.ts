@@ -17,10 +17,11 @@ const IMPORTS = {
 
 /**
  * The import map that lets `import { useState } from 'react'` work in the canvas (and in an
- * exported file); with `kbach` (kbachModule.ts's data: URL), `from '@kbach/react'` too.
+ * exported file), with `extra` entries: '@kbach/react' (kbachModule.ts's data: URL), or a React
+ * Native page's 'react-native' and '@kbach/react-native' (nativeModule.ts).
  */
-export function importMap(kbach?: string): string {
-  return '<script type="importmap">' + JSON.stringify({ imports: kbach ? { ...IMPORTS, '@kbach/react': kbach } : IMPORTS }) + '</script>';
+export function importMap(extra: Record<string, string> = {}): string {
+  return '<script type="importmap">' + JSON.stringify({ imports: { ...IMPORTS, ...extra } }) + '</script>';
 }
 
 /** index.html for a React page: the element the App is mounted in. */
@@ -39,17 +40,21 @@ export const REACT_INDEX_HTML = `<!doctype html>
 `;
 
 /**
- * A React page's index.html for an example: REACT_INDEX_HTML with the HTML version's <html>,
- * <title> and <body> tags (its body's classes, its language), so both versions look the same.
+ * A React page's index.html made from an HTML page's: REACT_INDEX_HTML with its <html>, <title>
+ * and <body> tags (its body's classes, its language) and the <link>s in its head (its fonts), so
+ * both look the same.
  */
 export function reactIndexFor(html: string): string {
   const tag = (name: string) => new RegExp('<' + name + '(?:\\s[^>]*)?>', 'i').exec(html)?.[0];
   const title = /<title>[\s\S]*?<\/title>/i.exec(html)?.[0];
+  const head = /<head[\s>][\s\S]*?<\/head>/i.exec(html)?.[0] ?? '';
+  const links = [...head.matchAll(/^([ \t]*)<link\b[^>]*>/gim)].map((m) => '    ' + m[0].trim());
   let page = REACT_INDEX_HTML;
   const htmlTag = tag('html');
   const bodyTag = tag('body');
   if (htmlTag) page = page.replace('<html lang="en">', htmlTag);
   if (title) page = page.replace('<title>React page</title>', title);
+  if (links.length) page = page.replace('  </head>', links.join('\n') + '\n  </head>');
   if (bodyTag) page = page.replace('<body>', bodyTag);
   return page;
 }
@@ -78,23 +83,29 @@ export function withMount(code: string): { code: string; error?: string } {
   return { code: code.replace(/\s*$/, '') + '\n' + mount + '\n' };
 }
 
-/**
- * Where App.jsx writes exactly these classes as one className="…" (or className={'…'})
- * value: the Inspector's way to change a React element's classes in the code. Null when no
- * literal has them (classes built with cn(), a variable or state) or more than one does
- * (it can't tell which element is which).
- */
-export function classLiteralFor(source: string, classes: string[]): { from: number; to: number } | null {
-  const want = [...classes].sort().join(' ');
-  if (!want) return null;
-  let found: { from: number; to: number } | null = null;
+/** Every className="…" (or className={'…'}) value in `source` with exactly these classes. */
+function classLiterals(source: string, want: string): { from: number; to: number }[] {
+  const found: { from: number; to: number }[] = [];
   for (const m of source.matchAll(/\bclassName\s*=\s*(?:\{\s*)?(["'`])((?:(?!\1)[^\\$])*)\1/g)) {
     if (m[2].split(/\s+/).filter(Boolean).sort().join(' ') !== want) continue;
-    if (found) return null;
     const from = m.index! + m[0].length - 1 - m[2].length;
-    found = { from, to: from + m[2].length };
+    found.push({ from, to: from + m[2].length });
   }
   return found;
+}
+
+/**
+ * Where exactly these classes are written as one className="…" value, in App.jsx or one of the
+ * reader's files (a component): the Inspector's way to change a React element's classes in the
+ * code. `files` is each file's key (whatever names it to the caller) and text. Null when no
+ * literal has them (classes built with clsx(), a variable or state) or more than one does (it
+ * can't tell which element is which).
+ */
+export function classLiteralIn<K extends string>(files: [K, string][], classes: string[]): { file: K; from: number; to: number } | null {
+  const want = [...classes].sort().join(' ');
+  if (!want) return null;
+  const found = files.flatMap(([file, text]) => classLiterals(text, want).map((at) => ({ file, ...at })));
+  return found.length === 1 ? found[0] : null;
 }
 
 /**

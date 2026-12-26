@@ -24,6 +24,13 @@ export function useOpenSearch(): () => void {
   return useContext(SearchContext);
 }
 
+const MenuContext = createContext<() => void>(() => {});
+
+/** Opens the menu with the docs' page list (a docs page's button on a tablet). */
+export function useOpenMenu(): () => void {
+  return useContext(MenuContext);
+}
+
 /**
  * Around every page: the header, the phone menu and search, and what the
  * whole site does on every page (the page-change bar, Ctrl+K, the browser
@@ -132,7 +139,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Header onMenu={() => setMenu(true)} onSearch={() => setSearching(true)} at={place} />
         <MobileNav open={menu} current={place === 'home' ? '' : slug} at={place} onClose={() => setMenu(false)} />
         <SearchDialog open={searching} onClose={() => setSearching(false)} />
-        {children}
+        <MenuContext.Provider value={() => setMenu(true)}>{children}</MenuContext.Provider>
       </div>
     </SearchContext.Provider>
   );

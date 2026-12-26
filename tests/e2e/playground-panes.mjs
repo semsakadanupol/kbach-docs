@@ -106,8 +106,8 @@ await p.click('button[aria-label="More"]');
 const phoneItems = await p.$$eval('[role="menu"][aria-label="More"] [role="menuitemradio"]', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent.trim()));
 // (and the site's Light / System / Dark theme: no room for its switch in a phone's header)
 check(
-  JSON.stringify(phoneItems) === JSON.stringify(['HTML page', 'React app (JSX)', 'Light theme', 'System theme', 'Dark theme']),
-  'phone: ⋯ has HTML / React and the site theme, and no layouts: ' + phoneItems.join(' / '),
+  JSON.stringify(phoneItems) === JSON.stringify(['HTML page', 'React app (JSX)', 'React Native app', 'Light theme', 'System theme', 'Dark theme']),
+  'phone: ⋯ has HTML / React / React Native and the site theme, and no layouts: ' + phoneItems.join(' / '),
 );
 await p.keyboard.press('Escape');
 check((await p.isVisible('nav[aria-label="Playground view"]')) && !(await p.isVisible('[role="separator"]')), 'phone: the Code / Preview bar instead of a splitter');

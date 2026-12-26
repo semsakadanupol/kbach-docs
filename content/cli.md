@@ -24,7 +24,8 @@ npx @kbach/cli init
 | Vite | `@kbach/react` | Adds `kbach()` to `vite.config.ts` and `import './kbach.css'` to your entry file |
 | Next.js | `@kbach/react` | Adds the plugin to `postcss.config.js` and the markers to `globals.css` |
 | Expo | `@kbach/react-native` | Adds the Babel plugin to `babel.config.js`, or creates the file |
-| React Native CLI | `@kbach/react-native` | The same, and offers to rebuild the Android app |
+
+In a React Native app without Expo, `init` changes nothing and says how to add Expo (`npx install-expo-modules@latest`).
 
 The questions are how [dark mode](/dark-mode) should switch (Vite and Next.js only; on a phone it follows the device), and whether to add Kbach's rules for AI assistants (see [ai](#ai)). It writes `kbach.config.js` only if you pick something other than following the system, and the file doesn't exist yet. Press Ctrl+C at a question and nothing has changed.
 
@@ -44,8 +45,7 @@ npx @kbach/cli doctor
 - the plugin is in `vite.config.ts`, `postcss.config.js` or `babel.config.js`,
 - `kbach.css` exists and is imported (Vite), or the markers are in `globals.css` (Next.js),
 - `kbach.config.js` parses,
-- there's only one copy of `react` and `react-native` (React Native),
-- the native module is in the last Android build (React Native CLI).
+- there's only one copy of `react` and `react-native` (Expo).
 
 It exits with code `0` when everything passes and `1` when something fails, so it works as a CI step. Add `--json` to get the results as JSON instead.
 

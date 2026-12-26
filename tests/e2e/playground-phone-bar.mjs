@@ -44,12 +44,12 @@ for (const [w, h] of [[320, 700], [360, 740], [390, 844], [768, 1024], [1440, 90
   if (phone) {
     // the key row types into the editor, and keeps the keyboard's focus there
     await p.click('[role="tablist"][aria-label="Files"] [role="tab"] >> nth=0');
-    // (at the end of the <meta charset> line, near the top and short enough not to wrap: the
-    // doctype and the skeleton's tags can't be typed into, and <body> is below the head's CDN
-    // setup, out of view on a phone)
+    // (at the end of the <meta charset> line, near the top: the doctype and the skeleton's tags
+    // can't be typed into, and <body> is below the head's CDN setup, out of view on a phone. On
+    // the narrowest phone the line wraps: End goes to the end of a row, so it's pressed again)
     const line = '.cm-editor:visible .cm-line:has-text("<meta charset")';
     await p.click(line);
-    await p.keyboard.press('End');
+    for (let i = 0; i < 3; i++) await p.keyboard.press('End');
     const before = await p.$eval(line, (l) => l.textContent);
     await p.click('[role="toolbar"][aria-label="Keys"] button[aria-label="Type <"]');
     await p.click('[role="toolbar"][aria-label="Keys"] button[aria-label="Type /"]');

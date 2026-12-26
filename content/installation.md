@@ -173,7 +173,7 @@ It works with Turbopack and with webpack, and keeps your own Turbopack rules and
 
 :::tab React Native {#react-native} icon=react note="Babel plugin"
 
-The same class names, turned into React Native styles when each element renders. Works on Android, iOS, Expo Go and Expo Web. Some classes only make sense in a browser and do nothing on a phone: [React Native](/react-native) says which.
+The same class names, turned into React Native styles when each element renders. Made for Expo: it works in Expo Go, in development and release builds on Android and iOS, and on Expo Web. It's plain JavaScript, so there's no native code to build. Some classes only make sense in a browser and do nothing on a phone: [React Native](/react-native) says which.
 
 ## Install the package {#rn-install}
 
@@ -194,26 +194,22 @@ bun add @kbach/react-native
 ```
 
 > [!TIP] Or let the CLI do it
-> `npx @kbach/cli init` installs the package and adds the Babel plugin. On a React Native CLI project, it also offers to run the native rebuild.
+> `npx @kbach/cli init` installs the package and adds the Babel plugin.
+
+> [!NOTE] A React Native app without Expo
+> Add Expo to it first with `npx install-expo-modules@latest`, then follow the steps below.
 
 ## Add the Babel plugin {#rn-babel}
 
 React Native has no CSS, so `className` means nothing to it on its own. Babel is the tool that turns your code into what the phone runs, and Kbach's Babel plugin teaches it about `className`. Add one entry to `plugins` in `babel.config.js` and keep the rest of your config as it is. (A new Expo project may not have this file yet: create it with the content below.)
 
-```js tab="Expo" title="babel.config.js" {5}
+```js title="babel.config.js" {5}
 module.exports = function (api) {
   api.cache(true);
   return {
     presets: ['babel-preset-expo'],
     plugins: ['@kbach/react-native/babel-plugin'],
   };
-};
-```
-
-```js tab="React Native CLI" title="babel.config.js" {3}
-module.exports = {
-  presets: ['module:@react-native/babel-preset'],
-  plugins: ['@kbach/react-native/babel-plugin'],
 };
 ```
 
@@ -226,12 +222,8 @@ The plugin adds two things to each of your source files: a JSX pragma that sends
 
 Do this after changing the Babel config or `kbach.config.js`:
 
-```sh tab="Expo"
+```sh
 npx expo start --clear
-```
-
-```sh tab="React Native CLI"
-npx react-native start --reset-cache
 ```
 
 ## Use classes {#rn-use}
@@ -255,14 +247,12 @@ export default function App() {
 
 | Target | Setup | Engine |
 | :-- | :-- | :-- |
-| Expo Go | Babel plugin | A JavaScript port of the engine, with a smaller set of utilities |
-| Expo Web / react-native-web | Babel plugin | The same WASM engine as `@kbach/react`, writing real CSS |
-| Expo dev client / prebuild / EAS | Babel plugin, then `npx expo prebuild && npx expo run:android` | The Rust engine, through a native module (Android) |
-| React Native CLI | Babel plugin, restart Metro with `--reset-cache`, rebuild the Android app | The Rust engine, through a native module (Android) |
+| Expo Go, development builds, EAS release builds | Babel plugin | Kbach's engine in JavaScript, the same on Android and iOS |
+| Expo Web | Babel plugin | The same WASM engine as `@kbach/react`, writing real CSS |
 
-The native module is Android only for now. On iOS, every kind of build uses the JavaScript port, the same as Expo Go.
+There's no native code, so installing Kbach never needs a new development build.
 
-What the JavaScript version leaves out, and which classes and variants work on a phone at all, is on [React Native](/react-native).
+Which classes and variants work on a phone is on [React Native](/react-native).
 
 :::tab Plain HTML {#html} icon=html5 note="One script tag"
 

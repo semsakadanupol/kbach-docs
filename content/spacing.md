@@ -33,6 +33,8 @@ Using one scale everywhere is what makes a page look tidy: every gap is a multip
 
 When the scale doesn't have what you need, write the value in brackets: `p-[5px]`, `mt-[2.5rem]`.
 
+For space that grows with the screen (`p-fluid-16`), or that stays clear of a phone's notch and home bar (`pb-safe-or-4`), see [Fluid sizes & safe areas](/fluid-sizes).
+
 ## Which side? {#sides}
 
 The letters after `p` (or `m`) say which side gets the space:

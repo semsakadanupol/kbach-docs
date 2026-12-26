@@ -14,7 +14,7 @@ Most icons on the web are **SVG**: little drawings made of shapes, written as co
 
 Read it as: a 24px icon, filled with the current text color, which is gray, and amber when you point at it.
 
-On React Native, icons come from a library (like `react-native-svg`) with its own `color` and `fill` props, so these classes are for the web.
+Kbach has its own [icons](/icons), sized and colored with these classes. On React Native, an icon is drawn by `react-native-svg`, with its own `color` and `fill` props, so these classes are for the web.
 
 ## Fill
 

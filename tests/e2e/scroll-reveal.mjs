@@ -156,7 +156,7 @@ for (const engine of [chromium, firefox]) {
       const onScreen = [...document.querySelectorAll('[data-prose] > *')].filter((e) => e.__rose);
       return { top: Math.round(document.getElementById('avoid-a-flash-on-load').getBoundingClientRect().top), faded: onScreen.length, moved: onScreen.filter((e) => e.__moved).length };
     });
-    check(r.top === 72 && r.faded > 0 && r.moved === 0, `${engine.name()}: opened at a #heading, the first screen fades in without moving and the heading lands under the header ${JSON.stringify(r)}`);
+    check(r.top === 64 && r.faded > 0 && r.moved === 0, `${engine.name()}: opened at a #heading, the first screen fades in without moving and the heading lands under the header ${JSON.stringify(r)}`);
     await ctx.close();
   }
 

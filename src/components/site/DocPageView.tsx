@@ -11,8 +11,9 @@ import { Sidebar } from '../Sidebar';
 import { SiteLink } from '../SiteLink';
 import { Toc } from '../Toc';
 import { SECTION_INFO } from '../sections';
-import { BugIcon, ChevronRightIcon, PencilIcon } from '../icons';
+import { BugIcon, ChevronRightIcon, MenuIcon, PencilIcon } from '../icons';
 import { Footer } from './Footer';
+import { useOpenMenu } from './Shell';
 import { BackToTop } from './BackToTop';
 
 /**
@@ -37,7 +38,7 @@ export function DocsLayout({ current, wide = false, toc, children }: { current: 
   return (
     <div className={clsx('mx-auto max-w-[90rem] px-4 sm:px-6 lg:grid lg:px-8 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-10', !wide && 'xl:grid-cols-[15.5rem_minmax(0,1fr)_13.5rem]')}>
       <aside className="hidden lg:block">
-        <div className="sticky top-16 -ml-3 h-[calc(100dvh-4rem)] overflow-y-auto py-8 pr-2 [scrollbar-width:thin]">
+        <div className="sticky top-14 -ml-3 h-[calc(100dvh-3.5rem)] overflow-y-auto py-8 pr-2 [scrollbar-width:thin]">
           <Sidebar current={current} />
         </div>
       </aside>
@@ -46,13 +47,13 @@ export function DocsLayout({ current, wide = false, toc, children }: { current: 
         {/* a soft gold light behind the page title, running up behind the see-through bar. Its size
             is a share of the column (not a fixed 30rem), so it fades out before the column's edges
             on a phone too, instead of being cut off there. */}
-        <div className="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-[22rem] bg-[radial-gradient(50%_80%_at_50%_0%,rgb(199_162_93/0.13),transparent)]" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-x-0 -top-14 -z-10 h-[22rem] bg-[radial-gradient(50%_80%_at_50%_0%,rgb(199_162_93/0.13),transparent)]" aria-hidden="true" />
         {children}
       </main>
 
       {!wide && (
         <aside className="hidden xl:block">
-          <div className="sticky top-16 h-[calc(100dvh-4rem)] overflow-y-auto py-10 [scrollbar-width:thin]">{toc}</div>
+          <div className="sticky top-14 h-[calc(100dvh-3.5rem)] overflow-y-auto py-10 [scrollbar-width:thin]">{toc}</div>
         </aside>
       )}
     </div>
@@ -102,6 +103,7 @@ export function DocPageView({ page, movedFrom }: { page: DocPage; movedFrom?: st
 
 /** Above a page title: its section, with the section's icon, then the page. */
 function PageHeader({ section, nav }: { section: string; nav: string }) {
+  const openMenu = useOpenMenu();
   const Icon = SECTION_INFO[section]?.icon;
   const first = NAV.find((s) => s.title === section)?.pages[0];
   return (
@@ -119,6 +121,15 @@ function PageHeader({ section, nav }: { section: string; nav: string }) {
       </SiteLink>
       <ChevronRightIcon className="text-xs text-faint" />
       <span className="text-muted">{nav}</span>
+      {/* the page list, where the bar has no menu button and the sidebar no room yet */}
+      <button
+        type="button"
+        onClick={openMenu}
+        className="ml-auto hidden h-9 items-center gap-2 rounded-lg border border-line px-3 font-medium text-muted transition-colors hover:border-gold/50 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold active:border-gold/50 active:text-ink pointer-coarse:h-11 sm:flex lg:hidden"
+      >
+        <MenuIcon className="text-base" />
+        All pages
+      </button>
     </div>
   );
 }

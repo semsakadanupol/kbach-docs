@@ -12,7 +12,7 @@ const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
  */
 export function GET() {
   const entries: { path: string; updated?: string }[] = SITE
-    ? [{ path: '/' }, ...docPages().map((p) => ({ path: hrefFor(p.slug), updated: p.updated })), { path: '/playground', updated: getPage('playground')?.updated }]
+    ? [{ path: '/' }, ...docPages().map((p) => ({ path: hrefFor(p.slug), updated: p.updated })), { path: '/kbach-icons' }, { path: '/playground', updated: getPage('playground')?.updated }]
     : [];
   const url = ({ path, updated }: { path: string; updated?: string }) =>
     '  <url>\n    <loc>' + escape(SITE + path) + '</loc>\n' + (updated ? '    <lastmod>' + updated.slice(0, 10) + '</lastmod>\n' : '') + '  </url>';

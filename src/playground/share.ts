@@ -3,14 +3,24 @@ import type { ScriptLang } from './script';
 import { DEFAULT_CONFIG } from './config';
 import { configAsScript, upgradeHtmlPage } from './cdn';
 import { ensureDocument } from './document';
+import type { UserFiles } from './userFiles';
 
-// The playground's code travels in the URL (#code=…&js=…&lang=ts, &mode=react for a React page, and
-// &config=… when kbach.config.js differs from the default). #example=<id> opens an example (with
-// &mode=react for its React version). Otherwise every visit starts from the first example; the
-// reader's last code is kept in localStorage for Restore.
+// The playground's code travels in the URL (#code=…&js=…&lang=ts, &mode=react for a React page or
+// &mode=native for a React Native one, and &config=… when kbach.config.js differs from the
+// default, and &files=… with the reader's own files, userFiles.ts). #example=<id> opens an example
+// (a &mode= with it must be its own kind). Otherwise every visit starts from the first example;
+// the reader's last code is kept in localStorage for Restore.
 
-/** html: index.html and a script; react: index.html and App.jsx (react.ts). */
-export type PlaygroundMode = 'html' | 'react';
+/**
+ * html: index.html and a script; react: index.html and App.jsx (react.ts); native: App.jsx for
+ * React Native, drawn as a phone draws it (nativeModule.ts; its index.html isn't the reader's).
+ */
+export type PlaygroundMode = 'html' | 'react' | 'native';
+
+/** A mode from a link or from storage: anything else is an HTML page. */
+export function modeFrom(text: string | null): PlaygroundMode {
+  return text === 'react' || text === 'native' ? text : 'html';
+}
 
 export interface PlaygroundFiles {
   html: string;
@@ -19,6 +29,24 @@ export interface PlaygroundFiles {
   /** kbach.config.js: React's `module.exports = { … }`, a plain HTML page's `window.kbachConfig = { … }` (cdn.ts) */
   config: string;
   mode: PlaygroundMode;
+  /** the reader's own files, by path (the Explorer's New File; userFiles.ts). None: no such files. */
+  extra?: UserFiles;
+}
+
+/** The reader's files, or none (an empty object is none too). */
+export const extraOf = (files: Pick<PlaygroundFiles, 'extra'>): UserFiles => files.extra ?? {};
+
+/** Files from JSON (a link, storage): only text by text; anything else is none. */
+function userFilesFrom(text: string | null): UserFiles | undefined {
+  if (!text) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
+    const entries = Object.entries(parsed).filter((e): e is [string, string] => typeof e[1] === 'string');
+    return entries.length ? Object.fromEntries(entries) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const CONFIG_KEY = 'kbach-playground-config';
@@ -27,6 +55,7 @@ const SCRIPT_KEY = 'kbach-playground-script';
 const LANG_KEY = 'kbach-playground-lang';
 const EXAMPLE_KEY = 'kbach-playground-example';
 const MODE_KEY = 'kbach-playground-mode';
+const FILES_KEY = 'kbach-playground-files';
 
 function encode(code: string): string {
   const bytes = new TextEncoder().encode(code);
@@ -44,9 +73,9 @@ function decode(text: string): string | null {
   }
 }
 
-/** kbach.config.js as it starts for a kind of page: the build plugin's for React, a plain page's for HTML (cdn.ts). */
+/** kbach.config.js as it starts for a kind of page: the build plugin's for React and React Native, a plain page's for HTML (cdn.ts). */
 export function defaultConfigFor(mode: PlaygroundMode): string {
-  return mode === 'react' ? DEFAULT_CONFIG : configAsScript(DEFAULT_CONFIG);
+  return mode === 'html' ? configAsScript(DEFAULT_CONFIG) : DEFAULT_CONFIG;
 }
 
 /** A saved or shared kbach.config.js; none, or an empty one: the default. */
@@ -59,13 +88,14 @@ export function shareHash(files: PlaygroundFiles): string {
   let hash = '#code=' + encode(files.html);
   if (files.script.trim()) hash += '&js=' + encode(files.script) + (files.lang === 'ts' ? '&lang=ts' : '');
   if (files.config !== defaultConfigFor(files.mode)) hash += '&config=' + encode(files.config);
-  if (files.mode === 'react') hash += '&mode=react';
+  if (files.mode !== 'html') hash += '&mode=' + files.mode;
+  if (Object.keys(extraOf(files)).length) hash += '&files=' + encode(JSON.stringify(files.extra));
   return hash;
 }
 
 /** The first example: where every visit starts. */
 export function defaultFiles(): PlaygroundFiles {
-  return EXAMPLES[0]?.html ?? { html: '', script: '', lang: 'js', config: defaultConfigFor('html'), mode: 'html' };
+  return EXAMPLES[0]?.files ?? { html: '', script: '', lang: 'js', config: defaultConfigFor('html'), mode: 'html' };
 }
 
 /** The files in a shared link (#code=…), if the URL has one. */
@@ -77,7 +107,8 @@ export function sharedFiles(): PlaygroundFiles | null {
   if (html === null) return null;
   const js = params.get('js');
   const config = params.get('config');
-  const mode: PlaygroundMode = params.get('mode') === 'react' ? 'react' : 'html';
+  const mode = modeFrom(params.get('mode'));
+  const extra = params.get('files');
   // An older HTML link had the build plugin's config and no CDN script: its config becomes a plain
   // page's, and the page loads it and the script. (A newer link whose reader deleted the script
   // gets it back too.) (a whole document first: an older link may hold only the body's markup, with
@@ -88,15 +119,20 @@ export function sharedFiles(): PlaygroundFiles | null {
     lang: params.get('lang') === 'ts' ? 'ts' : 'js',
     config: configOrDefault(config && decode(config), mode),
     mode,
+    extra: userFilesFrom(extra && decode(extra)),
   });
 }
 
-/** The example a link names (#example=3-navbar, &mode=react for its React version), if it names one that exists. */
+/**
+ * The example a link names (#example=ledger), if it names one that exists. A &mode= in the link
+ * must be the example's own kind of page.
+ */
 export function linkedExample(): (PlaygroundFiles & { id: string }) | null {
   const params = new URLSearchParams(window.location.hash.slice(1));
   const id = params.get('example');
-  const ex = id ? EXAMPLES.find((e) => e.id === id) : null;
-  return ex ? { id: ex.id, ...ex[params.get('mode') === 'react' ? 'react' : 'html'] } : null;
+  const example = id ? EXAMPLES.find((e) => e.id === id) : null;
+  const files = example && (!params.get('mode') || modeFrom(params.get('mode')) === example.kind) ? example.files : null;
+  return files && id ? { id, ...files } : null;
 }
 
 /**
@@ -126,15 +162,18 @@ export function savedFiles(): (PlaygroundFiles & { example: string | null }) | n
   try {
     const html = window.localStorage.getItem(HTML_KEY);
     const script = window.localStorage.getItem(SCRIPT_KEY) ?? '';
-    if (!html && !script) return null;
+    const extra = userFilesFrom(window.localStorage.getItem(FILES_KEY));
+    if (!html && !script && !extra) return null;
     const example = window.localStorage.getItem(EXAMPLE_KEY);
+    const mode = modeFrom(window.localStorage.getItem(MODE_KEY));
     // (older HTML code had the build plugin's config and no CDN script: upgraded)
     return upgradeHtmlPage<PlaygroundFiles & { example: string | null }>({
       html: html ? ensureDocument(html) : '',
       script,
       lang: window.localStorage.getItem(LANG_KEY) === 'ts' ? 'ts' : 'js',
-      config: configOrDefault(window.localStorage.getItem(CONFIG_KEY), window.localStorage.getItem(MODE_KEY) === 'react' ? 'react' : 'html'),
-      mode: window.localStorage.getItem(MODE_KEY) === 'react' ? 'react' : 'html',
+      config: configOrDefault(window.localStorage.getItem(CONFIG_KEY), mode),
+      mode,
+      extra,
       example: EXAMPLES.some((e) => e.id === example) ? example : null,
     });
   } catch {
@@ -154,6 +193,8 @@ export function saveFiles(files: PlaygroundFiles, example: string | null): void 
     window.localStorage.setItem(LANG_KEY, files.lang);
     window.localStorage.setItem(CONFIG_KEY, files.config);
     window.localStorage.setItem(MODE_KEY, files.mode);
+    if (Object.keys(extraOf(files)).length) window.localStorage.setItem(FILES_KEY, JSON.stringify(files.extra));
+    else window.localStorage.removeItem(FILES_KEY);
     if (example) window.localStorage.setItem(EXAMPLE_KEY, example);
     else window.localStorage.removeItem(EXAMPLE_KEY);
   } catch {

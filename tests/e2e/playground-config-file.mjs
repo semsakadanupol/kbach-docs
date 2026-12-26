@@ -32,7 +32,7 @@ for (const kind of ['HTML', 'React']) {
   if (kind === 'React') {
     // (by its link: switching the edited page would ask first)
     await p.goto('about:blank');
-    await p.goto(BASE + '/playground#example=1-landing&mode=react', { waitUntil: 'networkidle' });
+    await p.goto(BASE + '/playground#example=ledger', { waitUntil: 'networkidle' });
     await p.locator('[role="tab"]:has-text("App.jsx")').waitFor();
   }
   const opens = kind === 'HTML' ? 'window.kbachConfig = {' : 'module.exports = {';
@@ -101,7 +101,8 @@ for (const kind of ['HTML', 'React']) {
   const kept = await text();
   check(kept.includes(opens) && /\}\s*;?\s*$/.test(kept) && (await noProblems()), kind + ': Backspace after the opening line and at the end of the file doesn’t eat the frame ' + JSON.stringify(kept.slice(-12)));
   // Format still works on it
-  await p.click('button:has-text("Format"):visible');
+  // (by its whole name: a project can have a format.js of its own in the Explorer)
+  await p.getByRole('button', { name: 'Format', exact: true }).click();
   check(/\};\n?$/.test(await when((t) => /\};\n?$/.test(t))) && (await noProblems()), kind + ': Format still formats the file');
 }
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));

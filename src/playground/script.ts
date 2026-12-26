@@ -15,7 +15,7 @@ export interface Compiled {
  * TypeScript → JavaScript, and JSX → JavaScript in React mode (react.ts; the automatic
  * runtime, imports from react/jsx-runtime), line numbers unchanged, then loop guards.
  */
-export async function compileScript(source: string, lang: ScriptLang, opts: { guard?: boolean; jsx?: boolean } = {}): Promise<Compiled> {
+export async function compileScript(source: string, lang: ScriptLang, opts: { guard?: boolean; jsx?: boolean; jsxImportSource?: string } = {}): Promise<Compiled> {
   let js = source;
   if (lang === 'ts' || opts.jsx) {
     try {
@@ -23,6 +23,8 @@ export async function compileScript(source: string, lang: ScriptLang, opts: { gu
       js = transform(source, {
         transforms: opts.jsx ? (lang === 'ts' ? ['jsx', 'typescript'] : ['jsx']) : ['typescript'],
         jsxRuntime: 'automatic',
+        // React Native: JSX goes through @kbach/react-native's runtime, as its babel plugin does
+        ...(opts.jsxImportSource ? { jsxImportSource: opts.jsxImportSource } : {}),
         production: true,
         disableESTransforms: true,
       }).code;

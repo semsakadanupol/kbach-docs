@@ -220,6 +220,11 @@ export const KeyboardIcon = (p: P) => (
     <path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9" />
   </Icon>
 );
+export const BookIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 6.5C10 5 7 4.5 3.5 4.75v13C7 17.5 10 18 12 19.5c2-1.5 5-2 8.5-1.75v-13C17 4.5 14 5 12 6.5ZM12 6.5v13" />
+  </Icon>
+);
 export const SparklesIcon = (p: P) => (
   <Icon {...p}>
     <path d="M10 4.5 11.6 9l4.4 1.5-4.4 1.6L10 16.5l-1.6-4.4L4 10.5 8.4 9z" />
@@ -281,5 +286,36 @@ export const BugIcon = (p: P) => (
   <Icon {...p}>
     <rect x="8" y="7" width="8" height="13" rx="4" />
     <path d="M9 7.5a3 3 0 0 1 6 0M12 12v8M4 13h4M16 13h4M5 8l3 2M19 8l-3 2M5 19l3-2M19 19l-3-2" />
+  </Icon>
+);
+// the playground's Explorer (VS Code's own pictures for these)
+export const FilesIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M15 3H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7z" />
+    <path d="M15 3v4h4" />
+    <path d="M6 7H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1" />
+  </Icon>
+);
+export const NewFileIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M12 12v6M9 15h6" />
+  </Icon>
+);
+export const NewFolderIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <path d="M12 10v6M9 13h6" />
+  </Icon>
+);
+export const FolderIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+  </Icon>
+);
+export const CollapseIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="4" y="4" width="16" height="16" rx="2" />
+    <path d="M8 12h8" />
   </Icon>
 );

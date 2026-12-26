@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
 import { check, finish, siteErrors } from './check.js';
+import { pickTheme } from './theme.js';
 
 const [base = 'http://localhost:5176', shots = 'shots/docs-site'] = process.argv.slice(2);
 mkdirSync(shots, { recursive: true });
@@ -35,7 +36,8 @@ async function unstyled() {
       if (typeof c === 'string') c.split(/\s+/).forEach((t) => t && tokens.add(t));
     });
     // cm-* and ͼ* are CodeMirror's own classes, styled through adoptedStyleSheets
-    return [...tokens].filter((t) => !IGNORE.has(t) && !t.startsWith('group/') && !/^(cm-|ͼ)/.test(t) && !text.includes('.' + CSS.escape(t)));
+    // kb-all, kb-i0…: @kbach/icons marks every part of a moving icon, and only the parts that move have a rule
+    return [...tokens].filter((t) => !IGNORE.has(t) && !t.startsWith('group/') && !/^(cm-|ͼ|kb-(all|i\d+)$)/.test(t) && !text.includes('.' + CSS.escape(t)));
   });
 }
 
@@ -43,7 +45,7 @@ const slugs = await (async () => {
   await page.goto(base + '/introduction', { waitUntil: 'networkidle' });
   return page.$$eval('aside nav[aria-label="Documentation"] a[href]', (as) => as.map((a) => a.getAttribute('href')));
 })();
-check(slugs.length === 52, 'sidebar lists ' + slugs.length + ' pages');
+check(slugs.length === 56, 'sidebar lists ' + slugs.length + ' pages');
 
 // visit every page: title, h1, no missing CSS
 const missingAll = new Map();
@@ -65,7 +67,7 @@ check(bgLight === 'rgb(250, 247, 240)', 'light page background is parchment (' +
 await page.screenshot({ path: shots + '/installation-light.png' });
 
 // theme switch -> dark
-await page.click('[role="radio"][aria-label="Dark"]');
+await pickTheme(page, 'Dark');
 await page.waitForTimeout(100);
 const isDarkClass = await page.evaluate(() => document.documentElement.classList.contains('dark'));
 const bgDark = await page.evaluate(() => getComputedStyle(document.querySelector('.bg-page')).backgroundColor);
@@ -121,7 +123,7 @@ await page.waitForTimeout(100);
 await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 });
 const bar = await page.$eval('[role="tablist"][aria-label="Choose your setup"]', (el) => Math.round(el.getBoundingClientRect().top));
 const step = await page.$eval('#rn-use', (el) => Math.round(el.getBoundingClientRect().top));
-check(bar === 64 && step >= 120, 'tab bar sticks under the header and the step shows below it (bar ' + bar + ', step ' + step + ')');
+check(bar === 56 && step >= 120, 'tab bar sticks under the header and the step shows below it (bar ' + bar + ', step ' + step + ')');
 await page.screenshot({ path: shots + '/installation-sticky.png' });
 // switching tabs from down the page goes back to the start of the new steps
 await page.click('#tab-html');
@@ -203,9 +205,9 @@ check(btnBg === 'rgb(99, 102, 241)', 'preview button styled by runtime engine ('
 // runtime rules from previews (".grid") must not beat kbach.css's lg:hidden
 const chrome = await page.evaluate(() => ({
   menu: getComputedStyle(document.querySelector('button[aria-label="Open navigation"]')).display,
-  search: getComputedStyle(document.querySelector('header button[aria-label="Search"]')).display,
+  pages: getComputedStyle([...document.querySelectorAll('article button')].find((x) => x.textContent === 'All pages')).display,
 }));
-check(chrome.menu === 'none' && chrome.search === 'none', 'mobile-only header buttons stay hidden on desktop after the engine loads (' + JSON.stringify(chrome) + ')');
+check(chrome.menu === 'none' && chrome.pages === 'none', 'the phone’s and the tablet’s menu buttons stay hidden on desktop after the engine loads (' + JSON.stringify(chrome) + ')');
 const surface = await page.goto(base + '/theme-colors', { waitUntil: 'networkidle' }).then(() =>
   page.waitForFunction(() => {
     const el = document.querySelector('main .bg-surface');
@@ -306,7 +308,7 @@ check((await copiedLabel(11)) === null, 'and it goes away after a moment');
 await page.screenshot({ path: shots + '/colors-dark.png' });
 
 // light screenshots of intro
-await page.click('[role="radio"][aria-label="Light"]');
+await pickTheme(page, 'Light');
 await page.goto(base + '/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(300);
 await page.screenshot({ path: shots + '/intro-light.png' });
@@ -316,7 +318,7 @@ await page.screenshot({ path: shots + '/intro-light-full.png', fullPage: true })
 await page.goto(base + '/dark-mode#avoid-a-flash-on-load', { waitUntil: 'networkidle' });
 await page.waitForTimeout(300);
 const top = await page.$eval('#avoid-a-flash-on-load', (el) => el.getBoundingClientRect().top);
-check(Math.round(top) === 72, 'deep link puts the h2 divider just under the 64px header (top ' + Math.round(top) + ')');
+check(Math.round(top) === 64, 'deep link puts the h2 divider just under the 56px header (top ' + Math.round(top) + ')');
 // clicking TOC links: each lands under the header, and the TOC marks the one clicked
 for (const id of ['the-kbach-object', 'add-a-toggle', 'a-default-mode', 'react-native']) {
   if (!(await page.$('#' + id))) continue;

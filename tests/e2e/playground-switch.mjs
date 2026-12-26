@@ -1,9 +1,11 @@
 // The playground's switches.
-// - JS / TS: TS → JS takes the types out, so the code still runs. Undo brings the TypeScript back.
+// - JS / TS: an example as it is loads its other files (each .jsx ↔ .tsx twin). Other code: TS → JS
+//   takes the types out, so the code still runs, and Undo brings the TypeScript back.
 // - Asking first: another example, HTML / React, or a blank page replaces the code, so with
 //   changes to lose a dialog asks first. Unchanged code switches at once.
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
+import { openExample } from './example-link.js';
 
 const U = 'http://localhost:5176/playground';
 const b = await chromium.launch();
@@ -25,45 +27,94 @@ const editorText = (p) => p.$$eval('.cm-editor:visible .cm-line', (ls) => ls.map
 const scriptTab = (p) => p.locator('[role="tablist"][aria-label="Files"] [role="tab"]').filter({ hasText: /script\.|App\./ });
 const frame = (p) => p.frameLocator('iframe').first();
 const dialog = (p) => p.locator('[role="alertdialog"]');
-const kind = (p, name) => p.locator('[aria-label="Kind of page"] button', { hasText: name });
+// (by its whole name: "React" is also in "React Native")
+const kind = (p, name) => p.locator('[aria-label="Kind of page"] button[aria-label="' + name + '"]');
 const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').first().textContent({ timeout: 3000 }).catch(() => null);
 
-// --- TS → JS on an HTML page: the sign-up form's script.ts, without its types, still runs
+// the project's files, as the Explorer lists them (an untouched example isn't saved)
+const savedFiles = async (p) => {
+  await p.waitForTimeout(700);
+  return p.locator('nav[aria-label="Explorer"] button[data-path]').evaluateAll((els) => els.map((e) => e.dataset.path));
+};
+
+// --- TS → JS on an HTML page: the checklist's script.ts, without its types, still runs
 {
-  const p = await open('#example=5-signup');
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  pageErrors(p, errors);
+  await openExample(p, 'http://localhost:5176', 'checklist');
+  await p.waitForTimeout(1500);
   await scriptTab(p).click();
   await p.locator('[aria-label="Script language"] button', { hasText: 'JS' }).click();
   await p.waitForTimeout(3500);
   const js = await editorText(p);
-  check(!/querySelector<|: string|\bas Strength|type Strength/.test(js) && js.includes('function strength(value)'), 'HTML: switched to JS, the script has no types left');
+  check(!/interface Step|: Step\[\]|as HTMLUListElement|\): void/.test(js) && js.includes('function render()'), 'HTML: switched to JS, the script has no types left');
   check((await scriptTab(p).textContent()).includes('script.js'), 'HTML: the file is script.js now');
   check(/Now JavaScript/.test((await notice(p)) ?? ''), 'HTML: a notice says the types were taken out, with Undo');
-  // the script runs: typing a password fills the strength meter
-  await frame(p).locator('#password').fill('Abc123!xyz');
-  await p.waitForTimeout(600);
-  check((await frame(p).locator('#strength-label').textContent()).trim() === 'Strong', 'HTML: the JavaScript runs (the strength meter reacts to the password)');
+  // the script runs: it lists the steps
+  check((await frame(p).locator('#list li').count()) === 5, 'HTML: the JavaScript runs (the list is drawn)');
   await p.getByRole('button', { name: 'Undo' }).click();
   await p.waitForTimeout(1500);
-  check((await scriptTab(p).textContent()).includes('script.ts') && (await editorText(p)).includes('querySelector<HTMLFormElement>'), 'HTML: Undo brings the TypeScript back');
+  check((await scriptTab(p).textContent()).includes('script.ts') && (await editorText(p)).includes('interface Step'), 'HTML: Undo brings the TypeScript back');
   await p.close();
 }
 
-// --- TSX → JSX on a React page: the preview isn't blank
+// --- JSX ↔ TSX on an example as it is: its own typed files come in (no problems), and back
+const problemsTitle = (p) => p.locator('button[title="No problems"], button[title="Show the problems"]').first().getAttribute('title');
+const lang = (p, name) => p.locator('[aria-label="Script language"] button', { hasText: name });
 {
-  const p = await open('#example=5-signup&mode=react');
+  const p = await open('#example=ledger');
   await scriptTab(p).click();
-  await p.locator('[aria-label="Script language"] button', { hasText: 'JSX' }).click();
+  await lang(p, 'TSX').click();
+  await p.waitForTimeout(6000);
+  const files = await savedFiles(p);
+  check((await scriptTab(p).textContent()).includes('App.tsx') && files.includes('src/components/StatCard.tsx') && files.includes('src/lib/data.ts') && !files.some((f) => /^src\/(?:components|lib)\/.*\.jsx?$/.test(f)), 'React example → TSX: App.tsx, and every component and lib file is its typed twin (' + files.slice(0, 4).join(', ') + ' …)');
+  check((await problemsTitle(p)) === 'No problems', 'React example → TSX: TypeScript finds no problems (' + (await problemsTitle(p)) + ')');
+  check(!(await p.locator('text=/Now JavaScript|TypeScript is back/').count()), 'React example → TSX: no Undo notice (the example is as it was)');
+  check(((await frame(p).locator('#root').innerText().catch(() => '')) ?? '').includes('Transactions'), 'React example → TSX: the preview draws it');
+  await lang(p, 'JSX').click();
+  await p.waitForTimeout(1500);
+  check((await scriptTab(p).textContent()).includes('App.jsx') && (await savedFiles(p)).includes('src/components/StatCard.jsx'), 'and → JSX: App.jsx and the .jsx files again');
+  await kind(p, 'HTML').click();
+  await p.waitForTimeout(1500);
+  check((await dialog(p).count()) === 0 && (await kind(p, 'HTML').getAttribute('aria-pressed')) === 'true', 'after JSX → TSX → JSX it is still the example: HTML at once, no question');
+  await p.close();
+}
+{
+  const p = await open('#example=mint');
+  await scriptTab(p).click();
+  await lang(p, 'TSX').click();
+  await p.waitForTimeout(6000);
+  check((await scriptTab(p).textContent()).includes('App.tsx') && (await savedFiles(p)).includes('components/SendSheet.tsx') && (await problemsTitle(p)) === 'No problems', 'React Native example → TSX: the typed files, no problems');
+  // then React keeps TypeScript: the first React example's App.tsx
+  await kind(p, 'React').click();
+  await p.waitForTimeout(3500);
+  check((await scriptTab(p).textContent()).includes('App.tsx') && (await savedFiles(p)).includes('src/components/StatCard.tsx'), 'then React: a React example, in TypeScript too');
+  await p.close();
+}
+// edited code is kept as written: to TS nothing changes (and TypeScript then says what needs types)
+{
+  const p = await open('#example=ledger');
+  await scriptTab(p).click();
+  await p.locator('.cm-editor:visible .cm-content').click();
+  await p.keyboard.press('Control+End');
+  await p.keyboard.type('\nexport const twice = (n) => n * 2; // my change');
+  await p.waitForTimeout(800);
+  await lang(p, 'TSX').click();
+  await p.waitForTimeout(6000);
+  const text = await editorText(p);
+  check(text.includes('// my change') && text.includes('(n) =>'), 'edited code → TSX: kept as written');
+  check((await problemsTitle(p)) === 'Show the problems', 'edited code → TSX: TypeScript shows what needs types');
+  // and back to JSX: the types come out, and the page still draws
+  await lang(p, 'JSX').click();
   await p.waitForTimeout(4500);
-  const jsx = await editorText(p);
-  check(!/: string|useRef<|useState</.test(jsx) && jsx.includes('className='), 'React: switched to JSX, App.jsx has no types and keeps its JSX');
   const drawn = (await frame(p).locator('#root').innerText().catch(() => '')).trim();
-  check(drawn.includes('Create your account'), 'React: the preview still draws the page (' + drawn.slice(0, 30) + ')');
+  check((await scriptTab(p).textContent()).includes('App.jsx') && drawn.includes('Transactions'), 'edited TSX → JSX: App.jsx, and the preview still draws the page (' + drawn.slice(0, 30) + ')');
   await p.close();
 }
 
 // --- asking first
 {
-  const p = await open('#example=1-landing');
+  const p = await open('#example=aurora');
   // nothing changed: React at once, no question
   await kind(p, 'React').click();
   await p.waitForTimeout(1500);
@@ -104,20 +155,20 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   await p.keyboard.type('Open the examples');
   await p.keyboard.press('Enter');
   await p.waitForTimeout(800);
-  await p.locator('[role="dialog"][aria-label="Examples"] button', { hasText: 'Pricing' }).first().click();
+  await p.locator('[role="dialog"][aria-label="Examples"] button', { hasText: 'Tempo' }).first().click();
   await p.waitForTimeout(500);
-  check(/Open Pricing.*\?/.test((await dialog(p).textContent().catch(() => '')) ?? ''), 'another example asks first (' + ((await dialog(p).textContent().catch(() => '')) ?? '').slice(0, 40) + ')');
+  check(/Open Tempo.*\?/.test((await dialog(p).textContent().catch(() => '')) ?? ''), 'another example asks first (' + ((await dialog(p).textContent().catch(() => '')) ?? '').slice(0, 40) + ')');
 
   // confirmed: it's swapped
   await dialog(p).getByRole('button', { name: /^Open / }).click();
   await p.waitForTimeout(2000);
-  check((await dialog(p).count()) === 0 && !(await editorText(p)).includes('// my change') && /Pricing/.test(await p.locator('header, body').first().innerText()), 'confirmed: the example is loaded');
+  check((await dialog(p).count()) === 0 && !(await editorText(p)).includes('// my change') && /Tempo/.test(await p.locator('header, body').first().innerText()), 'confirmed: the example is loaded');
   await p.close();
 }
 
 // --- a blank page asks only once the reader has changed it
 {
-  const p = await open('#example=1-landing');
+  const p = await open('#example=aurora');
   await p.keyboard.press('Control+Shift+P');
   await p.keyboard.type('New blank page');
   await p.keyboard.press('Enter');
@@ -138,13 +189,13 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
 // --- leaving with changes asks first: the ← button, a link in the site's header, and closing or
 // reloading the tab (the browser's own question); the code is kept for "Restore my last code"
 {
-  const p = await open('#example=1-landing');
+  const p = await open('#example=aurora');
   const back = p.getByRole('button', { name: 'Back to the docs' });
   // unchanged: the ← goes at once
   await back.click();
   await p.waitForURL((u) => !u.pathname.startsWith('/playground'), { timeout: 5000 }).catch(() => {});
   check(!new URL(p.url()).pathname.startsWith('/playground'), 'unchanged: the ← leaves at once (' + new URL(p.url()).pathname + ')');
-  await p.goto(U + '#example=1-landing', { waitUntil: 'networkidle' });
+  await p.goto(U + '#example=aurora', { waitUntil: 'networkidle' });
   await p.waitForTimeout(2500);
 
   // changed: the ← asks, no "undo it right after" line (leaving has no Undo); Keep editing stays
@@ -197,7 +248,7 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   check(await blocks(), 'closing or reloading the tab with changes: the browser is asked to check first');
   await p.close();
   // and without changes, it isn't
-  const q = await open('#example=1-landing');
+  const q = await open('#example=aurora');
   check(!(await q.evaluate(() => {
     const e = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(e);
@@ -208,7 +259,7 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
 
 // --- a whole page pasted into index.html takes its place, not inside <body>
 {
-  const p = await open('#example=1-landing');
+  const p = await open('#example=aurora');
   const paste = (text) =>
     p.locator('.cm-editor:visible .cm-content').evaluate((el, t) => {
       el.focus();
@@ -221,12 +272,12 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   await p.waitForTimeout(2500);
   const doc = await saved(p);
   check((doc.match(/<html/gi) ?? []).length === 1 && (doc.match(/<body/gi) ?? []).length === 1, 'pasted page: one <html> and one <body>, not a page inside a page');
-  check(doc.includes('Pasted page') && doc.includes('lang="km"') && doc.includes('<title>Mine</title>') && !doc.includes('One set of classes'), 'pasted page: it replaced index.html, its own lang and title kept');
+  check(doc.includes('Pasted page') && doc.includes('lang="km"') && doc.includes('<title>Mine</title>') && !doc.includes('Notes that'), 'pasted page: it replaced index.html, its own lang and title kept');
   check(doc.includes('cdn.jsdelivr.net/npm/@kbach/browser') && doc.includes('kbach.config.js') && /<script[^>]*src="script\.js"/.test(doc), 'pasted page: Kbach’s CDN setup and script.js are still loaded');
   check((await frame(p).locator('h1').first().textContent().catch(() => '')).trim() === 'Pasted page', 'pasted page: the preview shows it');
   await p.keyboard.press('Control+z');
   await p.waitForTimeout(1500);
-  check((await frame(p).locator('h1').first().textContent().catch(() => '')).includes('One set of classes'), 'pasted page: Ctrl+Z brings the old index.html back');
+  check((await frame(p).locator('h1').first().textContent().catch(() => '')).includes('Notes that'), 'pasted page: Ctrl+Z brings the old index.html back');
 
   // a snippet (no <html>) pastes where the cursor is, as usual (from the top: the undo scrolled away)
   await p.keyboard.press('Control+Home');
@@ -236,7 +287,7 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   await paste('\n<p>snippet</p>');
   await p.waitForTimeout(800);
   const after = await saved(p);
-  check(after.includes('<p>snippet</p>') && after.includes('One set of classes') && (after.match(/<html/gi) ?? []).length === 1, 'a snippet pastes where the cursor is, the page kept');
+  check(after.includes('<p>snippet</p>') && after.includes('Notes that') && (after.match(/<html/gi) ?? []).length === 1, 'a snippet pastes where the cursor is, the page kept');
 
   // Ctrl+A, Backspace: the page Clear all makes, Kbach's setup and the script tag kept
   await p.locator('.cm-editor:visible .cm-content').click();
@@ -245,13 +296,13 @@ const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').firs
   await p.waitForTimeout(1500);
   const cleared = await saved(p);
   check(
-    !cleared.includes('One set of classes') && !cleared.includes('snippet') && cleared.includes('cdn.jsdelivr.net/npm/@kbach/browser') && cleared.includes('kbach.config.js') && /<script[^>]*src="script\.js"/.test(cleared),
+    !cleared.includes('Notes that') && !cleared.includes('snippet') && cleared.includes('cdn.jsdelivr.net/npm/@kbach/browser') && cleared.includes('kbach.config.js') && /<script[^>]*src="script\.js"/.test(cleared),
     'Ctrl+A, Backspace: the page is emptied, Kbach’s CDN setup and script.js kept',
   );
   // and the same text the Clear all button leaves
   await p.keyboard.press('Control+z');
   await p.waitForTimeout(800);
-  check((await saved(p)).includes('One set of classes'), 'Ctrl+Z after it brings the page back');
+  check((await saved(p)).includes('Notes that'), 'Ctrl+Z after it brings the page back');
   await p.getByRole('button', { name: 'Clear all' }).click();
   await p.waitForTimeout(1500);
   check((await saved(p)) === cleared, 'it leaves index.html as the Clear all button does');

@@ -50,7 +50,7 @@ The engine isn't loaded yet. `await initKbach()` once before the first `kb()` ca
 
 ## React Native: className does nothing
 
-The Babel plugin is missing, or Metro is serving a cached build. Add `'@kbach/react-native/babel-plugin'` to `babel.config.js`, then restart with `npx expo start --clear` or `npx react-native start --reset-cache`. This applies to Expo Go too.
+The Babel plugin is missing, or Metro is serving a cached build. Add `'@kbach/react-native/babel-plugin'` to `babel.config.js`, then restart with `npx expo start --clear`. This applies to Expo Go too.
 
 ## React Native: disabled: doesn't apply to a child
 

@@ -141,7 +141,7 @@ check((await panelText()) === null && (await p.locator('text=The element you pic
 check(!(await overlay()).selected, 'and no outline is left behind');
 
 // --- a re-run (script pages reload): the pick is found again ---
-await openExample(p, 'http://localhost:5176', '1-landing');
+await openExample(p, 'http://localhost:5176', 'landing');
 await p.waitForTimeout(700);
 await toOutput();
 if ((await p.getAttribute(inspect, 'aria-pressed')) !== 'true') await toggleInspect();
