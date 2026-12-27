@@ -13,6 +13,11 @@ const LOOPS = ['spin', 'ping', 'pulse', 'bounce', 'float', 'breathe', 'heartbeat
 const pointAt = async (p, name) => {
   const tile = p.locator(`[data-animation="${name}"]`);
   await tile.scrollIntoViewIfNeeded();
+  // its gallery rises in first (scrollReveal.ts): measured before that, the tile would move off the pointer
+  await p.waitForFunction((n) => {
+    const block = document.querySelector(`[data-animation="${n}"]`).closest('[data-prose] > *');
+    return block.hasAttribute('data-revealed') && block.getAnimations().length === 0;
+  }, name);
   await tile.evaluate((t) => {
     window.__seen = { starts: 0, ends: 0, looks: new Set() };
     t.addEventListener('animationend', () => window.__seen.ends++);
@@ -99,6 +104,21 @@ await Promise.all([chromium, firefox, webkit].map(inBrowser));
   await p.waitForTimeout(900);
   await p.tap('[data-animation="shake"]');
   check((await playing('shake')) === 1, 'a second tap plays one that ended again');
+  // the example that plays when it's seen starts as its block is nearly in: earlier nobody sees it, later the block stands there empty
+  const seen = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  await seen.addInitScript(() =>
+    document.addEventListener('animationstart', (e) => {
+      const canvas = e.target.closest?.('[data-preview-canvas]');
+      if (!canvas?.querySelector('[aria-label="Play again"]') || canvas.querySelector(':scope > .opacity-0')) return;
+      const block = canvas.closest('[data-prose] > *');
+      (window.__starts ??= []).push({ rising: block.getAnimations().length, opacity: Number(getComputedStyle(block).opacity) });
+    }),
+  );
+  await seen.goto(URL, { waitUntil: 'networkidle' });
+  await seen.waitForFunction(() => window.__starts?.length > 0, null, { timeout: 6000 }).catch(() => {});
+  const starts = await seen.evaluate(() => window.__starts ?? []);
+  check(starts.length > 0 && starts[0].rising === 1 && starts.every((s) => s.opacity > 0.75), 'the first example starts as its block is nearly in, as one movement ' + JSON.stringify(starts.slice(0, 2)));
+  await seen.close();
   const calm = await b.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
   await calm.goto(URL, { waitUntil: 'networkidle' });
   const still = calm.locator('[data-animation="tada"]');

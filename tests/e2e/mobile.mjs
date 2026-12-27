@@ -36,13 +36,13 @@ const copy = await p
   .evaluate((e) => ({ width: e.getBoundingClientRect().width, ring: getComputedStyle(e, '::before').inset }));
 check(copy.width === 28 && copy.ring === '-10px', '"Copy code" looks the same (28px) but a finger can hit 48px ' + JSON.stringify(copy));
 
-// --- the header rises in; the body only fades (a #section link lands where it measured)
+// --- the header rises in, there to read from the first paint; the article itself doesn't fade, which would hide it all
 const anim = await p.evaluate(() => ({
   h1: getComputedStyle(document.querySelector('article h1')).animationName,
   line: getComputedStyle(document.querySelector('article .h-px')).animationName,
   article: getComputedStyle(document.querySelector('article')).animationName,
 }));
-check(anim.h1 === 'kbd-fade-up' && anim.line === 'kbd-grow' && anim.article === 'kbd-fade', 'a docs page’s header rises in and its line grows ' + JSON.stringify(anim));
+check(anim.h1 === 'kbd-rise' && anim.line === 'kbd-grow' && anim.article === 'none', 'a docs page’s header rises in and its line grows ' + JSON.stringify(anim));
 
 // --- the phone menu: a short drag springs back, a vertical one scrolls, a long one closes
 const menu = p.locator('div.fixed.inset-0.z-40').first();

@@ -6,6 +6,19 @@
  */
 
 /* the hero, coming in: up a little, and in */
+/* A page's title and first lines. Faint from the first paint, not hidden: the reader (and Google's
+   Largest Contentful Paint) has the text at once, not when a fade has ended. */
+@keyframes kbd-rise {
+  from {
+    opacity: 0.3;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes kbd-fade-up {
   from {
     opacity: 0;
@@ -88,6 +101,14 @@
  */
 html[data-kb-reveal] :is([data-prose] > *, [data-reveal]):not([data-revealed]) {
   opacity: 0;
+}
+
+/* The very first paint, before any script has played the first screen: a page's first blocks stand
+   where their rise starts, faint, so the text is there from the start. (Not at a #heading, where
+   nothing moves. The ones below the first screen are hidden again once the reveal runs: data-waiting.) */
+html[data-kb-reveal]:not([data-kb-at]) [data-prose] > :nth-child(-n + 8):not([data-revealed], [data-waiting]) {
+  opacity: 0.3;
+  translate: 0 40px;
 }
 
 @media (prefers-reduced-motion: reduce) {

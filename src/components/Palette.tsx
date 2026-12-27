@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { clsx, useColors } from '@kbach/react';
+import { clsx, defaultTheme } from '@kbach/react';
 
 const FAMILIES = [
   'gray', 'slate', 'zinc', 'neutral', 'stone', 'mauve', 'olive', 'mist', 'taupe',
@@ -8,9 +8,8 @@ const FAMILIES = [
 ];
 const SHADES = Array.from({ length: 12 }, (_, i) => i + 1);
 
-/** The built-in palette, read at runtime through useColors(). Click a swatch to copy its class. */
+/** The built-in palette. (Not useColors(): it adds a stylesheet, which restyles the whole page as it loads.) Click a swatch to copy its class. */
 export function Palette() {
-  const colors = useColors();
   const [copied, setCopied] = useState<string | null>(null);
   const copy = (cls: string) => {
     navigator.clipboard?.writeText(cls);
@@ -34,7 +33,7 @@ export function Palette() {
             <div key={f} className="contents">
               <span className="font-mono text-xs text-muted">{f}</span>
               {SHADES.map((s) => {
-                const hex = (colors[f] as Record<number, string>)[s];
+                const hex = defaultTheme.colors[f + '-' + s] as string;
                 const cls = 'bg-' + f + '-' + s;
                 return (
                   <button

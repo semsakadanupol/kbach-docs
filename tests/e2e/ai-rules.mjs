@@ -1,6 +1,6 @@
 // Kbach's rules for AI assistants come from the main repository
 // (packages/cli/src/aiRules.ts) and ship in every package's llms.txt. The
-// "Using AI assistants" page (and from it this site's llms.txt) keeps a copy:
+// "For your AI assistants" page (and from it this site's llms.txt) keeps a copy:
 // it must match the rules in the installed @kbach/react's llms.txt, so after
 // a release that changes them, update node_modules (npm install) and copy
 // them into content/ai-assistants.md. (No browser.)

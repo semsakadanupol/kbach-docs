@@ -8,11 +8,15 @@ import { useActiveTab } from '../lib/tabs';
 import { ChevronDownIcon, ListIcon, MenuIcon } from './icons';
 import { useOpenMenu } from './site/Shell';
 
-/** The page's headings (its shown tab's too), and the one being read. */
+/** The page's title, for what comes before the first heading, its headings (its shown tab's too), and the one being read. */
 function useReading(page: DocPage): { headings: Heading[]; active: string | null } {
   const [active, setActive] = useState<string | null>(null);
   const tab = useActiveTab(page.tabs.map((t) => t.id));
-  const headings = useMemo(() => page.headings.filter((h) => !h.tab || h.tab === tab), [page, tab]);
+  const headings = useMemo(() => {
+    const own = page.headings.filter((h) => !h.tab || h.tab === tab);
+    // (id="top": the title in DocPageView.tsx)
+    return own.length ? [{ level: 2 as const, id: 'top', text: page.title }, ...own] : own;
+  }, [page, tab]);
 
   useEffect(() => {
     if (!headings.length) return;

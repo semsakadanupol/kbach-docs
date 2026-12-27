@@ -26,6 +26,10 @@ const browser = main.locator('a[href="/kbach-icons"]:not(footer a)');
 check((await browser.count()) === 1, 'it links to Kbach icons, once (' + (await browser.count()) + ')');
 const sections = await main.locator('h2').allInnerTexts();
 check(['Set it up', 'Three looks', 'Animations', 'When it plays', 'Brand logos'].every((h) => sections.some((t) => t.startsWith(h))), 'it says how to set them up and use them (' + sections.join(', ') + ')');
+// (an example's icons are drawn as it comes near the screen)
+check((await p.locator('kb-later-icon, kb-later-brand').count()) > 0, 'the examples far below the screen wait to draw their icons');
+for (const example of await main.locator('[data-preview]').all()) await example.scrollIntoViewIfNeeded();
+await p.waitForFunction(() => !document.querySelector('kb-later-icon, kb-later-brand') && [...document.querySelectorAll('kb-icon, kb-brand')].every((el) => el.querySelector('svg')));
 const preview = await p.evaluate(() =>
   [...document.querySelectorAll('kb-icon')].map((el) => ({ drawn: !!el.querySelector('svg path'), w: el.offsetWidth, variant: el.getAttribute('variant'), water: el.getAttribute('animate') === 'fill', filled: [...el.querySelectorAll('svg path')].some((x) => !x.closest('mask') && !x.matches('.kb-star') && getComputedStyle(x).fill !== 'none') })),
 );

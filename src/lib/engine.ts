@@ -1,30 +1,14 @@
-import { useEffect, useState } from 'react';
-import { initKbach, isKbachReady, kb } from '@kbach/react';
+import { initKbach, kb } from '@kbach/react';
 
-// Most of this site is styled by the static kbach.css the Vite plugin
-// writes at build time. The live previews and the playground style class
-// strings that only exist at runtime (inside content/*.md, or typed by the
-// reader), so they load the engine and call kb(). kb() leaves the classes
-// kbach.css already defines to it, and uses the same theme (light/dark
-// colors as CSS variables), so the two stylesheets never disagree.
+// The site is styled by the CSS its PostCSS plugin writes at build time, the previews' classes
+// included. Only `next dev` loads the engine, for a preview written since it started. (The
+// playground has its own copy, inside its frame.) kb() leaves the classes the page's CSS already
+// defines to it.
 let ready: Promise<void> | null = null;
 
 export function loadEngine(): Promise<void> {
   ready ??= initKbach();
   return ready;
-}
-
-export function useEngine(): boolean {
-  const [ok, setOk] = useState(isKbachReady());
-  useEffect(() => {
-    if (ok) return;
-    let live = true;
-    loadEngine().then(() => live && setOk(true));
-    return () => {
-      live = false;
-    };
-  }, [ok]);
-  return ok;
 }
 
 /** Styles every element inside `root` (and `root` itself), before the next paint. */

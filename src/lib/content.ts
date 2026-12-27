@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import type { ClassData } from '../components/ClassTable';
 import type { ListedSupport, TableSupport } from '../components/Support';
+import { expandClasses } from '../reference/expand';
 import { parsePage, type Block } from '../markdown/parse';
 import { KBACH_VERSION, NAV, REDIRECTS, hrefFor, type DocPage, type PageInfo } from './docs';
 import { BASE, type Version } from './versions';
@@ -50,15 +52,18 @@ interface SupportData {
   tables: Record<string, TableSupport>;
   list: Omit<ListedSupport, 'title'>[];
 }
-let support: { mtime: number; data: SupportData } | null = null;
-function supportData(): SupportData {
-  const file = join(process.cwd(), 'src/reference/support.generated.json');
+const generated = new Map<string, { mtime: number; data: unknown }>();
+function readGenerated<T>(name: string): T {
+  const file = join(process.cwd(), 'src/reference', name);
   const mtime = statSync(file).mtimeMs;
-  if (support?.mtime !== mtime) support = { mtime, data: JSON.parse(read(file)) as SupportData };
-  return support.data;
+  if (generated.get(name)?.mtime !== mtime) generated.set(name, { mtime, data: JSON.parse(read(file)) });
+  return generated.get(name)!.data as T;
 }
+const supportData = () => readGenerated<SupportData>('support.generated.json');
+/** The rows of each ::classes line, keyed by the line. */
+const classData = () => readGenerated<Record<string, ClassData[]>>('classes.generated.json');
 
-/** Hands each ::classes and ::support line what's known about its classes. */
+/** Hands each ::classes and ::support line what's known about its classes, and a table its rows. */
 function addSupport(blocks: Block[]) {
   const { tables, list } = supportData();
   for (const b of blocks) {
@@ -68,6 +73,8 @@ function addSupport(blocks: Block[]) {
       b.support = /^(missing|new)$/.test(b.args)
         ? list.filter((g) => missing(g) === (b.args === 'missing')).map((g) => ({ ...g, title: parsePage(read(join(CONTENT, g.page + '.md'))).meta.title }))
         : tables[b.args];
+      // (a line just added in `next dev` has its names only, until the script runs again)
+      if (b.name === 'classes') b.rows = classData()[b.args] ?? expandClasses(b.args).map((cls) => ({ cls }));
     }
   }
 }
@@ -203,7 +210,7 @@ export const SITE = (process.env.KBACH_DOCS_URL ?? '').replace(/\/+$/, '');
 const SUMMARY =
   'Kbach styles React (web), React Native and plain HTML pages with short utility class names, from one Rust engine. Class names follow Tailwind CSS v4.3, except the colors: shades run 1 to 12, not 50 to 950.';
 
-/** The rules from the "Using AI assistants" page: its first ```text block, so the page and the files can't disagree. */
+/** The rules from the "For your AI assistants" page: its first ```text block, so the page and the files can't disagree. */
 function aiRules(): string {
   return read(join(CONTENT, 'ai-assistants.md')).match(/^```text\n([\s\S]*?)^```/m)![1].trim();
 }

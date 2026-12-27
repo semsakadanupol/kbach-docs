@@ -133,7 +133,7 @@ if (!/og:image/.test(html)) {
   check(readFileSync(OUT + 'robots.txt', 'utf-8').includes('Sitemap: ' + site + '/sitemap.xml'), 'robots.txt points to the sitemap');
 }
 
-// --- for AI assistants: the rules (from the "Using AI assistants" page) and every page
+// --- for AI assistants: the rules (from the "For your AI assistants" page) and every page
 const llms = readFileSync(OUT + 'llms.txt', 'utf-8');
 check(/^# Kbach/.test(llms) && llms.includes('50→1 100→2') && llms.includes('BEFORE') && /\[Common mistakes\]\((https:\/\/[^/)]+)?\/common-mistakes\)/.test(llms), 'llms.txt has the rules and links every page');
 const llmsFull = readFileSync(OUT + 'llms-full.txt', 'utf-8');

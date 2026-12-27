@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { clsx, kb } from '@kbach/react';
-import { useEngine } from '../lib/engine';
+import { clsx } from '@kbach/react';
 import { expandClasses } from '../reference/expand';
 
 /** How long an exit stays gone before its card is back, in ms. */
@@ -15,7 +14,6 @@ const GONE_FOR = 500;
  * until the pointer leaves, or a second tap, and then ends its round.
  */
 function Tile({ name }: { name: string }) {
-  const ready = useEngine();
   /** 0: still. Each play is a new number, and so a new element, which starts the animation again. */
   const [round, setRound] = useState(0);
   const rounds = useRef(0);
@@ -36,6 +34,8 @@ function Tile({ name }: { name: string }) {
     <button
       type="button"
       data-animation={name}
+      // (whole, so scripts/inline-css.mjs keeps its CSS on the page; postcss.config.mjs makes it)
+      data-plays={'animate-' + name}
       aria-label={'Play ' + name}
       onPointerEnter={(e: PointerEvent) => {
         if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -64,7 +64,7 @@ function Tile({ name }: { name: string }) {
               if (name.includes('-out')) back.current = setTimeout(() => setRound(0), GONE_FOR);
               else setRound(0);
             }}
-            className={clsx('grid h-12 w-18 content-center gap-1.5 rounded-lg bg-accent px-3', round > 0 && ready && kb('animate-' + name))}
+            className={clsx('grid h-12 w-18 content-center gap-1.5 rounded-lg bg-accent px-3', round > 0 && 'animate-' + name)}
           >
             <span className="block h-1.5 w-6 rounded-full bg-accent-ink" />
             <span className="block h-1.5 rounded-full bg-accent-ink/50" />

@@ -1,21 +1,17 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import init, { generate_css, resolve_style_json } from '@kbach/core-engine';
-import { clsx, defaultTheme } from '@kbach/react';
-import { expandClasses } from '../reference/expand';
-import { listItems, prettyRules, swatchColor, type EngineRule, type PrettyBlock } from '../reference/prettyCss';
-import { ClassTableFrame, type ClassRow } from './ClassTableFrame';
-import { worksOnNative } from '../reference/native';
-import type { TableSupport } from './Support';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { clsx } from '@kbach/react';
+import { listItems, type PrettyBlock } from '../reference/prettyCss';
+import { WebOnly, WorksIn, type TableSupport } from './Support';
 import { ChevronDownIcon } from './icons';
 
-// A reference table for "::classes p-{0,1,2} …": each class with the CSS the engine makes. It uses
-// Kbach's default theme, not the site's, so it shows what a fresh project gets.
-
-let ready: Promise<unknown> | null = null;
-const themeJson = JSON.stringify(defaultTheme);
-
-function rulesFor(cls: string): EngineRule[] {
-  return (JSON.parse(generate_css(cls, themeJson)) as { rules: EngineRule[] }).rules;
+/** A row, as scripts/browser-support.mjs writes it: a page loads no engine to show its tables. */
+export interface ClassData {
+  cls: string;
+  /** Its CSS; missing for a class added while `next dev` runs. */
+  blocks?: PrettyBlock[];
+  swatch?: string;
+  /** It does nothing on React Native (src/reference/native.ts). */
+  webOnly?: boolean;
 }
 
 interface Line {
@@ -65,12 +61,11 @@ function StyleCell({ blocks }: { blocks: PrettyBlock[] }) {
   const shown = unfolded || !tall ? lines : lines.slice(0, FOLD_AFTER);
 
   // whether a folded line is cut off by the column's width (it changes with the window)
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = box.current;
     if (!el || unfolded) return;
-    const measure = () => setCut([...el.children].some((c) => c.scrollWidth > c.clientWidth + 1));
-    measure();
-    const ro = new ResizeObserver(measure);
+    // (it reports once at the start too, after the browser has laid the page out)
+    const ro = new ResizeObserver(() => setCut([...el.children].some((c) => c.scrollWidth > c.clientWidth + 1)));
     ro.observe(el);
     return () => ro.disconnect();
   }, [unfolded, blocks]);
@@ -119,29 +114,87 @@ function StyleCell({ blocks }: { blocks: PrettyBlock[] }) {
   );
 }
 
-export default function ClassTable({ args, support }: { args: string; support?: TableSupport }) {
-  const classes = useMemo(() => expandClasses(args), [args]);
-  const [loaded, setLoaded] = useState(false);
+/** A table with more rows than this starts folded… */
+const FOLD_OVER = 7;
+/** …showing this many. */
+const FOLDED_ROWS = 5;
 
-  useEffect(() => {
-    let live = true;
-    (ready ??= init()).then(() => live && setLoaded(true));
-    return () => {
-      live = false;
-    };
-  }, []);
+/**
+ * A reference table for "::classes p-{0,1,2} …": each class with the CSS the engine makes. It uses
+ * Kbach's default theme, not the site's, so it shows what a fresh project gets.
+ *
+ * A long table shows its first rows and a "Show all" row. The class column never wraps; the styles
+ * column takes the rest (w-full max-w-0 lets the cell truncate).
+ */
+export function ClassTable({ rows, support }: { rows: ClassData[]; support?: TableSupport }) {
+  const foldable = rows.length > FOLD_OVER;
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const shown = foldable && !open ? rows.slice(0, FOLDED_ROWS) : rows;
+  // every class here is web only: say it once, above the table, instead of on every row
+  const allWeb = support?.native === 'none';
 
-  const rows: ClassRow[] = useMemo(
-    () =>
-      classes.map((cls) => {
-        if (!loaded) return { cls };
-        const blocks = prettyRules(rulesFor(cls));
-        // a class with a variant (hover:, md:) depends on a state the table doesn't have: no mark
-        const webOnly = !cls.includes(':') && !worksOnNative(resolve_style_json(cls, themeJson, 'light', false, 1600));
-        return { cls, swatch: swatchColor(blocks), styles: <StyleCell blocks={blocks} />, webOnly };
-      }),
-    [classes, loaded],
+  const toggle = () => {
+    setOpen((o) => !o);
+    // folding a long table back up from its bottom: bring its top back into view
+    if (open) {
+      requestAnimationFrame(() => {
+        const el = box.current;
+        if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
+      });
+    }
+  };
+
+  return (
+    <div ref={box} data-class-table className="my-6 scroll-mt-24 overflow-hidden rounded-xl border border-line bg-card">
+      {support && <WorksIn support={support} />}
+      {/* Below sm, each row is stacked, the class on its own line and its CSS under it at the full
+          width: side by side, a phone left the CSS only a few characters. */}
+      <table className="w-full border-collapse text-left font-mono text-[13px] max-sm:block">
+        <thead className="bg-panel font-sans max-sm:hidden">
+          <tr>
+            <th scope="col" className="w-px border-b border-line py-2.5 pr-6 pl-4 font-semibold whitespace-nowrap text-ink">
+              Class
+            </th>
+            <th scope="col" className="border-b border-line px-4 py-2.5 font-semibold text-ink">
+              Styles
+            </th>
+          </tr>
+        </thead>
+        <tbody className="max-sm:block">
+          {shown.map((r) => (
+            <tr key={r.cls} className="border-b border-line align-top last:border-b-0 max-sm:block max-sm:py-1.5">
+              <td className="py-2 pr-6 pl-4 leading-6 whitespace-nowrap text-accent max-sm:block max-sm:py-0 max-sm:pr-4">
+                {r.swatch && (
+                  <span
+                    aria-hidden="true"
+                    style={{ background: r.swatch }}
+                    className="mr-2 inline-block size-3.5 -translate-y-px rounded-sm align-middle ring-1 ring-black/10 dark:ring-white/15"
+                  />
+                )}
+                {r.cls}
+                {r.webOnly && !allWeb && (
+                  <WebOnly className="ml-2 -translate-y-px align-middle font-sans" />
+                )}
+              </td>
+              <td className="w-full max-w-0 py-2 pr-2 pl-4 leading-6 text-muted max-sm:block max-sm:w-auto max-sm:max-w-none max-sm:py-0">
+                {r.blocks ? <StyleCell blocks={r.blocks} /> : <span className="font-sans text-faint">Restart next dev to see its CSS</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {foldable && (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          className="flex w-full items-center justify-center gap-1.5 border-t border-line bg-panel/60 py-2 text-[13px] font-medium text-muted transition-colors hover:bg-panel hover:text-ink active:bg-panel active:text-ink"
+        >
+          {open ? 'Show fewer' : 'Show all {n} classes'.replace('{n}', String(rows.length))}
+          <ChevronDownIcon className={clsx('text-sm transition-transform duration-200', open && 'rotate-180')} />
+        </button>
+      )}
+    </div>
   );
-
-  return <ClassTableFrame rows={rows} support={support} />;
 }

@@ -259,9 +259,9 @@ It checks your setup and says what's missing. It changes nothing.
 
 | For | Versions |
 | :-- | :-- |
-| React with Vite | React 18 or later, Vite 4 or later |
+| React with Vite | React 18 or later, Vite 8, or 7 (from 7.3.8) or 6 (from 6.4.6) |
 | Next.js | React 18 or later |
-| React Native | React 18 or later, React Native 0.70 or later |
+| React Native | React 18 or later, React Native 0.81 or later (Expo SDK 54) |
 | Plain HTML | Any browser of today |
 
 ## Next {#next-steps}

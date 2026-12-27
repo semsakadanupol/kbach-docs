@@ -185,7 +185,7 @@ function RenderBlock({ block: b }: { block: Block }) {
       return <TabGroup tabs={b.tabs} />;
     case 'component': {
       const C = COMPONENTS[b.name];
-      return C ? <C args={b.args} support={b.support} /> : <p className="text-red-6">Unknown component: {b.name}</p>;
+      return C ? <C args={b.args} support={b.support} rows={b.rows} /> : <p className="text-red-6">Unknown component: {b.name}</p>;
     }
   }
 }

@@ -69,14 +69,14 @@ for (const engine of [chromium, firefox]) {
     await ctx.close();
   }
 
-  // before the page's script runs: the page is marked and its first screen held hidden
+  // before the page's script runs: the page is marked and its first screen held back: faint at most
   {
     const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
     await p.route('**/*.js', (route) => route.abort()); // the page's scripts never run
     await p.goto(BASE + '/variants', { waitUntil: 'domcontentloaded' });
     const held = await p.evaluate(() => ({
       mark: document.documentElement.getAttribute('data-kb-reveal'),
-      shown: [...document.querySelectorAll('[data-prose] > *')].filter((e) => e.getBoundingClientRect().top < innerHeight && getComputedStyle(e).opacity !== '0' && !e.getAnimations().some((a) => a.playState === 'running')).length,
+      shown: [...document.querySelectorAll('[data-prose] > *')].filter((e) => e.getBoundingClientRect().top < innerHeight && Number(getComputedStyle(e).opacity) > 0.3 && !e.getAnimations().some((a) => a.playState === 'running')).length,
     }));
     // ... and if the reveal never takes over, everything shows after 3s
     await p.waitForTimeout(3300);
@@ -86,7 +86,7 @@ for (const engine of [chromium, firefox]) {
       marked: document.querySelectorAll('[data-revealed]').length, // React would report these as a hydration mismatch
     }));
     check(later.marked === 0, `${engine.name()}: before React starts, the reveal leaves the HTML as the server wrote it (${later.marked} blocks marked)`);
-    check(held.mark === 'wait' && held.shown === 0 && later.mark === null && later.hidden === 0, `${engine.name()}: before the page runs, the first screen is held hidden (no flash); without its script, everything shows after 3s ${JSON.stringify({ held, later })}`);
+    check(held.mark === '' && held.shown === 0 && later.mark === null && later.hidden === 0, `${engine.name()}: before the page runs, the first screen is held back (no flash); without its script, everything shows after 3s ${JSON.stringify({ held, later })}`);
     await p.close();
   }
 

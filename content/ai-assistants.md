@@ -1,10 +1,10 @@
 ---
-title: Using AI assistants
-nav: Using AI assistants
-description: AI assistants know Tailwind CSS, but not Kbach. Give them these rules first, and they write it correctly.
+title: For your AI assistants
+nav: For your AI assistants
+description: The AI you already code with knows Tailwind CSS, but not Kbach. Give it these rules, and it writes the right classes.
 ---
 
-Without the rules, an assistant writes `bg-blue-500`, which looks right and does nothing.
+Kbach has no AI of its own. This page is for the one you use: Claude, Copilot, Cursor, ChatGPT or any other. Without the rules, it writes `bg-blue-500`, which looks right and does nothing.
 
 ## In your project {#in-a-project}
 

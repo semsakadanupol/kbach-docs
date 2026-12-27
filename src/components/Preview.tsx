@@ -1,8 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { clsx } from '@kbach/react';
 import { CodeLines, CopyButton } from './CodeBlock';
 import { classesWithOffsets } from '@kbach/react/tools';
-import { styleTree, useEngine } from '../lib/engine';
 import { enableDragScroll } from '../lib/dragScroll';
 import { ChevronDownIcon, ReloadIcon } from './icons';
 
@@ -15,6 +14,37 @@ function withFlatClasses(html: string): string {
   if (!html.includes(':(')) return html;
   return html.replace(/(\sclass=")([^"]*)"/g, (_, attr: string, cls: string) => attr + classesWithOffsets(cls).map((c) => c.cls).join(' ') + '"');
 }
+
+/** <kb-icon> under a name nothing answers to. Else the first example's script would draw the icons of the whole page at once. */
+const withIconsWaiting = (html: string) => html.replace(/(<\/?kb)-(?=(?:icon|brand)\b)/g, '$1-later-');
+
+/**
+ * A build has every example's classes in the page's CSS (postcss.config.mjs), so no engine is loaded
+ * for them. `next dev` reads content/ when it starts: there the engine styles a class added since.
+ */
+function styleNewClasses(root: Element) {
+  if (process.env.NODE_ENV !== 'development') return;
+  import('../lib/engine').then(({ loadEngine, styleTree }) => loadEngine().then(() => styleTree(root)));
+}
+
+/**
+ * Once the block around `el` is nearly in (scrollReveal.ts): what plays before that is over before it
+ * can be seen. Not at its end: the rise slows down a lot, and the example would stand there empty.
+ */
+async function arrived(el: Element) {
+  // (the reveal hears that the block is on screen in this same frame, maybe after us)
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const block = el.closest('[data-prose] > *');
+  const rising = () =>
+    block?.getAnimations().some((a) => {
+      const { delay = 0, duration } = a.effect!.getComputedTiming();
+      return a.playState === 'running' && Number(a.currentTime) < delay + Number(duration) * NEARLY_IN;
+    });
+  while (rising()) await new Promise((r) => requestAnimationFrame(r));
+}
+
+/** This far through its time, a block's rise is four fifths done (it eases out). */
+const NEARLY_IN = 0.35;
 
 /** Code with more lines than this on the screen starts cut short, so an example's result and its code fit on one. */
 const FOLD_OVER = 14;
@@ -30,40 +60,60 @@ export function Preview({ html, title, mark, replay }: { html: string; title?: s
   const long = linesAt(html, 90) > FOLD_OVER;
   const longOnPhone = linesAt(html, 30) > FOLD_OVER;
   const [open, setOpen] = useState(!longOnPhone);
-  const ready = useEngine();
   const box = useRef<HTMLDivElement>(null);
+  const icons = /<kb-(icon|brand)/.test(html);
+  /** The example has come near the screen: its icons can be drawn. */
+  const [near, setNear] = useState(false);
   const figure = useRef<HTMLElement>(null);
   const code = useId();
   /** Each play is a new number, and so new elements, which start their animations again. */
   const [round, setRound] = useState(0);
 
-  useLayoutEffect(() => {
-    if (ready && box.current) styleTree(box.current);
-  }, [ready, html, round]);
+  useEffect(() => {
+    if (box.current) styleNewClasses(box.current);
+  }, [html, round]);
 
   useEffect(() => {
-    if (!replay || !ready || !box.current) return;
+    if (!replay || !box.current) return;
+    let left = false;
     const io = new IntersectionObserver(
-      ([e]) => {
+      async ([e]) => {
         if (!e.isIntersecting) return;
         io.disconnect();
-        setRound(1);
+        await arrived(e.target);
+        if (!left) setRound((r) => r || 1);
       },
       { threshold: 0.5 },
     );
     io.observe(box.current);
-    return () => io.disconnect();
-  }, [replay, ready]);
+    return () => {
+      left = true;
+      io.disconnect();
+    };
+  }, [replay]);
 
   // a row marked data-drag-scroll can be dragged with the mouse (lib/dragScroll.ts), as the
   // Interactivity page's script lets it on a reader's own page
   useEffect(() => (html.includes('data-drag-scroll') && box.current ? enableDragScroll(box.current) : undefined), [html]);
 
-  // <kb-icon> and <kb-brand> in an example: @kbach/icons' elements, as its CDN scripts define them on a plain page
+  // <kb-icon> and <kb-brand> in an example: @kbach/icons' elements, as its CDN scripts define them on a
+  // plain page. The scripts hold every icon and logo, so they load as an example comes near the
+  // screen, and each example's icons are drawn only then (withIconsWaiting).
   useEffect(() => {
-    if (html.includes('<kb-icon')) import('@kbach/icons/element').then((m) => m.defineIconElement(window));
-    if (html.includes('<kb-brand')) import('@kbach/icons/brands/element').then((m) => m.defineBrandElement(window));
-  }, [html]);
+    if (!icons || near || !box.current) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        setNear(true);
+        if (html.includes('<kb-icon')) import('@kbach/icons/element').then((m) => m.defineIconElement(window));
+        if (html.includes('<kb-brand')) import('@kbach/icons/brands/element').then((m) => m.defineBrandElement(window));
+      },
+      { rootMargin: '600px 0px' },
+    );
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, [html, icons, near]);
 
   const toggle = () => {
     setOpen(!open);
@@ -78,8 +128,8 @@ export function Preview({ html, title, mark, replay }: { html: string; title?: s
         data-preview-canvas=""
         className="relative overflow-x-auto bg-card p-5 sm:p-8 [background-image:radial-gradient(circle,rgb(127_127_127/0.16)_1px,transparent_1px)] [background-size:16px_16px]"
       >
-        {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-faint">Loading the engine…</div>}
-        <div key={round} ref={box} className={clsx('transition-opacity duration-300', ready ? 'opacity-100' : 'opacity-0')} dangerouslySetInnerHTML={{ __html: withFlatClasses(html) }} />
+        {/* (one that plays when it's seen isn't shown before: it would play twice) */}
+        <div key={round} ref={box} className={clsx(replay && round === 0 && 'opacity-0')} dangerouslySetInnerHTML={{ __html: withFlatClasses(icons && !near ? withIconsWaiting(html) : html) }} />
         {replay && (
           <button
             type="button"
@@ -95,7 +145,8 @@ export function Preview({ html, title, mark, replay }: { html: string; title?: s
 
       <div className="relative border-t border-line">
         <CopyButton text={html} tone="page" className="absolute top-2.5 right-2.5 z-[1] bg-snippet" />
-        <div id={code} inert={long && !open} className={clsx('pr-8', !open && (long ? 'max-h-60 overflow-hidden [mask-image:linear-gradient(#000_55%,transparent)]' : 'max-sm:max-h-60 max-sm:overflow-hidden max-sm:[mask-image:linear-gradient(#000_55%,transparent)]'))}>
+        {/* (content-visibility: code that's cut short is always this high, so the browser needn't lay it out until it's near the screen) */}
+        <div id={code} inert={long && !open} className={clsx('pr-8', !open && (long ? 'max-h-60 overflow-hidden [content-visibility:auto] [contain-intrinsic-height:15rem] [mask-image:linear-gradient(#000_55%,transparent)]' : 'max-sm:max-h-60 max-sm:overflow-hidden max-sm:[content-visibility:auto] max-sm:[contain-intrinsic-height:15rem] max-sm:[mask-image:linear-gradient(#000_55%,transparent)]'))}>
           <CodeLines code={html} lang="html" wrap mark={mark} />
         </div>
         {longOnPhone && (

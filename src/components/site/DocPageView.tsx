@@ -79,14 +79,16 @@ export function DocPageView({ page, movedFrom }: { page: DocPage; movedFrom?: st
   return (
     <>
       <DocsLayout current={page.slug} wide={wide} toc={<Toc page={page} />} bar={<PageBar page={page} />}>
-        <article key={page.slug} className={clsx('mx-auto animate-[kbd-fade_350ms_ease-out_both] max-xl:pt-8', wide ? 'max-w-none' : 'max-w-3xl')}>
-          {/* the header rises in, one line after another (motion.css kbd-fade-up); the body only fades, so a
-              #section link still lands where it measured. Nothing moves for readers who ask for less motion. */}
-          <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_0ms_both]">
+        <article key={page.slug} className={clsx('mx-auto max-xl:pt-8', wide ? 'max-w-none' : 'max-w-3xl')}>
+          {/* the header rises in, one line after another (motion.css kbd-rise), and the blocks
+              under it by the scroll reveal. No fade on the article itself: it would hide all of it
+              from the first paint, and Largest Contentful Paint waits for its end. Nothing moves for readers who ask for less motion. */}
+          <div className="motion-safe:animate-[kbd-rise_520ms_cubic-bezier(0.22,1,0.36,1)_0ms_both]">
             <PageHeader section={page.section} nav={page.meta.nav ?? page.title} webOnly={page.webOnly} />
           </div>
-          <h1 className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_60ms_both] font-display text-[2.1rem] font-semibold leading-[1.15] tracking-tight text-balance text-ink sm:text-[2.75rem]">{page.title}</h1>
-          {page.description && <p className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_120ms_both] mt-4 max-w-[38rem] text-lg leading-8 text-pretty text-muted">{wholeWords(page.description)}</p>}
+          {/* (the margin: a link to #top goes to the very top of the page) */}
+          <h1 id="top" className="scroll-mt-[calc(var(--bar)+8rem)] motion-safe:animate-[kbd-rise_520ms_cubic-bezier(0.22,1,0.36,1)_60ms_both] font-display text-[2.1rem] font-semibold leading-[1.15] tracking-tight text-balance text-ink sm:text-[2.75rem]">{page.title}</h1>
+          {page.description && <p className="motion-safe:animate-[kbd-rise_520ms_cubic-bezier(0.22,1,0.36,1)_120ms_both] mt-4 max-w-[38rem] text-lg leading-8 text-pretty text-muted">{wholeWords(page.description)}</p>}
           <div className="mt-8 h-px origin-left bg-linear-to-r from-gold/50 via-line to-transparent motion-safe:animate-[kbd-grow_700ms_cubic-bezier(0.22,1,0.36,1)_180ms_both]" />
           <div className="mt-10" data-prose="">
             <RenderBlocks blocks={page.blocks} />

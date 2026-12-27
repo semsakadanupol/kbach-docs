@@ -109,8 +109,28 @@ function download(fileName: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Icons or brand logos: two tabs on the line under the title, each with how many it holds. */
+/**
+ * Icons or brand logos: two tabs on the line under the title, each with how many it holds. The gold
+ * mark belongs to the line: on load it's drawn with it while only the words rise, and it slides
+ * along it to the other tab.
+ */
 function SetTabs({ value, onChange }: { value: Shelf; onChange: (s: Shelf) => void }) {
+  const [first] = useState(value);
+  const [moved, setMoved] = useState(false);
+  if (!moved && value !== first) setMoved(true);
+  const mark = useRef<HTMLSpanElement>(null);
+  const last = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const tab = mark.current!.parentElement!;
+    const from = last.current;
+    last.current = tab;
+    if (!from || from === tab || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    mark.current!.animate([{ transform: `translateX(${from.offsetLeft - tab.offsetLeft}px) scaleX(${from.offsetWidth / tab.offsetWidth})` }, { transform: 'none' }], {
+      duration: 320,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    });
+  }, [value]);
+
   return (
     <div role="radiogroup" aria-label="Show" className="flex gap-6 sm:gap-8">
       {(Object.keys(SHELVES) as Shelf[]).map((s) => (
@@ -120,12 +140,22 @@ function SetTabs({ value, onChange }: { value: Shelf; onChange: (s: Shelf) => vo
           role="radio"
           aria-checked={value === s}
           onClick={() => value !== s && onChange(s)}
-          className="group -mb-px flex h-12 items-center gap-2 border-b-2 border-transparent text-base font-semibold whitespace-nowrap text-muted transition-colors hover:border-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:text-ink aria-checked:border-gold aria-checked:text-ink"
+          className="group relative -mb-px flex h-12 items-center border-b-2 border-transparent text-base font-semibold whitespace-nowrap text-muted transition-colors hover:border-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:text-ink aria-checked:border-transparent aria-checked:text-ink"
         >
-          {SHELVES[s]}
-          <span aria-hidden="true" className="rounded-full bg-raised px-2 py-0.5 font-mono text-xs font-medium text-muted tabular-nums group-aria-checked:bg-gold/15 group-aria-checked:text-accent">
-            {(s === 'icons' ? iconNames : brandNames).length}
+          <span className="flex items-center gap-2 motion-safe:animate-[kbd-rise_520ms_cubic-bezier(0.22,1,0.36,1)_240ms_both]">
+            {SHELVES[s]}
+            <span aria-hidden="true" className="rounded-full bg-raised px-2 py-0.5 font-mono text-xs font-medium text-muted tabular-nums group-aria-checked:bg-gold/15 group-aria-checked:text-accent">
+              {(s === 'icons' ? iconNames : brandNames).length}
+            </span>
           </span>
+          {value === s && (
+            <span
+              ref={mark}
+              data-tab-mark=""
+              aria-hidden="true"
+              className={clsx('absolute inset-x-0 -bottom-0.5 h-0.5 origin-left bg-gold', !moved && 'motion-safe:animate-[kbd-grow_520ms_cubic-bezier(0.22,1,0.36,1)_240ms_both]')}
+            />
+          )}
         </button>
       ))}
     </div>
@@ -296,31 +326,31 @@ export function IconsPage() {
           {/* the docs pages' gold light behind the title */}
           <div className="pointer-events-none absolute inset-x-0 -top-14 h-[19rem] bg-[radial-gradient(50%_80%_at_50%_0%,rgb(199_162_93/0.13),transparent)]" aria-hidden="true" />
           <header className="relative">
-            <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_0ms_both] mb-3 flex items-center gap-1.5 text-sm">
+            <div className="motion-safe:animate-[kbd-rise_520ms_cubic-bezier(0.22,1,0.36,1)_0ms_both] mb-3 flex items-center gap-1.5 text-sm">
               <SiteLink href="/icons" className="relative font-medium text-accent transition-colors after:absolute after:-inset-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:text-ink">
                 Icons docs
               </SiteLink>
               <ChevronRightIcon className="text-xs text-faint" />
               <span className="text-muted">Kbach icons</span>
             </div>
-            <h1 className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_60ms_both] font-display text-[2.1rem] leading-[1.15] font-semibold tracking-tight text-balance text-ink sm:text-[2.75rem]">Kbach icons</h1>
-            <p className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_120ms_both] mt-4 max-w-2xl text-lg leading-8 text-pretty text-muted">
+            <h1 className="motion-safe:animate-[kbd-rise_520ms_cubic-bezier(0.22,1,0.36,1)_60ms_both] font-display text-[2.1rem] leading-[1.15] font-semibold tracking-tight text-balance text-ink sm:text-[2.75rem]">Kbach icons</h1>
+            <p className="motion-safe:animate-[kbd-rise_520ms_cubic-bezier(0.22,1,0.36,1)_120ms_both] mt-4 max-w-2xl text-lg leading-8 text-pretty text-muted">
               {iconNames.length} icons in three looks, with thirteen animations. And {brandNames.length} brand logos.
             </p>
-            <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_180ms_both] mt-5">
+            <div className="motion-safe:animate-[kbd-rise_520ms_cubic-bezier(0.22,1,0.36,1)_180ms_both] mt-5">
             <SiteLink href="/icons#set-it-up" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-panel px-4 text-sm font-medium text-ink transition hover:border-gold/50 focus-visible:outline-2 focus-visible:outline-gold active:scale-[0.98] pointer-coarse:h-11">
               Set up and use the icons
               <ArrowRightIcon className="size-4 text-accent" />
             </SiteLink>
             </div>
-            <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_240ms_both] mt-6">
+            <div className="mt-6">
               <SetTabs value={set} onChange={switchSet} />
             </div>
             <div className="h-px origin-left motion-safe:animate-[kbd-grow_700ms_cubic-bezier(0.22,1,0.36,1)_240ms_both] bg-linear-to-r from-gold/50 via-line to-transparent" />
           </header>
 
           {/* below lg the looks are above the bar, which has room there only for the groups and the search */}
-          <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_240ms_both] relative mt-5 flex lg:hidden">{looks('top')}</div>
+          <div className="motion-safe:animate-[kbd-rise_520ms_cubic-bezier(0.22,1,0.36,1)_240ms_both] relative mt-5 flex lg:hidden">{looks('top')}</div>
 
           {/* the tools stay in reach while the grid scrolls */}
           <div className="motion-safe:animate-[kbd-fade_520ms_ease-out_300ms_both] sticky top-14 z-20 -mx-4 mt-3 bg-page/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:mx-0 lg:mt-5 lg:px-0">

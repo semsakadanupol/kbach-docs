@@ -49,6 +49,13 @@ export function FileTab({
             onClose();
           }
         }}
+        onKeyDown={(e) => {
+          if (e.key === 'Delete' && onClose) {
+            e.preventDefault();
+            onClose();
+          }
+        }}
+        aria-keyshortcuts={onClose && 'Delete'}
         title={title}
         // VS Code's editor tabs: the open one joins the editor, a blue line on top
         className={clsx(
@@ -62,14 +69,18 @@ export function FileTab({
         {children}
         <span className={clsx('absolute inset-x-0 top-0 h-px', active ? 'bg-gold' : 'bg-transparent')} />
       </button>
+      {/* (for the pointer: a list of tabs may hold only tabs, so the keyboard and a screen reader
+          have the Delete key on the tab) */}
       {onClose && (
         <button
           type="button"
+          tabIndex={-1}
+          aria-hidden="true"
           onClick={onClose}
           aria-label={'Close ' + (name ?? 'the file')}
           title={'Close (' + (name ?? 'the file') + ')'}
           className={clsx(
-            'absolute top-1/2 right-1 hidden size-5 @min-[28rem]:inline-flex -translate-y-1/2 items-center justify-center rounded text-(--ed-icon) transition-opacity hover:bg-(--ed-hover) hover:text-(--ed-icon-hover) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-gold @min-[50rem]:right-1.5',
+            'absolute top-1/2 right-1 hidden size-5 @min-[28rem]:inline-flex -translate-y-1/2 items-center justify-center rounded text-(--ed-icon) transition-opacity hover:bg-(--ed-hover) hover:text-(--ed-icon-hover) @min-[50rem]:right-1.5',
             active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
           )}
         >

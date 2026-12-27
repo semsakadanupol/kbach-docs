@@ -101,8 +101,8 @@ after changing one. A clone without the Kbach repository around it can't install
 | A page's text | `content/<slug>.md` |
 | The sidebar's groups, and moved pages | `NAV` and `REDIRECTS` in `src/lib/docs.ts`; a group's icon on the 404 page: `sections.ts` (the sidebar has none on purpose) |
 | How the sidebar looks, in the docs, the phone menu and the icon browser | `src/components/SideNav.tsx` (`SideGroup`, `sideRow`) |
-| "On this page": the list at the right, and the bar under the header below xl | `src/components/Toc.tsx` (`Toc`, `PageBar`) |
-| An example: its result with its code under it | `src/components/Preview.tsx`; `replay` in its fence, for an animation that plays once, adds a Play again button |
+| "On this page": the list at the right, and the bar under the header below xl | `src/components/Toc.tsx` (`Toc`, `PageBar`). The page's title comes first, for the part before the first heading |
+| An example: its result with its code under it | `src/components/Preview.tsx`; `replay` in its fence, for an animation that plays once, adds a Play again button and starts as its block is nearly in, so the two are one movement. No engine is loaded for it: `postcss.config.mjs` puts the examples' classes (and the `::animations`) in the site's CSS. Only `next dev` loads it, for a class written since it started |
 | The animation galleries (`::animations`) | `src/components/Animations.tsx`: the button stays still and the card in it moves, or an animation could move out from under the pointer and start over |
 | Which browsers a class works in, and the Web only marks | `scripts/browser-support.mjs` writes `src/reference/support.generated.json` from the CSS each class makes and MDN's data; `src/components/Support.tsx` shows it, on every `::classes` table, on `::support stuck:` lines for variants, and on the Browser support page. Never write a browser or a version by hand. For new versions, update `@mdn/browser-compat-data`. A newer variant named in a table without a `::support` line stops the build |
 | The home page | `src/components/Landing.tsx`, `WorksWith.tsx` (the map); its icons and logos: `src/app/_site/home.tsx`, which draws them at build time to keep the set out of the page's script |
@@ -212,8 +212,11 @@ An example is a `preview` fence. `mark` marks the classes it's about, in its cod
 - **A button's text isn't centered by itself:** Kbach's reset gives it its parent's
   alignment. Write `text-center` on a wide one.
 
-`::classes` tables are made live by the engine. The "Web only" marks come from
-`src/reference/native.ts`, which knows what React Native really uses.
+`::classes` tables hold what the engine makes for each class with Kbach's default theme:
+`scripts/browser-support.mjs` works them out before every `dev` and `build`, into
+`src/reference/classes.generated.json`. A line added while `next dev` runs shows its CSS after a
+restart. The "Web only" marks come from `src/reference/native.ts`, which knows what React Native
+really uses.
 
 ## Styling rules
 
@@ -241,13 +244,20 @@ An example is a `preview` fence. `mark` marks the classes it's about, in its cod
 | "… Fallback" fonts in `fonts.css` | Text takes the same room before the font arrives, so nothing jumps |
 | `[content-visibility:auto]` on the home page | Draws only what's near the screen. Not on the last section, or a jump to the end lands short |
 | The first-screen animation, in `RootDocument.tsx` | Plays before React starts. `scrollReveal.ts` does the rest; keep the two alike |
+| No engine on a docs page | It's a 200 KB download, and its stylesheets restyle the whole page. The examples and tables have their CSS from the build; `useColors()` would bring it back |
+| `html[data-kb-reveal]` is set once, before the page is read, and never changed | A changed attribute on `<html>` restyles every element. `window.__kbReveal` says that the reveal runs |
+| The first screen starts faint (`opacity: .3`), not hidden, and nothing around it fades in | Text at opacity 0 doesn't count as painted, so the page would count as empty until React runs |
+| `[content-visibility:auto]` on an example's cut-short code | Always 15rem high, so the browser can skip it until it's near the screen, and nothing moves |
+| `<kb-later-icon>` in an example far down (`Preview.tsx`) | The icon scripts (up to 730 KB) load, and draw, only for examples near the screen |
+| `startTransition` and `warmRules` in the playground | The work is done in short steps, so taps are answered meanwhile |
 | `loading="lazy"` on the logo | Otherwise React also loads the other theme's logo |
 | `no-legacy-polyfills.js` | Leaves out code for browsers we don't support |
 
 - **Keep `@kbach/core-engine` at the version `@kbach/react` uses,** or pages download the
   engine twice. `npm ls @kbach/core-engine` should say "deduped".
-- A docs page scores lower on a phone because its first screen fades in. That's a
-  choice.
+- **Aim for 90 or more in Lighthouse on a phone** (100 for everything but Performance), on a build
+  served with compression. `next dev` says nothing about speed. Run it three times: a busy computer
+  takes 10 points or more off.
 - `scripts/fix-windows-export.mjs` repairs file names Next.js gets wrong on Windows.
   Check after a Next.js upgrade whether it's still needed.
 

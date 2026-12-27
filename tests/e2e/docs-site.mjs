@@ -139,6 +139,20 @@ await page.waitForTimeout(200);
 await page.goto(base + '/installation?tab=nextjs', { waitUntil: 'networkidle' });
 await page.evaluate(() => document.getElementById('next-markers').scrollIntoView());
 await page.waitForTimeout(300);
+{
+  const top = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await top.goto(base + '/flexbox', { waitUntil: 'networkidle' });
+  const list = top.locator('nav[aria-label="On this page"] a');
+  const current = () => top.$eval('nav[aria-label="On this page"] a[aria-current]', (a) => a.textContent);
+  check((await list.first().textContent()) === 'Flexbox' && (await current()) === 'Flexbox', '"On this page" starts with the page itself, marked while its introduction is read');
+  await list.nth(3).click();
+  await top.waitForTimeout(900);
+  const away = await top.evaluate(() => scrollY);
+  await list.first().click();
+  await top.waitForFunction(() => scrollY === 0, null, { timeout: 4000 }).catch(() => {});
+  check(away > 300 && (await top.evaluate(() => scrollY)) === 0 && (await current()) === 'Flexbox', 'and that link goes back to the very top');
+  await top.close();
+}
 const activeToc = await page.$eval('nav[aria-label="On this page"] a.text-accent', (a) => a.textContent).catch(() => null);
 check(activeToc === 'Mark where the CSS goes', 'TOC marks the section being read (' + activeToc + ')');
 

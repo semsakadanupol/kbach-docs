@@ -33,7 +33,8 @@ const BEFORE_PAINT = `
 // reveal can't run in. If the reveal never takes over, everything shows after 3s.
 //
 // It also plays the first screen as soon as the HTML is read, without waiting for React, with the
-// same rise as scrollReveal.ts (keep the two alike). It must not touch the blocks' attributes: React
+// same rise as scrollReveal.ts (keep the two alike). The first screen starts faint, not hidden, so its
+// text counts as there from the first paint (Largest Contentful Paint: seconds on a slow phone). It must not touch the blocks' attributes: React
 // compares them with its own when it starts, and reports a hydration mismatch. So a played block
 // stays shown by its animation (fill: both), kept in window.__kbPlayed until scrollReveal.ts marks it.
 const REVEAL_BEFORE_PAINT = `
@@ -41,23 +42,24 @@ const REVEAL_BEFORE_PAINT = `
   try {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window) || !Element.prototype.animate) return;
     var html = document.documentElement;
-    html.setAttribute('data-kb-reveal', 'wait');
+    html.setAttribute('data-kb-reveal', '');
+    if (location.hash.length > 1) html.setAttribute('data-kb-at', '');
     var played = window.__kbPlayed = new Map();
     setTimeout(function () {
-      if (html.getAttribute('data-kb-reveal') === 'on') return;
+      if (window.__kbReveal) return;
       html.removeAttribute('data-kb-reveal');
       played.forEach(function (a) { a.effect.updateTiming({ fill: 'backwards' }); });
       played.clear();
     }, 3000);
     document.addEventListener('DOMContentLoaded', function () {
-      if (html.getAttribute('data-kb-reveal') !== 'wait') return;
+      if (window.__kbReveal || !html.hasAttribute('data-kb-reveal')) return;
       var keys = location.hash.length > 1
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : [{ opacity: 0, translate: '0 40px' }, { opacity: 1, translate: '0 0' }];
+        ? [{ opacity: 0.3 }, { opacity: 1 }]
+        : [{ opacity: 0.3, translate: '0 40px' }, { opacity: 1, translate: '0 0' }];
       var n = 0;
       var io = new IntersectionObserver(function (entries) {
         io.disconnect();
-        if (html.getAttribute('data-kb-reveal') !== 'wait') return;
+        if (window.__kbReveal || !html.hasAttribute('data-kb-reveal')) return;
         entries.forEach(function (e) {
           var el = e.target;
           if (!e.isIntersecting) return;

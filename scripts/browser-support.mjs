@@ -1,5 +1,6 @@
-// Writes src/reference/support.generated.json: which browsers draw the classes in each table of the
-// docs, and whether React Native does. Nothing is written by hand:
+// Writes two files in src/reference/. support.generated.json: which browsers draw the classes in
+// each table of the docs, and whether React Native does. classes.generated.json: each table's rows
+// with their CSS, so a page needn't load the engine to show them. Nothing is written by hand:
 // - the CSS is what the engine makes for each class of a "::classes" or "::support" line;
 // - each property, value, selector and at-rule in it is looked up in MDN's browser data
 //   (@mdn/browser-compat-data, CC0), so new versions arrive by updating that package.
@@ -10,6 +11,7 @@ import { generate_css, resolve_style_json } from '@kbach/core-engine/node';
 import { defaultTheme } from '@kbach/react';
 import { expandClasses } from '../src/reference/expand.ts';
 import { worksOnNative } from '../src/reference/native.ts';
+import { prettyRules, swatchColor } from '../src/reference/prettyCss.ts';
 
 const root = new URL('../', import.meta.url);
 const bcd = JSON.parse(readFileSync(new URL('node_modules/@mdn/browser-compat-data/data.json', root), 'utf8'));
@@ -105,6 +107,14 @@ function supportOf(cls) {
   return result;
 }
 
+/** A table's row: the class, its CSS as a reader needs it, its color, and whether React Native ignores it. */
+function rowOf(cls) {
+  const blocks = prettyRules(JSON.parse(generate_css(cls, theme)).rules);
+  const swatch = swatchColor(blocks);
+  // a class with a variant (hover:, md:) depends on a state the table doesn't have: no mark
+  return { cls, blocks, ...(swatch && { swatch }), ...(!cls.includes(':') && !onNative(cls) && { webOnly: true }) };
+}
+
 const onNative = (cls) => !cls.includes(':') && worksOnNative(resolve_style_json(cls, theme, 'light', false, 1600));
 
 /** The pages about variants: a newer one named there needs a ::support line that says so. */
@@ -112,6 +122,7 @@ const VARIANT_PAGES = ['states', 'media-queries', 'group-peer-has', 'position', 
 const unmarked = [];
 
 const tables = {};
+const rows = {};
 const list = [];
 const webOnly = [];
 const content = new URL('content/', root);
@@ -130,7 +141,10 @@ for (const file of readdirSync(content).filter((f) => f.endsWith('.md')).sort())
     const classes = expandClasses(m[2]);
     for (const c of classes) said.add(c);
     const native = classes.filter(onNative).length;
-    if (m[1] === 'classes') natives.push(native);
+    if (m[1] === 'classes') {
+      natives.push(native);
+      rows[m[2]] = classes.map(rowOf);
+    }
     const groups = new Map();
     for (const cls of classes) {
       const s = supportOf(cls);
@@ -153,7 +167,11 @@ if (unmarked.length) {
 const reach = (g) => BROWSERS.filter((b) => g[b] !== null).length - (g.iphone === false ? 0.5 : 0);
 list.sort((a, b) => reach(a) - reach(b) || b.newest.localeCompare(a.newest));
 
-const out = new URL('src/reference/support.generated.json', root);
-const json = JSON.stringify({ data: bcd.__meta, webOnly, tables, list }, null, 1) + '\n';
-if (!existsSync(out) || readFileSync(out, 'utf8').replace(/\r\n/g, '\n') !== json) writeFileSync(out, json);
+function write(name, json) {
+  const out = new URL('src/reference/' + name, root);
+  if (!existsSync(out) || readFileSync(out, 'utf8').replace(/\r\n/g, '\n') !== json) writeFileSync(out, json);
+}
+write('support.generated.json', JSON.stringify({ data: bcd.__meta, webOnly, tables, list }, null, 1) + '\n');
+// (a line a table)
+write('classes.generated.json', '{\n' + Object.entries(rows).map(([args, r]) => JSON.stringify(args) + ': ' + JSON.stringify(r)).join(',\n') + '\n}\n');
 console.log(`browser-support: ${Object.keys(tables).length} tables, ${list.length} newer features, ${webOnly.length} web only pages (MDN data of ${bcd.__meta.timestamp.slice(0, 10)})`);

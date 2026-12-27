@@ -6,37 +6,32 @@ import { SiteLink } from './SiteLink';
 import { Palette } from './Palette';
 import { Animations } from './Animations';
 import { SupportList, VariantSupport, type ListedSupport, type TableSupport } from './Support';
-import { ClassTableFrame } from './ClassTableFrame';
-import { expandClasses } from '../reference/expand';
+import { ClassTable, type ClassData } from './ClassTable';
 import { Logo } from './Logo';
+import { preloadEditor } from './CodeEditor';
+import { PHONE_MAX } from '../playground/panes';
 import { PlaygroundLoading, PlaygroundLoadingText } from './PlaygroundLoading';
 // The playground brings a whole code editor (CodeMirror), so it loads only
-// on the page that uses it.
-const LazyPlayground = lazy(() => import('./Playground').then((m) => ({ default: m.Playground })));
+// on the page that uses it. The editor has a file of its own: fetched at the same time where the
+// playground opens on the code, not after it.
+const LazyPlayground = lazy(() => {
+  if (window.innerWidth >= PHONE_MAX + 24) preloadEditor();
+  return import('./Playground').then((m) => ({ default: m.Playground }));
+});
 
-// Reference tables run the engine with Kbach's default theme: also loaded on demand.
-const LazyClassTable = lazy(() => import('./ClassTable'));
-
-/** What a "::name args" line hands its component. `support`: see src/components/Support.tsx. */
+/** What a "::name args" line hands its component. `support`: see src/components/Support.tsx. `rows`: a ::classes table's. */
 interface ComponentProps {
   args: string;
   support?: TableSupport | ListedSupport[];
+  rows?: ClassData[];
 }
 
 function Support({ support }: ComponentProps) {
   return Array.isArray(support) ? <SupportList list={support} /> : support ? <VariantSupport support={support} /> : null;
 }
 
-function Classes({ args, support }: ComponentProps) {
-  // the same table, class names in place, while its code loads: nothing shifts
-  const frame = <ClassTableFrame rows={expandClasses(args).map((cls) => ({ cls }))} support={support as TableSupport} />;
-  return (
-    <ClientOnly fallback={frame}>
-      <Suspense fallback={frame}>
-        <LazyClassTable args={args} support={support as TableSupport} />
-      </Suspense>
-    </ClientOnly>
-  );
+function Classes({ rows = [], support }: ComponentProps) {
+  return <ClassTable rows={rows} support={support as TableSupport} />;
 }
 
 /** The playground, with its outline while CodeMirror and the engine load (it runs in the browser only). */

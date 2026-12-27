@@ -1,4 +1,4 @@
-import { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clsx, useTheme } from '@kbach/react';
 import { CopyButton } from './CodeBlock';
 import { CodeEditor } from './CodeEditor';
@@ -521,7 +521,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
       const result = canvasCss(html, scanned, new Set());
       canvas.current = { gen: c.gen + 1, ready: false, hasScript, html, script, lang, mode, run, loads, config, added: new Set(), theme, extra };
       latest.current.stylesheet = canvasSheet(result, mode);
-      setCss(result);
+      // (transitions, here and below: React draws these in short steps, so the page stays responsive)
+      startTransition(() => setCss(result));
       setFileProblems(built.problems);
       setLogs([
         ...(built.error ? [{ level: 'error' as const, text: built.error.message, line: built.error.line }] : []),
@@ -570,7 +571,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
 
   // what the canvas says: ready, new classes, console output, the inspector's pick
   useEffect(() => {
-    const onMessage = (e: MessageEvent) => {
+    const onMessage = async (e: MessageEvent) => {
       const c = canvas.current;
       if (e.source !== frame.current?.contentWindow) return;
       const d = e.data as { kb?: string; gen?: number; type?: string; html?: unknown; list?: unknown; level?: string; text?: unknown; line?: unknown; trail?: unknown };
@@ -604,13 +605,17 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
           }
         }
         if (!grew) return;
+        // (the engine works a few at a time; what else came meanwhile is in c.added for the last one)
+        const count = c.added.size;
+        await warmRules(c.added);
+        if (canvas.current !== c || c.added.size !== count) return;
         const result = canvasCss(c.html, c.script + userText(c.extra), c.added);
         // (an HTML page's CDN script styles them itself: the canvas only needs them for React)
         if (c.mode === 'react' && result.stylesheet !== latest.current.stylesheet) {
           latest.current.stylesheet = result.stylesheet;
           post({ type: 'css', css: result.stylesheet });
         }
-        setCss(result);
+        startTransition(() => setCss(result));
       } else if (d.type === 'console') {
         const level = (['log', 'info', 'warn', 'error', 'result'] as const).find((l) => l === d.level) ?? 'log';
         const entry: LogLine = { level, text: String(d.text).slice(0, 5000), line: typeof d.line === 'number' ? d.line : null };

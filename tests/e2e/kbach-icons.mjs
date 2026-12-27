@@ -330,6 +330,32 @@ await q.touchscreen.tap(380, 400);
 await q.waitForTimeout(400);
 check(!(await drawer.isVisible()), 'a tap beside the drawer closes it');
 
+// --- the gold mark under Icons / Brand logos stays on its line: drawn with it on load, then it slides to the other tab
+{
+  const page = await b.newPage({ viewport: { width: 1440, height: 950 } });
+  // where the mark is on every frame
+  await page.addInitScript(() => {
+    window.__mark = [];
+    const frame = () => {
+      const r = document.querySelector('[data-tab-mark]')?.getBoundingClientRect();
+      if (r) window.__mark.push({ x: r.x, y: Math.round(r.y * 10) / 10, w: r.width });
+      requestAnimationFrame(frame);
+    };
+    frame();
+  });
+  await page.goto(BASE + '/kbach-icons', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(900);
+  const load = await page.evaluate(() => window.__mark.splice(0));
+  const full = load.at(-1).w;
+  check(new Set(load.map((m) => m.y)).size === 1 && load[0].w < 1 && load.some((m) => m.w > 1 && m.w < full - 1), 'on load the gold mark is drawn along the line, and never leaves it');
+  await page.getByRole('radio', { name: 'Brand logos', exact: true }).first().click();
+  await page.waitForTimeout(700);
+  const slide = await page.evaluate(() => window.__mark.splice(0));
+  const [from, to] = [slide[0].x, slide.at(-1).x];
+  check(to > from + 50 && slide.some((m) => m.x > from + 1 && m.x < to - 1) && new Set(slide.map((m) => m.y)).size === 1, 'and it slides along it to the other tab');
+  await page.close();
+}
+
 check(errors.length === 0 && phoneErrors.length === 0, 'no page errors (' + [...errors, ...phoneErrors].join(' | ') + ')');
 await b.close();
 finish();

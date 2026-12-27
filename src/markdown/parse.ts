@@ -3,6 +3,7 @@
 // tables, fenced code (with titles, line highlights and tab groups),
 // GitHub-style callouts, and "::name" lines that place a live component.
 
+import type { ClassData } from '../components/ClassTable';
 import type { ListedSupport, TableSupport } from '../components/Support';
 
 export type Inline =
@@ -33,8 +34,8 @@ export type Block =
   | { t: 'list'; ordered: boolean; items: Inline[][] }
   | { t: 'table'; head: Inline[][]; align: ('left' | 'center' | 'right')[]; rows: Inline[][][] }
   | { t: 'hr' }
-  /** `support`: where the classes of a ::classes or ::support line work (added by src/lib/content.ts) */
-  | { t: 'component'; name: string; args: string; support?: TableSupport | ListedSupport[] }
+  /** `support`: where the classes of a ::classes or ::support line work (added by src/lib/content.ts). `rows`: a ::classes table's, added there too */
+  | { t: 'component'; name: string; args: string; support?: TableSupport | ListedSupport[]; rows?: ClassData[] }
   | { t: 'tabgroup'; tabs: Tab[] };
 
 /** One panel of a ":::tabs" group: the page shows one at a time. */
@@ -65,8 +66,8 @@ export interface Page {
   text: string;
 }
 
-/** Ids the page layout uses itself: a heading must never take one (App.tsx: <main id="content">). */
-const LAYOUT_IDS = new Set(['content', 'root']);
+/** Ids the page layout uses itself: a heading must never take one (<main id="content">, a docs page's <h1 id="top">). */
+const LAYOUT_IDS = new Set(['content', 'root', 'top']);
 
 export function slugify(text: string): string {
   return text
