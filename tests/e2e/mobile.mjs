@@ -76,7 +76,7 @@ const desk = await b.newPage({ viewport: { width: 390, height: 844 } });
 await desk.goto(BASE + '/variants', { waitUntil: 'networkidle' });
 await desk.locator('button[aria-label="Open navigation"]').click();
 await desk.waitForTimeout(400);
-const link = desk.locator('[aria-hidden="false"] nav a[href="/colors"]').first();
+const link = desk.locator('[aria-hidden="false"] nav a[href="/states"]').first();
 const lb = await link.boundingBox();
 const before = await link.evaluate((e) => getComputedStyle(e).color);
 await desk.mouse.move(lb.x + 30, lb.y + lb.height / 2);

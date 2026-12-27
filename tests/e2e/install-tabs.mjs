@@ -93,7 +93,7 @@ for (const [w, logos] of [[320, false], [360, true], [390, true]]) {
 
 // a link to a section inside a tab that isn't the first, with no ?tab= (React API and Variants
 // link /installation#next-groups): that tab opens and the page lands on the section
-for (const [hash, tab] of [['next-groups', 'Next.js'], ['rn-babel', 'React Native'], ['html-config', 'Plain HTML']]) {
+for (const [hash, tab] of [['next-groups', 'Next.js'], ['rn-babel', 'React Native'], ['html-script', 'Plain HTML']]) {
   const page = await b.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto(URL + '#' + hash, { waitUntil: 'networkidle' });
   await page.waitForTimeout(1200);

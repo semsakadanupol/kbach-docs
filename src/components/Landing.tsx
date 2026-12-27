@@ -2,33 +2,31 @@
 
 import { useState, type ReactNode } from "react";
 import { clsx, defaultTheme } from "@kbach/react";
-import { KBACH_VERSION, NAV } from "../lib/docs";
+import { KBACH_VERSION } from "../lib/docs";
 import { SiteLink } from "./SiteLink";
-import { usePageInfo } from "./site/SiteData";
 import { CopyButton } from "./CopyButton";
 import { BrandIcon, type Brand } from "./BrandIcon";
 import { Reveal } from "./Motion";
 import { WorksWith } from "./WorksWith";
-import { ArrowRightIcon, ChevronRightIcon, GitHubIcon, PlayIcon } from "./icons";
-import { GITHUB } from "../lib/site";
+import { ArrowRightIcon } from "./icons";
 
-// The home page (/). It shows what Kbach does: the map of what it works with, a class read word by
-// word, the palette, the icons, a mistake being caught, the three ways in, and the docs' contents. Each
-// section has its own form.
+// The home page (/), in the order a reader asks: what is it (the hero), how does it feel (a card whose
+// classes switch on and off), what comes with it (colors, icons), what if I get it wrong (the
+// terminal), how do I start (the three ways in). Each section has its own form, and nothing is said twice.
 //
 // Everything shown is real: tests/e2e/home.mjs checks the words and the warning against the engine.
 //
 // Code to show is in plain strings, never template literals: the build plugin reads template
 // literals and className=, and these are text, not classes for this page.
 
-/** A class read word by word: what before the colon means, and what the word sets. */
+/** The classes on the card that the reader switches on and off, in the order they're best tried. */
 export const WORDS: { variant?: string; utility: string; means: string }[] = [
-  { utility: "p-6", means: "24px of padding on every side" },
-  { utility: "rounded-2xl", means: "Corners rounded by 16px" },
-  { utility: "bg-blue-6", means: "A blue background, shade 6 of 12" },
-  { variant: "md:", utility: "p-10", means: "40px of padding, from 768px wide" },
-  { variant: "dark:", utility: "bg-gray-10", means: "A dark gray background in dark mode" },
-  { variant: "hover:", utility: "opacity-90", means: "90% opacity under the pointer" },
+  { utility: "p-8", means: "32px of space inside" },
+  { utility: "bg-indigo-7", means: "An indigo background, shade 7 of 12" },
+  { utility: "rounded-2xl", means: "Round corners" },
+  { utility: "shadow-xl", means: "A big, soft shadow" },
+  { utility: "text-center", means: "Text in the middle" },
+  { variant: "hover:", utility: "-rotate-3", means: "A small tilt, only while you point at it" },
 ];
 
 /** The palette strip's columns: the grays, then the colors around the wheel. */
@@ -43,7 +41,7 @@ const PLATFORMS: { brand: Brand; name: string; text: string; command: string; pr
   {
     brand: "react",
     name: "React (web)",
-    text: "Vite, Next.js or any PostCSS setup. A plugin writes a real CSS file when you build.",
+    text: "With Vite or Next.js. You get one small CSS file when you build, and nothing else runs.",
     prompt: "$",
     command: "npm install @kbach/react",
     href: "/web",
@@ -52,7 +50,7 @@ const PLATFORMS: { brand: Brand; name: string; text: string; command: string; pr
   {
     brand: "react",
     name: "React Native",
-    text: "Android, iOS and Expo. A Babel plugin gives each element its style object as it renders.",
+    text: "With Expo, on Android and iOS. The same class names, on real native views.",
     prompt: "$",
     command: "npm install @kbach/react-native",
     href: "/react-native",
@@ -61,7 +59,7 @@ const PLATFORMS: { brand: Brand; name: string; text: string; command: string; pr
   {
     brand: "html5",
     name: "Plain HTML",
-    text: "One script tag from a CDN. No install, no build step, no React.",
+    text: "One script tag. Nothing to install and nothing to build.",
     prompt: "<>",
     command: '<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>',
     href: "/plain-html",
@@ -87,10 +85,10 @@ function withCode(text: string): ReactNode[] {
 
 /** Where mistakes are caught (the terminal is shown beside the list). */
 const CATCHERS = [
-  "The terminal, while npm run dev runs (Vite, Next.js, PostCSS).",
-  "VS Code: completion, hover and a wavy line under the class.",
-  "The playground, with Fix all for the most common mistake.",
-  "AI assistants: npx @kbach/cli ai gives them Kbach's rules.",
+  "In the terminal, while npm run dev runs.",
+  "In VS Code, while you type, with a fix in one click.",
+  "In the playground, which can fix a whole page at once.",
+  "By your AI assistant, once npx @kbach/cli ai has taught it.",
 ];
 
 export const INIT_COMMAND = "npx @kbach/cli init";
@@ -98,19 +96,15 @@ export const INIT_COMMAND = "npx @kbach/cli init";
 // ---------------------------------------------------------------------------
 
 /**
- * Every section after the hero, on one rhythm, like marks on a ruler: a line
- * above, 96px above and below, the same heading and intro, then 48px to the
- * content. Optional: something at the heading's right (a link).
- */
-/**
- * A home page section: the title rises in as it scrolls into view, then the content (unless the
- * content reveals its own parts: `staggered`).
+ * A home page section. Every one has the same rhythm: a line above, 96px above and below, the
+ * heading and intro, then 48px to the content. `aside` is something at the heading's right (a link).
+ * The title rises in as it scrolls into view, then the content.
  *
  * Sections after the hero have content-visibility: auto, so the browser lays them out only near the
  * screen (counted as 900px tall, 600px from lg, until drawn). Not the `last` one or the footer: a
  * jump to the end must land at the real bottom (tests/e2e/back-to-top.mjs).
  */
-function Section({ title, intro, aside, staggered, last, children }: { title?: ReactNode; intro?: ReactNode; aside?: ReactNode; staggered?: boolean; last?: boolean; children: ReactNode }) {
+function Section({ title, intro, aside, last, children }: { title?: ReactNode; intro?: ReactNode; aside?: ReactNode; last?: boolean; children: ReactNode }) {
   return (
     <section className={clsx('border-t border-line py-24', !last && '[content-visibility:auto] [contain-intrinsic-size:auto_900px] lg:[contain-intrinsic-size:auto_600px]')}>
       {title && (
@@ -122,7 +116,7 @@ function Section({ title, intro, aside, staggered, last, children }: { title?: R
           {aside}
         </div>
       )}
-      {staggered ? children : <div data-reveal="">{children}</div>}
+      <div data-reveal="">{children}</div>
     </section>
   );
 }
@@ -148,7 +142,7 @@ function Hero() {
             </span>
           </h1>
           <p className={clsx("mt-6 max-w-2xl text-lg leading-8 text-pretty text-muted [animation-delay:160ms]", rise)}>
-            Kbach styles React, React Native and plain HTML pages with short class names. One Rust engine reads them, so a class means the same thing everywhere.
+            Give your page its look with short class names, right in your HTML. The same names work in React, in a phone app and in a plain HTML page.
           </p>
           <div className={clsx("mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 [animation-delay:240ms]", rise)}>
             <SiteLink
@@ -169,7 +163,7 @@ function Hero() {
               <code data-init="" className="truncate text-ink">{INIT_COMMAND}</code>
               <CopyButton text={INIT_COMMAND} tone="page" className="shrink-0" />
             </div>
-            <p className="mt-2 text-[13px] text-faint">Sets up Vite, Next.js, Expo or React Native: installs the package, adds the plugin, imports the CSS.</p>
+            <p className="mt-2 text-[13px] text-faint">Run it in your project. It sets up Vite, Next.js and Expo for you.</p>
           </div>
         </div>
         <div className={clsx("min-w-0 [animation-delay:200ms]", rise)}>
@@ -180,25 +174,53 @@ function Hero() {
   );
 }
 
-/** A class read word by word. */
-function Anatomy() {
+/** A card, and its classes as switches: turn one off to see what it did. */
+function TryIt() {
+  const [off, setOff] = useState<string[]>([]);
+  const on = (utility: string) => !off.includes(utility);
   return (
-    <Section staggered title="Read a class like a sentence" intro="Each word sets one thing. The part before a colon says when it applies; the number says how much.">
-      <ol className="grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-6">
-        {WORDS.map((w) => (
-          <li key={w.utility} data-word="">
-            <Reveal>
-              {/* one class never breaks across lines: smaller on a narrow phone instead, so the longest fits its column */}
-              <code className="font-mono text-[13px] whitespace-nowrap text-ink min-[360px]:text-[15px] sm:text-lg lg:text-xl">
-                {w.variant && <span className="text-accent">{w.variant}</span>}
-                {w.utility}
-              </code>
-              <span className="mt-3 block h-0.5 w-full rounded-full bg-linear-to-r from-gold to-gold/10" aria-hidden="true" />
-              <span className="mt-3 block text-sm leading-6 text-muted">{w.means}</span>
-            </Reveal>
-          </li>
-        ))}
-      </ol>
+    <Section title="Read it like a sentence" intro="Six classes make this card. Turn one off, and see what it did.">
+      <div className="grid items-stretch gap-8 lg:grid-cols-2 lg:gap-12">
+        {/* tall enough for the card in every state, so the page never jumps */}
+        <div className="grid min-h-72 place-items-center rounded-2xl border border-line bg-card p-6">
+          <div
+            data-try=""
+            className={clsx(
+              "w-full max-w-72 transition-all duration-300 motion-reduce:transition-none",
+              on("p-8") && "p-8",
+              on("bg-indigo-7") ? "bg-indigo-7 text-white" : "text-ink",
+              on("rounded-2xl") && "rounded-2xl",
+              on("shadow-xl") && "shadow-xl",
+              on("text-center") && "text-center",
+              on("-rotate-3") && "hover:-rotate-3",
+            )}
+          >
+            <p className="text-lg font-semibold">Mango rice</p>
+            <p className="mt-1 text-[15px] leading-6">Sweet, warm, and ready in twenty minutes.</p>
+          </div>
+        </div>
+        <ul className="grid content-center divide-y divide-line">
+          {WORDS.map((w) => (
+            <li key={w.utility} data-word="">
+              <button
+                type="button"
+                aria-pressed={on(w.utility)}
+                onClick={() => setOff((o) => (o.includes(w.utility) ? o.filter((u) => u !== w.utility) : [...o, w.utility]))}
+                className="group grid min-h-13 w-full grid-cols-[1fr_auto] items-center gap-x-4 rounded-lg py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:grid-cols-[11rem_1fr_auto]"
+              >
+                <code className={clsx("font-mono text-[15px] whitespace-nowrap transition-colors", on(w.utility) ? "text-ink" : "text-faint line-through")}>
+                  {w.variant && <span className="text-accent">{w.variant}</span>}
+                  {w.utility}
+                </code>
+                <span className="text-sm leading-6 text-muted max-sm:col-start-1 max-sm:row-start-2">{w.means}</span>
+                <span aria-hidden="true" className={clsx("relative h-6 w-10 rounded-full transition-colors max-sm:row-span-2 max-sm:row-start-1 max-sm:col-start-2", on(w.utility) ? "bg-accent" : "bg-line")}>
+                  <span className={clsx("absolute top-1 left-1 size-4 rounded-full bg-card shadow-sm transition-transform", on(w.utility) && "translate-x-4")} />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Section>
   );
 }
@@ -209,7 +231,7 @@ function PaletteStrip() {
   return (
     <Section
       title="26 colors, 12 shades each"
-      intro={withCode("Shade 1 is the lightest and 12 the darkest: bg-blue-1 to bg-blue-12. The same names work on every platform.")}
+      intro={withCode("From light to dark: bg-blue-1 to bg-blue-12. Add your own, and give one color a light and a dark value.")}
       aside={
         <SiteLink href="/colors" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
           See every color <ArrowRightIcon />
@@ -272,9 +294,9 @@ function Mistakes() {
   return (
     <section className="grid items-center gap-12 border-t border-line py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] [content-visibility:auto] [contain-intrinsic-size:auto_900px] lg:[contain-intrinsic-size:auto_600px]">
       <div data-reveal="">
-        <h2 className="font-display text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">A wrong class gets a name, not a blank space</h2>
+        <h2 className="font-display text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">A typo tells you what you meant</h2>
         <p className="mt-4 text-base leading-7 text-pretty text-muted">
-          An unknown class would leave an element unstyled, without a word. Kbach says which class, and the one you meant, wherever you work:
+          A wrong class usually does nothing, and you search for it. Kbach shows you where it is, and the right one:
         </p>
         <ul className="mt-6 space-y-3">
           {CATCHERS.map((c) => (
@@ -325,7 +347,7 @@ function Terminal() {
 /** The three ways in, side by side, split by lines. */
 function Platforms() {
   return (
-    <Section title="Three ways in">
+    <Section last title="Start here" intro="Choose what you make. The class names are the same in all three.">
       {/* four rows shared by the three columns (subgrid): the names, texts, commands and links line up */}
       <div className="grid divide-y divide-line lg:grid-cols-3 lg:divide-x lg:divide-y-0">
         {PLATFORMS.map((p) => (
@@ -348,113 +370,20 @@ function Platforms() {
           </div>
         ))}
       </div>
+      <p className="mt-12 text-sm leading-6 text-muted">
+        New to this? The <TextLink href="/quick-start">Quick start</TextLink> builds a card in ten minutes, and the <TextLink href="/playground">playground</TextLink> needs no setup.
+      </p>
     </Section>
   );
 }
 
-/** The docs as a book's table of contents: every part, numbered, with its pages. */
-function Contents() {
+/** A link inside a sentence. */
+function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Section title="Everything in the docs" intro="Seven parts, from the first install to the API.">
-      <ol className="grid items-start gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-        {NAV.map((section, n) => (
-          <Part key={section.title} number={n + 1} title={section.title} pages={section.pages} />
-        ))}
-      </ol>
-    </Section>
+    <SiteLink href={href} className="font-semibold text-ink underline decoration-gold/50 decoration-2 underline-offset-4 transition-colors hover:decoration-gold active:decoration-gold">
+      {children}
+    </SiteLink>
   );
-}
-
-/** How many pages a part lists before "Show more": the contents stay compact. */
-const SHOWN = 5;
-
-/**
- * One part of the contents: its title, then its first pages, and the rest
- * behind "Show N more". The rest are in the page all along, only hidden, so
- * every page is still a link in the built HTML.
- */
-function Part({ number, title, pages }: { number: number; title: string; pages: string[] }) {
-  const [open, setOpen] = useState(false);
-  // a part folds only when that hides two pages or more: a button for one line saves nothing
-  const more = pages.length - SHOWN >= 2 ? pages.length - SHOWN : 0;
-  const id = "part-" + number;
-  return (
-    <li data-part="">
-      <div className="flex items-baseline gap-3 border-b border-line pb-3">
-        <span className="font-mono text-sm text-accent">{String(number).padStart(2, "0")}</span>
-        <SiteLink href={"/" + pages[0]} className="font-display text-xl font-semibold text-ink transition-colors hover:text-accent active:text-accent">
-          {title}
-        </SiteLink>
-      </div>
-      <ul id={id} className="mt-2 grid pl-9 sm:mt-3 sm:gap-1">
-        {pages.map((slug, i) => (
-          <li key={slug} hidden={more > 0 && !open && i >= SHOWN}>
-            {/* a finger-sized row on a phone (32px), the compact list from sm up */}
-            <SiteLink href={"/" + slug} className="inline-block py-1.5 text-sm text-muted transition-colors hover:text-accent active:text-accent sm:py-0">
-              <PageName slug={slug} />
-            </SiteLink>
-          </li>
-        ))}
-      </ul>
-      {more > 0 && (
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen((o) => !o)}
-          className="mt-2 ml-9 inline-flex items-center gap-1 rounded text-[13px] font-medium text-accent transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:text-ink"
-        >
-          {open ? "Show fewer" : "Show {n} more".replace("{n}", String(more))}
-          <ChevronRightIcon className={clsx("text-xs transition-transform", open ? "-rotate-90" : "rotate-90")} />
-        </button>
-      )}
-    </li>
-  );
-}
-
-function Closing() {
-  return (
-    <Section last>
-      {/* one large link, on a panel of its own with a gold glow; its arrow keeps nudging while the link is hovered */}
-      <div data-closing="" className="relative isolate overflow-hidden rounded-3xl border border-line bg-card px-6 py-14 sm:px-14 sm:py-20">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-40 -right-32 -z-10 size-[30rem] rounded-full bg-gold/15 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -left-40 -z-10 size-[26rem] rounded-full bg-bronze/10 blur-3xl" />
-        <p className="inline-flex items-center gap-2 font-mono text-xs text-muted">
-          <span className="size-1.5 rounded-full bg-gold" aria-hidden="true" />
-          Where to begin
-        </p>
-        {/* clearly a link: the arrow sits in a gold button, and a gold line grows under the words
-            from the middle out while hovered (per line when it wraps: box-decoration-clone) */}
-        <div className="mt-5 max-w-4xl font-display text-4xl font-semibold tracking-tight text-balance text-ink sm:text-6xl">
-          <SiteLink href="/introduction" className="group rounded-lg outline-offset-8 focus-visible:outline-2 focus-visible:outline-gold">
-            <span data-underline="" className="bg-[linear-gradient(#c7a25d,#c7a25d)] bg-[length:0%_4px] bg-[position:50%_100%] bg-no-repeat box-decoration-clone pb-1 transition-[background-size] duration-500 ease-out group-hover:bg-[length:100%_4px] group-focus-visible:bg-[length:100%_4px] group-active:bg-[length:100%_4px]">
-              Start with the introduction
-            </span>
-            <span aria-hidden="true" className="ml-3 inline-grid size-11 place-items-center rounded-full bg-accent align-middle text-xl text-accent-ink shadow-sm transition-shadow group-hover:shadow-lg group-hover:shadow-gold/40 group-active:shadow-lg sm:ml-5 sm:size-16 sm:text-3xl">
-              <ArrowRightIcon data-icon-still="" className="motion-safe:group-hover:animate-nudge motion-safe:group-focus-visible:animate-nudge motion-safe:group-active:animate-nudge" />
-            </span>
-          </SiteLink>
-        </div>
-        <p className="mt-6 max-w-xl text-base leading-7 text-pretty text-muted">What Kbach does, where it runs, and which package your project needs: one short page, then the guides take it from there.</p>
-        <div className="mt-10 flex flex-wrap items-center gap-3">
-          <SiteLink href="/playground" className="inline-flex items-center gap-2 rounded-full border border-line bg-page px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-gold active:border-gold">
-            <PlayIcon className="text-accent" />
-            Try the playground
-          </SiteLink>
-          <a href={GITHUB} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-line bg-page px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-gold active:border-gold">
-            <GitHubIcon />
-            Source on GitHub
-          </a>
-          <span className="text-sm text-faint">The playground runs the real engine in your browser.</span>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-/** A docs page's short name (the sidebar's). */
-function PageName({ slug }: { slug: string }) {
-  return <>{usePageInfo(slug)?.nav ?? slug}</>;
 }
 
 /**
@@ -475,13 +404,11 @@ export function Landing({ icons }: { icons: IconRows }) {
   return (
     <div className="pb-8">
       <Hero />
-      <Anatomy />
+      <TryIt />
       <PaletteStrip />
       <Icons {...icons} />
       <Mistakes />
       <Platforms />
-      <Contents />
-      <Closing />
     </div>
   );
 }

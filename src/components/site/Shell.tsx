@@ -11,6 +11,7 @@ import { SearchDialog } from '../Search';
 import { Header } from './Header';
 import { MobileNav } from './MobileNav';
 import { placeOf } from './places';
+import { OldVersionNotice } from '../VersionMenu';
 import { startScrollReveal } from '../scrollReveal';
 
 // The build already compiled the site's CSS from kbach.config.js. Applying
@@ -141,7 +142,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-ink">
           Skip to content
         </a>
-        <Header onMenu={() => setMenu(true)} onSearch={() => setSearching(true)} at={place} />
+        <OldVersionNotice slug={slug} />
+        <Header slug={slug} onMenu={() => setMenu(true)} onSearch={() => setSearching(true)} at={place} />
         <MobileNav open={menu} current={place === 'home' ? '' : slug} at={place} onClose={() => setMenu(false)} />
         <SearchDialog open={searching} onClose={() => setSearching(false)} />
         <MenuContext.Provider value={() => setMenu(true)}>{children}</MenuContext.Provider>

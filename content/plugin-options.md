@@ -3,11 +3,9 @@ title: Plugin options
 description: Options for the Vite plugin and the PostCSS plugin in @kbach/react.
 ---
 
-The build plugin works with **no options at all**: `kbach()` finds your files, reads `kbach.config.js` and writes `kbach.css` by itself. Most projects never pass an option. Come here when something needs adjusting: your components live in an unusual folder, a class is built at runtime and gets no CSS, or you want to turn off the dark-mode script.
+`kbach()` needs no options. These are for when your project isn't like the others.
 
-## Passing options
-
-Both plugins take the same options object:
+The Vite and the PostCSS plugin take the same ones:
 
 ```ts title="vite.config.ts"
 import { kbach } from '@kbach/react/vite';
@@ -62,16 +60,3 @@ With `darkMode: 'class'` or `'attribute'`, the Vite plugin adds a small script t
 
 - `themeScript: { defaultMode: 'dark' }`: the mode for a visitor with no saved choice. Match your `ThemeProvider`'s `defaultMode`. The default is `'system'`.
 - `themeScript: false`: leave `index.html` alone.
-
-## What it warns about
-
-A class that matches nothing prints a warning in the terminal, with where it is and, when there's an obvious fix, what you probably meant:
-
-```text
-→ [Kbach] Unknown class bg-blue-500 — did you mean bg-blue-6? Kbach color shades run 1–12, not 50–950.
-  at src/App.tsx:12:24
-→ [Kbach] Unknown class flexx — did you mean flex?
-  at src/App.tsx:12:36
-```
-
-A shade written on a 50 to 950 scale (`bg-blue-500`) is matched to the Kbach shade, and a one-letter typo to the class it was meant to be. Classes that your own CSS files define are left alone, so mixing Kbach with a stylesheet doesn't produce noise. The [VS Code extension](/editor-setup) shows the same suggestions as you type, with a one-click fix.

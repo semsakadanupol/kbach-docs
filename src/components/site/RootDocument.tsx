@@ -4,6 +4,7 @@ import '../../app/globals.css';
 import '../../styles/motion.css';
 import '../../styles/editor.css';
 import { IconFollowsBrowser } from './IconFollowsBrowser';
+import { asset } from '../../lib/versions';
 
 // Runs before the first paint, so a dark-mode reader never sees the light page. It sets the phone
 // browser's bar color itself: a tag React drew and this then changed, React no longer recognises,
@@ -32,15 +33,21 @@ const BEFORE_PAINT = `
 // reveal can't run in. If the reveal never takes over, everything shows after 3s.
 //
 // It also plays the first screen as soon as the HTML is read, without waiting for React, with the
-// same rise as scrollReveal.ts (keep the two alike). scrollReveal.ts skips what this revealed.
+// same rise as scrollReveal.ts (keep the two alike). It must not touch the blocks' attributes: React
+// compares them with its own when it starts, and reports a hydration mismatch. So a played block
+// stays shown by its animation (fill: both), kept in window.__kbPlayed until scrollReveal.ts marks it.
 const REVEAL_BEFORE_PAINT = `
 (function () {
   try {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window) || !Element.prototype.animate) return;
     var html = document.documentElement;
     html.setAttribute('data-kb-reveal', 'wait');
+    var played = window.__kbPlayed = new Map();
     setTimeout(function () {
-      if (html.getAttribute('data-kb-reveal') !== 'on') html.removeAttribute('data-kb-reveal');
+      if (html.getAttribute('data-kb-reveal') === 'on') return;
+      html.removeAttribute('data-kb-reveal');
+      played.forEach(function (a) { a.effect.updateTiming({ fill: 'backwards' }); });
+      played.clear();
     }, 3000);
     document.addEventListener('DOMContentLoaded', function () {
       if (html.getAttribute('data-kb-reveal') !== 'wait') return;
@@ -53,9 +60,19 @@ const REVEAL_BEFORE_PAINT = `
         if (html.getAttribute('data-kb-reveal') !== 'wait') return;
         entries.forEach(function (e) {
           var el = e.target;
-          if (!e.isIntersecting || el.hasAttribute('data-revealed')) return;
-          el.setAttribute('data-revealed', '');
-          if (e.boundingClientRect.bottom > 0) el.animate(keys, { duration: 800, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', fill: 'backwards', delay: 150 + Math.min(n++, 8) * 70 });
+          if (!e.isIntersecting) return;
+          var r = e.boundingClientRect;
+          if (r.bottom <= 0) {
+            played.set(el, el.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1, fill: 'both' }));
+            return;
+          }
+          var tile = el.getAttribute('data-reveal') === 'tile';
+          played.set(el, el.animate(tile ? [{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }] : keys, {
+            duration: 800,
+            easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+            fill: 'both',
+            delay: tile ? 300 + Math.min(Math.max(r.top, 0) * 0.45, 500) + Math.min(r.left * 0.2, 300) : 150 + Math.min(n++, 8) * 70,
+          }));
         });
       }, { rootMargin: '100000px 0px 0px 0px' });
       document.querySelectorAll('[data-prose] > *, [data-reveal]').forEach(function (el) { io.observe(el); });
@@ -76,13 +93,13 @@ export function RootDocument({ children }: { children: ReactNode }) {
         {/* the icon is in the HTML itself, so search engines find it without running scripts. 192px, a
             multiple of 48 as Google asks; /favicon.ico too. The dark tile comes after React starts
             (IconFollowsBrowser), so React still recognises this <link>. */}
-        <link id="kb-icon" rel="icon" type="image/png" sizes="192x192" href="/kbach-icon-light-192.png" />
-        <link rel="apple-touch-icon" href="/kbach-logo-256.png" />
+        <link id="kb-icon" rel="icon" type="image/png" sizes="192x192" href={asset('/kbach-icon-light-192.png')} />
+        <link rel="apple-touch-icon" href={asset('/kbach-logo-256.png')} />
         {/* the fonts are this site's own (styles/fonts.css); the three latin files (text, headings,
             code) are fetched with the page, not once the CSS is read. */}
-        <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
-        <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
-        <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href={asset('/fonts/geist-latin.woff2')} as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href={asset('/fonts/fraunces-latin.woff2')} as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href={asset('/fonts/geist-mono-latin.woff2')} as="font" type="font/woff2" crossOrigin="" />
         <script dangerouslySetInnerHTML={{ __html: BEFORE_PAINT }} />
         <script dangerouslySetInnerHTML={{ __html: REVEAL_BEFORE_PAINT }} />
       </head>

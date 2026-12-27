@@ -13,16 +13,16 @@ import { BrandIcon, brandForTab } from './BrandIcon';
 // light ones (as before) for the dark slate one.
 export const TOKEN: Record<TokenType, string> = {
   plain: '',
-  comment: clsx('text-[#8a959b] italic dark:text-[#7f9198]'),
-  string: clsx('text-[#4a7a24] dark:text-[#b9d08f]'),
-  keyword: clsx('text-[#94641a] dark:text-[#e2c27f]'),
-  number: clsx('text-[#b14f2c] dark:text-[#e6a58f]'),
+  comment: clsx('text-[#66737a] italic dark:text-[#7f9198]'),
+  string: clsx('text-[#3f6a1d] dark:text-[#b9d08f]'),
+  keyword: clsx('text-[#875a14] dark:text-[#e2c27f]'),
+  number: clsx('text-[#a5461f] dark:text-[#e6a58f]'),
   fn: clsx('text-[#1d6b88] dark:text-[#8fc7d9]'),
   tag: clsx('text-[#a24f27] dark:text-[#e5a07e]'),
   attr: clsx('text-[#764aa8] dark:text-[#c9b0ea]'),
-  prop: clsx('text-[#23766a] dark:text-[#9fd3c7]'),
-  punct: clsx('text-[#6b777d] dark:text-[#8e9ea5]'),
-  cmd: clsx('text-[#94641a] font-medium dark:text-[#e2c27f]'),
+  prop: clsx('text-[#1c6a5f] dark:text-[#9fd3c7]'),
+  punct: clsx('text-[#5f6b71] dark:text-[#8e9ea5]'),
+  cmd: clsx('text-[#875a14] font-medium dark:text-[#e2c27f]'),
   flag: clsx('text-[#1d6b88] dark:text-[#8fc7d9]'),
   add: clsx('text-[#2f7a31] dark:text-[#a6dba1]'),
   del: clsx('text-[#b23a3a] dark:text-[#ee9f9f]'),
@@ -52,10 +52,15 @@ export { CopyButton };
  * inside a class like dark:divide-gray-9. Runs over 60 characters and addresses (`://`) may still
  * break.
  */
-function Runs({ text }: { text: string }) {
+function Runs({ text, mark }: { text: string; mark?: Set<string> }) {
   return (
     <>
-      {text.split(/(\s+)/).map((part, i) =>
+      {text.split(mark ? /([\s"()]+)/ : /(\s+)/).map((part, i) =>
+        mark?.has(part) ? (
+          <mark key={i} className="rounded-[4px] bg-gold/25 px-0.5 font-semibold whitespace-nowrap text-inherit dark:bg-gold/20">
+            {part}
+          </mark>
+        ) :
         part.includes('://') ? (
           // an address breaks after a "/" where it has to, not in the middle of a name
           <Fragment key={i}>
@@ -80,12 +85,13 @@ function Runs({ text }: { text: string }) {
 
 /**
  * Highlighted code, one row per line. With wrap, a wrapped line continues 2 characters in from its
- * own indentation, as in VS Code.
+ * own indentation, as in VS Code. `mark`: class names to mark (with wrap).
  */
-export function CodeLines({ code, lang, highlightLines, wrap = false }: { code: string; lang: string; highlightLines?: Set<number>; wrap?: boolean }) {
+export function CodeLines({ code, lang, highlightLines, wrap = false, mark }: { code: string; lang: string; highlightLines?: Set<number>; wrap?: boolean; mark?: string[] }) {
   const lines = highlight(code, lang);
   const marked = highlightLines ?? new Set<number>();
   const source = code.split('\n');
+  const names = mark?.length ? new Set(mark) : undefined;
   return (
     <pre className={clsx('m-0 py-4 font-mono text-[13px] leading-6 text-snippet-ink', wrap ? 'whitespace-pre-wrap' : 'overflow-x-auto')}>
       <code className={clsx('grid', !wrap && 'min-w-max')}>
@@ -108,7 +114,7 @@ export function CodeLines({ code, lang, highlightLines, wrap = false }: { code: 
             {tokens.length === 0
               ? ' '
               : tokens.map((t, k) => {
-                  const text = wrap ? <Runs text={t.text} /> : t.text;
+                  const text = wrap ? <Runs text={t.text} mark={t.type === 'string' ? names : undefined} /> : t.text;
                   return t.type === 'plain' ? <span key={k}>{text}</span> : <span key={k} className={TOKEN[t.type]}>{text}</span>;
                 })}
           </span>

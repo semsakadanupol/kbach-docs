@@ -25,7 +25,7 @@ check((await main.getByRole('searchbox').count()) === 0 && (await main.locator('
 const browser = main.locator('a[href="/kbach-icons"]:not(footer a)');
 check((await browser.count()) === 1, 'it links to Kbach icons, once (' + (await browser.count()) + ')');
 const sections = await main.locator('h2').allInnerTexts();
-check(['Set it up', 'How it works', 'Three looks', 'Animations', 'Brand logos'].every((h) => sections.some((t) => t.startsWith(h))), 'it says how to set them up and how they work (' + sections.join(', ') + ')');
+check(['Set it up', 'Three looks', 'Animations', 'When it plays', 'Brand logos'].every((h) => sections.some((t) => t.startsWith(h))), 'it says how to set them up and use them (' + sections.join(', ') + ')');
 const preview = await p.evaluate(() =>
   [...document.querySelectorAll('kb-icon')].map((el) => ({ drawn: !!el.querySelector('svg path'), w: el.offsetWidth, variant: el.getAttribute('variant'), water: el.getAttribute('animate') === 'fill', filled: [...el.querySelectorAll('svg path')].some((x) => !x.closest('mask') && !x.matches('.kb-star') && getComputedStyle(x).fill !== 'none') })),
 );

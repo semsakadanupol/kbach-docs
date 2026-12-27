@@ -1,11 +1,7 @@
 ---
 title: Icons
-description: Kbach's own icon set for React, React Native and plain HTML, in three looks, with animations, sized and colored with classes like text, plus 350 brand logos.
+description: More than 330 icons and 350 brand logos. One tag draws them, and classes give them their size and color.
 ---
-
-Kbach has its own icons, in the `@kbach/icons` package: more than 330 of them, each drawn the same way, on a 24 × 24 box with a round 1.5px line, plus 350 brand logos. The same names work in React, React Native and plain HTML, and you size and color an icon with classes, as you would text.
-
-This page is how to set them up and use them. To find an icon or a logo, see each one in every look and animation, and copy its code, open [Kbach icons](/kbach-icons).
 
 ```preview
 <div class="flex flex-wrap items-center gap-5 text-gray-8 dark:text-gray-3">
@@ -18,9 +14,12 @@ This page is how to set them up and use them. To find an icon or a logo, see eac
 </div>
 ```
 
-## Set it up {#set-it-up}
+An icon is as big as the text around it, and has its color. `size-7` and `text-rose-5` change that, as they do for text.
 
-One package for every kind of project. Install it, then use the icon by its name.
+> [!TIP] Looking for an icon?
+> [Kbach icons](/kbach-icons) has all of them. Click one to try its looks and animations, and copy the code.
+
+## Set it up {#set-it-up}
 
 ### React {#react}
 
@@ -32,14 +31,6 @@ npm install @kbach/icons
 import { Icon } from '@kbach/icons/react';
 
 <Icon name="home" className="size-5 text-gray-7" />
-```
-
-`<Icon>` is a client component (it needs a unique id for a solid icon's cut-outs). It works in a server component too: React sends it to the browser. The animations' CSS is added to the page the first time an icon animates. A server-rendered page can add it itself, so they start before any script runs:
-
-```jsx
-import { ICON_MOTION_CSS } from '@kbach/icons';
-
-<style>{ICON_MOTION_CSS}</style>
 ```
 
 ### React Native {#react-native}
@@ -55,13 +46,11 @@ import { Icon } from '@kbach/icons/react-native';
 <Icon name="home" className="size-6 text-gray-12 dark:text-white" />
 ```
 
-On a phone, `react-native-svg` draws the icon and React Native's own `Animated` moves it. Expo Web doesn't need `react-native-svg`: there the icon is a plain `<svg>`, its classes are real CSS, and it animates as in React.
-
-React Native has no color that passes down to children, so give an icon a `text-*` class, with `dark:` when your app has a dark mode. The `size` and `color` props work too, and win over the classes.
+Always give an icon a `text-*` class here, with one for `dark:`. A phone has no color that passes down from the parent, so without it the icon is black.
 
 ### Plain HTML {#plain-html}
 
-One more script tag, after Kbach's own:
+One more script, after Kbach's:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
@@ -70,25 +59,9 @@ One more script tag, after Kbach's own:
 <kb-icon name="home" class="size-5 text-gray-7"></kb-icon>
 ```
 
-`<kb-icon>` is a custom element: the script teaches the browser the new tag, and each one draws its icon. Change its `name`, `variant` or `animate` later and it draws again. It works inside your own components and in HTML that JavaScript adds.
-
-## How it works {#how-it-works}
-
-An icon is one drawing, made of parts: its outline, the holes and lines inside it, the pieces that sit apart (a lid, a wheel, the slash of an "-off" icon). Each kind of project turns that drawing into an `<svg>` of its own: React and `<kb-icon>` in the page, `react-native-svg` on a phone. So an icon looks the same everywhere, and its classes work as they do on text:
-
-| You write | It does |
-| :-- | :-- |
-| nothing | As big as the text around it (`1em`), in the text's color (on a phone: 24 and black) |
-| `size-5` | 20 × 20 |
-| `text-rose-6`, `hover:text-rose-7`, `dark:text-rose-4` | Its color, as on any text |
-| `variant="solid"` | One of [three looks](#three-looks), drawn from the same parts |
-| `animate="draw"` | One of [thirteen animations](#animations) |
-| `morph` | A new `name` or look [grows out of the old one](#morph) |
-| `title="Comments"` | A name for screen readers; without it they [skip the icon](#say-what-it-means) |
-
 ## Three looks {#three-looks}
 
-Every icon comes in three looks. `outline` is the drawing as it is, and the one you get without asking. `solid` is the same shape filled in, its inner lines cut out as clean gaps, so you see the background through them. An icon of nothing but lines, like an arrow, gets a little bolder instead. `duotone` lays the lines over a soft tint of the same color.
+`outline` is what you get. `solid` is filled in, and `duotone` has a soft color behind the lines:
 
 ```preview
 <div class="space-y-4 text-gray-8 dark:text-gray-3">
@@ -118,17 +91,12 @@ Every icon comes in three looks. `outline` is the drawing as it is, and the one 
 <Icon name="bell" variant="duotone" tone="#fbbf24" />
 ```
 
-```html
-<kb-icon name="bell" variant="solid"></kb-icon>
-```
+`tone` is the second color of a duotone. Without it, it's the icon's own color at 20%.
 
-The tint is the icon's own color at 20%. `tone` gives it a color of its own instead, at full strength, for an icon in two colors. Solid fills an icon whose silhouette says what it is, like a heart or a bell. One whose detail matters, like a globe or a magnifying glass, keeps its lines and draws them bolder, as arrows and charts do.
-
-Every icon has the same line width, so they always match: there's nothing to set. For a heavier icon, use solid.
+> [!TIP] A good habit
+> Use `outline` everywhere, and `solid` for what's chosen: the open tab, the liked photo.
 
 ## Animations {#animations}
-
-Give an icon `animate` and it moves. Every animation works in React, React Native and HTML:
 
 ```preview
 <div class="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3 text-gray-8 dark:text-gray-3">
@@ -152,17 +120,21 @@ Give an icon `animate` and it moves. Every animation works in React, React Nativ
 <Icon name="heart" variant="solid" animate="beat" className="size-6 text-rose-5" />
 ```
 
-```html
-<kb-icon name="check-circle" animate="draw"></kb-icon>
-```
+`draw`, `fill` and `pop` play once. The others go on.
 
-`draw`, `fill` and `pop` play once; the others go on. `repeat` changes that: `repeat` (or `repeat={true}`) for again and again, `repeat={false}` for once, or a number of times. `duration` is one round in milliseconds, and `delay` the wait before it starts. In HTML they're attributes: `repeat`, `repeat="3"`, `duration="600"`.
+| | React | HTML |
+| :-- | :-- | :-- |
+| Again and again | `repeat` | `repeat` |
+| Three times | `repeat={3}` | `repeat="3"` |
+| Once | `repeat={false}` | `repeat="1"` |
+| Slower, in milliseconds | `duration={1200}` | `duration="1200"` |
+| Later | `delay={300}` | `delay="300"` |
 
-`draw` draws each line from its start. On a solid or duotone icon, water then rises inside the lines and fills it. `fill` is only the water: an outline icon fills to solid and drains again, and a solid one drains first. `sparkle` puts stars around the icon, in its `tone` if it has one.
+Nothing moves for people who [asked for less motion](/transitions-animation#reduced-motion).
 
 ### Each icon's own motion {#auto}
 
-`animate="auto"` moves an icon like the thing it is. A bell swings and its clapper lags behind, a bin's lid lifts, a clock's hands go round, an eye looks about and blinks. Every icon has a motion of its own:
+`animate="auto"` moves an icon like the real thing. A bell swings, a bin opens, and a clock's hands go round:
 
 ```preview
 <div class="flex flex-wrap items-center gap-6 text-gray-8 dark:text-gray-3">
@@ -181,11 +153,9 @@ Give an icon `animate` and it moves. Every animation works in React, React Nativ
 <Icon name="trash" animate="auto" trigger="group-hover" />
 ```
 
-The Kbach icons page plays any icon's when you rest the pointer on it.
-
 ### From one icon to another {#morph}
 
-With `morph`, a change of `name` bends the old icon into the new one, and a change of `variant` fills or drains it with water. Click them:
+With `morph`, one icon turns into the other. Click these:
 
 ```preview
 <div class="flex flex-wrap items-center gap-3 text-gray-8 dark:text-gray-3">
@@ -201,25 +171,14 @@ With `morph`, a change of `name` bends the old icon into the new one, and a chan
 <Icon name="heart" variant={liked ? 'solid' : 'outline'} morph />
 ```
 
-```html
-<kb-icon name="sun" morph></kb-icon>
-<script>
-  document.querySelector('kb-icon').setAttribute('name', 'moon');
-</script>
-```
-
-It takes about half a second; `duration` changes that. Change it again on the way and it goes on from the shape it has. `morph` works in React, React Native and HTML.
-
 ## When it plays {#when-it-plays}
-
-`trigger` waits for a moment to play:
 
 | `trigger` | Plays |
 | :-- | :-- |
-| `always` | Right away. Without a trigger, this is what you get |
+| Nothing | Right away |
 | `hover` | While the pointer is on the icon |
-| `group-hover` | While the pointer is on, or the focus in, the nearest parent with the `group` class: a button or a card |
-| `in-view` | Once, when the icon scrolls into view |
+| `group-hover` | While the pointer is on the button or card around it, which has the class `group` |
+| `in-view` | Once, when you scroll to it |
 
 ```preview
 <div class="flex flex-wrap items-center gap-4">
@@ -233,19 +192,11 @@ It takes about half a second; `duration` changes that. Change it again on the wa
 </div>
 ```
 
-```html
-<button class="group …">
-  <kb-icon name="download" animate="bounce" trigger="group-hover"></kb-icon> Download
-</button>
-```
-
-On a phone there's no pointer, so `hover` and `group-hover` don't play there, and `in-view` plays when the icon appears. To play an animation when something happens, like a tap, set `animate` then. To play the same one again, give the icon a new `key`.
-
-Nothing moves for a reader who asked their phone or computer for less motion.
+On a phone there's no pointer. There, `hover` and `group-hover` don't play.
 
 ## Brand logos {#brand-logos}
 
-The package also has 350 brand logos, for share buttons, sign-in buttons and footers: the social apps, the messengers, video and music, code and design tools, programming languages and frameworks, AI, cloud services, Google and Apple, payments, cars, phones and computers, clothes and food, airlines and games. They're each brand's real logo, in three looks: `mono` takes the text's color, like any icon; `brand` draws it in the brand's own colors, as the brand does: Google's four colors, Instagram's gradient, the white inside YouTube's play button; `badge` puts it on a rounded square of the brand's color.
+For sign-in buttons, share buttons and footers. `mono` has the text's color, `brand` has the brand's own colors, and `badge` is a square app icon:
 
 ```preview
 <div class="space-y-4 text-gray-8 dark:text-gray-3">
@@ -270,13 +221,6 @@ The package also has 350 brand logos, for share buttons, sign-in buttons and foo
 </div>
 ```
 
-A black logo, such as X's, GitHub's or Apple's, keeps the text's color in `brand`, so it turns white on a dark page, as those brands draw it. A badge's logo is white, or black on a light color like Snapchat's yellow.
-
-A full-color logo's gradients have ids. If a page draws the same one twice and may hide the first, say a menu for phones and another for wide screens, give each its own `id`: `<BrandIcon name="instagram" variant="brand" id="footer-ig" />`. In HTML, each `<kb-brand>` already has its own.
-
-
-The logos have their own imports, so an app that only uses `Icon` doesn't carry them:
-
 ```jsx
 import { BrandIcon } from '@kbach/icons/brands/react'; // or '@kbach/icons/brands/react-native'
 
@@ -290,18 +234,11 @@ import { BrandIcon } from '@kbach/icons/brands/react'; // or '@kbach/icons/brand
 <kb-brand name="youtube" variant="brand" label="YouTube"></kb-brand>
 ```
 
-Like icons, logos are hidden from screen readers until you give them a `title` (`label` in HTML) or put `aria-label` on their button. `brandNames` and `brandGroups`, from `@kbach/icons/brands`, list them.
-
-**Each logo is its owner's trademark.** Use it to point to that brand: a link to your page there, a "Sign in with" button, a share button. Each brand has rules for its logo, and some don't allow a changed color or a badge; the package's `BRANDS.md` links each one's guidelines. The shapes come from [Simple Icons](https://simpleicons.org), and most full-color ones from [gilbarbara/logos](https://github.com/gilbarbara/logos). A few brands, such as LinkedIn and Microsoft, asked for their logos to be taken out of it, so they aren't here either.
+**A logo belongs to its brand.** Use it to point to that brand, and follow its rules. `BRANDS.md` in the package links to them. Some brands, like LinkedIn and Microsoft, asked not to be in sets like this one, so they aren't.
 
 ## Say what it means {#say-what-it-means}
 
-Screen readers skip icons, since most sit next to a word that already says it. When an icon is all there is, say what it means:
-
-| | React and React Native | HTML |
-| :-- | :-- | :-- |
-| A button with only an icon | `aria-label` on the button | `aria-label` on the button |
-| An icon that means something by itself | `title="Comments"` | `label="Comments"` |
+A screen reader skips an icon, because there's usually a word beside it. If there isn't, give the **button** a name:
 
 ```html
 <button aria-label="Close" class="grid size-11 place-items-center rounded-full">
@@ -309,33 +246,32 @@ Screen readers skip icons, since most sit next to a word that already says it. W
 </button>
 ```
 
-A button needs room for a finger: 44px (`size-11`), even when the icon inside is 20px.
+An icon that isn't in a button, but means something, gets a name too: `title="New"` in React and React Native, `label="New"` in HTML.
 
-## Drawing them yourself {#drawing-them-yourself}
+## Without a component {#drawing-them-yourself}
 
-`ICON_PATHS` has every icon as one SVG path, `iconNames` lists the names and `iconGroups` their groups, for anything that draws them its own way (a canvas, a PDF):
-
-```js
-import { ICON_PATHS, iconNames } from '@kbach/icons';
-
-ICON_PATHS.home; // 'M4 10.5 12 4l8 6.5V19a…'
-```
-
-Each path is for a 24 × 24 box with a 1.5px line, round ends and no fill. `iconPlan(name, { id, variant })` gives the shapes, masks and fills of a look, for drawing solid or duotone yourself.
-
-`iconSvg(name, { variant, size, color })` gives a whole `.svg` file's text, for an `<img>`, a download or a design tool; `brandSvg(name, variant)` from `@kbach/icons/brands` does the same for a logo:
+`iconSvg()` gives you an icon as text, for an email, a file, or HTML that your server makes:
 
 ```js
 import { iconSvg } from '@kbach/icons';
+import { brandSvg } from '@kbach/icons/brands';
 
-iconSvg('bell', { variant: 'solid', color: '#e11d48' }); // '<svg xmlns="http://www.w3.org/2000/svg" …'
+iconSvg('bell', { variant: 'solid', color: '#e11d48' }); // '<svg xmlns=…'
+brandSvg('github', 'mono');
 ```
 
-For HTML you build yourself, it takes `animate`, `trigger`, `repeat`, `duration` and `delay` too. The icon then moves where the page has the animations' CSS, with no other script:
+It takes `animate` too, if the page has the animations' CSS: `ICON_MOTION_CSS`, and `iconMotionCss('bell')` for that icon's `auto`.
 
-```js
-import { iconMotionCss, iconSvg, ICON_MOTION_CSS } from '@kbach/icons';
+`ICON_PATHS` has each icon's drawing as an SVG path, on a 24 × 24 box, and `iconNames` lists them all.
 
-const css = ICON_MOTION_CSS + iconMotionCss('bell'); // iconMotionCss: only for 'auto', one for each icon
-const html = `<style>${css}</style>${iconSvg('bell', { animate: 'auto', trigger: 'hover' })}`;
+## On a server-rendered page {#server-rendering}
+
+In React, the animations' CSS comes with the first icon that moves. To have it from the start, put it in the page yourself:
+
+```jsx
+import { ICON_MOTION_CSS } from '@kbach/icons';
+
+<style>{ICON_MOTION_CSS}</style>
 ```
+
+If the same `brand` logo is on a page twice, and one of them can be hidden, give each its own `id`. Some have gradients, and the visible one could lose its color.

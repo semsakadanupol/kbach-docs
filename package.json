@@ -3,14 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/ts-files.mjs && node scripts/kbach-browser.mjs && node scripts/site-icons.mjs && next dev",
-    "build": "node scripts/ts-files.mjs && node scripts/kbach-browser.mjs && node scripts/site-icons.mjs && next build && node scripts/fix-windows-export.mjs && node scripts/inline-css.mjs",
+    "dev": "node scripts/ts-files.mjs && node scripts/kbach-browser.mjs && node scripts/site-icons.mjs && node scripts/browser-support.mjs && next dev",
+    "build": "node scripts/ts-files.mjs && node scripts/kbach-browser.mjs && node scripts/site-icons.mjs && node scripts/browser-support.mjs && next build && node scripts/fix-windows-export.mjs && node scripts/inline-css.mjs && node scripts/unpack-versions.mjs",
     "start": "node scripts/serve.mjs out 3000",
     "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test:e2e": "npm run build && node tests/e2e/run.mjs",
     "indexnow": "node scripts/indexnow.mjs",
-    "test": "node tests/highlight.mjs && node tests/design.mjs && node tests/class-strings.mjs && node tests/cdn.mjs && node tests/config-file.mjs && node tests/groups.mjs && node tests/user-files.mjs && node tests/setup-files.mjs && node tests/example-types.mjs && node tests/example-classes.mjs",
+    "test": "node tests/content.mjs && node tests/highlight.mjs && node tests/design.mjs && node tests/class-strings.mjs && node tests/cdn.mjs && node tests/config-file.mjs && node tests/groups.mjs && node tests/user-files.mjs && node tests/setup-files.mjs && node tests/example-types.mjs && node tests/example-classes.mjs",
+    "docs:freeze": "node scripts/freeze-version.mjs",
     "kbach:update": "node scripts/use-local-kbach.mjs"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "sucrase": "^3.35.1"
   },
   "devDependencies": {
+    "@mdn/browser-compat-data": "8.1.14",
     "@types/node": "^20.19.43",
     "@types/react": "^19.3.1",
     "@types/react-dom": "^19.3.0",

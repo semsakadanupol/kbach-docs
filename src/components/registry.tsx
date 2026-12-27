@@ -4,6 +4,8 @@ import { lazy, Suspense, useCallback, useState, type ComponentType } from 'react
 import { ClientOnly } from './ClientOnly';
 import { SiteLink } from './SiteLink';
 import { Palette } from './Palette';
+import { Animations } from './Animations';
+import { SupportList, VariantSupport, type ListedSupport, type TableSupport } from './Support';
 import { ClassTableFrame } from './ClassTableFrame';
 import { expandClasses } from '../reference/expand';
 import { Logo } from './Logo';
@@ -15,13 +17,23 @@ const LazyPlayground = lazy(() => import('./Playground').then((m) => ({ default:
 // Reference tables run the engine with Kbach's default theme: also loaded on demand.
 const LazyClassTable = lazy(() => import('./ClassTable'));
 
-function Classes({ args }: { args: string }) {
+/** What a "::name args" line hands its component. `support`: see src/components/Support.tsx. */
+interface ComponentProps {
+  args: string;
+  support?: TableSupport | ListedSupport[];
+}
+
+function Support({ support }: ComponentProps) {
+  return Array.isArray(support) ? <SupportList list={support} /> : support ? <VariantSupport support={support} /> : null;
+}
+
+function Classes({ args, support }: ComponentProps) {
   // the same table, class names in place, while its code loads: nothing shifts
-  const frame = <ClassTableFrame rows={expandClasses(args).map((cls) => ({ cls }))} />;
+  const frame = <ClassTableFrame rows={expandClasses(args).map((cls) => ({ cls }))} support={support as TableSupport} />;
   return (
     <ClientOnly fallback={frame}>
       <Suspense fallback={frame}>
-        <LazyClassTable args={args} />
+        <LazyClassTable args={args} support={support as TableSupport} />
       </Suspense>
     </ClientOnly>
   );
@@ -113,10 +125,12 @@ function Extension() {
   );
 }
 
-export const COMPONENTS: Record<string, ComponentType<{ args: string }>> = {
+export const COMPONENTS: Record<string, ComponentType<ComponentProps>> = {
   cards: Cards,
   palette: Palette,
   playground: Playground,
   extension: Extension,
   classes: Classes,
+  animations: Animations,
+  support: Support,
 };

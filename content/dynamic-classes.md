@@ -1,122 +1,91 @@
 ---
 title: Dynamic classes
-description: Classes that change while the app runs, like a color picked by the user. How to write them so they always get their CSS.
+description: Classes that change while your app runs. One rule makes them always work.
 ---
 
-Most classes never change: a button is always `rounded-lg px-4 py-2`. A **dynamic** class is one that depends on something while the app runs. A tab is highlighted when it's selected, a badge is red or green depending on a status, or a color is picked by the user.
+**Write the whole name of every class you might use.**
 
 ```tsx
-<button className={selected ? 'bg-blue-6 text-white' : 'bg-gray-2'}>Tab</button>
-```
+// ✓ Both names are there
+<div className={late ? 'bg-rose-6' : 'bg-emerald-6'} />
 
-That works perfectly, and so does nearly everything you'll write. There's one rule to learn, and it's about **how** you write the class names. This page explains it, and what to do when you can't follow it.
-
-## Which one do I need? {#which-one}
-
-| Your classes… | Use |
-| :-- | :-- |
-| Change between a few you can write out in full | Nothing special: write them in full ([the rule](#the-build-only-sees-whole-class-names)) |
-| Need joining together with conditions | [`clsx()`](#clsx) |
-| Come from a list you know, but aren't written in your code | [`safelist`](#safelist) |
-| Come from data you can't know in advance (a database, user input) | [`kb()`](#kb-resolve-at-runtime) |
-
-On React Native and in a plain HTML page, dynamic classes just work, with no rule to follow; see the end of this page.
-
-## The build only sees whole class names
-
-On the web, Kbach's plugin finds classes by **reading your files as text, before the app runs**. It never runs your code. So it can only find a class whose whole name is written somewhere:
-
-```tsx
-// ✗ Kbach sees "bg-" and "-6", which aren't classes
+// ✗ Kbach sees "bg-" and "-6"
 <div className={'bg-' + color + '-6'} />
 ```
 
-`color` is only known once the app runs, so `bg-red-6` is never written anywhere, and gets no CSS. Write the whole name of every class you might use instead. Two ways cover almost everything:
+On the web, Kbach [reads your code before it runs](/how-it-works#on-the-web). In the second line, `bg-rose-6` isn't written anywhere, so it gets no CSS.
 
-**A few choices: write them right in `className`.** Every quoted string inside `className={…}` is read.
+React Native and plain HTML don't have this rule. There, both lines work.
+
+## Which way is for me? {#which-one}
+
+| Your classes… | Use |
+| :-- | :-- |
+| Change between two or three | A condition, as above |
+| Come from a list of many | [A table](#lookup-table) |
+| Have many conditions | [`clsx()`](#clsx) |
+| Aren't written in your code, but you know them | [`safelist`](#safelist) |
+| Could be anything, like a color someone picks | [`kb()`](#kb-resolve-at-runtime), or [a style](#style) |
+
+## A table {#lookup-table}
 
 ```tsx
-// ✓
-<div className={color === 'red' ? 'bg-red-6' : 'bg-blue-6'} />
-```
-
-**Many choices: a lookup table, with the names in backticks.** Kbach reads every backtick string in a file, wherever it is.
-
-```tsx
-// ✓
-const BG = {
-  red: `bg-red-6`,
-  blue: `bg-blue-6`,
-  green: `bg-green-6`,
+const BADGE = {
+  new: `bg-sky-8 text-white`,
+  sale: `bg-rose-7 text-white`,
+  gone: `bg-gray-3 text-gray-10`,
 };
 
-<div className={BG[color]} />
+<span className={BADGE[kind]}>…</span>
 ```
 
-Use backticks there, not quotes. An ordinary quoted string is read only inside `className` and calls to `clsx()`, `cn()`, `cx()`, `classnames()` and `kb()`. So `{ red: 'bg-red-6' }` looks right, but its colors never show. (Wrapping each name in `clsx('bg-red-6')` works too, if you'd rather keep quotes.)
+> [!IMPORTANT] Use backticks here
+> Kbach reads all text in backticks. Text in quotes counts only inside `className` and `clsx()`. With quotes, this table looks right, but has no colors.
 
-The plugin reads the `src`, `app`, `pages` and `components` folders. If your components live somewhere else, add the folder with the [`include` option](/plugin-options).
+## clsx() {#clsx}
 
-## clsx
-
-`clsx()` joins class names and drops anything falsy. It's the same as the popular package, built in:
+It joins classes, and leaves out what's false:
 
 ```tsx
 import { clsx } from '@kbach/react';
 
-<button className={clsx('rounded-lg px-4 py-2', primary ? 'bg-blue-6 text-white' : 'bg-gray-2', disabled && 'opacity-50')} />;
+<button className={clsx('rounded-lg px-4 py-2', wide && 'w-full', { 'opacity-50': busy })} />
 ```
 
-It takes strings, arrays and objects: `clsx({ 'font-bold': active })`.
+## safelist {#safelist}
 
-## safelist
-
-When you know every value in advance, list them in the plugin options. The CSS stays fully static:
+If the names come from a file or a database, but you know which ones there are, list them:
 
 ```ts title="vite.config.ts"
-kbach({ safelist: ['bg-blue-6', 'bg-red-6', 'bg-green-6'] });
+kbach({ safelist: ['bg-sky-8', 'bg-rose-7', 'bg-emerald-7'] });
 ```
 
-## kb(): resolve at runtime
+## Only a value changes {#style}
 
-When the class really comes from runtime data, from a CMS, user input or a database, resolve it in the browser with `kb()`. It runs the engine, adds the CSS to the page and returns the class name to use:
+For a color someone picks, or how far a bar has got, no class is needed. Use a style:
+
+```tsx
+<div className="h-2 rounded-full bg-sky-8" style={{ width: percent + '%' }} />
+```
+
+## kb(): any class, while the app runs {#kb-resolve-at-runtime}
+
+`kb()` makes the CSS in the browser, for a class that nobody could know before:
 
 ```tsx title="main.tsx"
 import { initKbach } from '@kbach/react';
 
-await initKbach(); // loads the engine once, before the first kb() call
+await initKbach(); // once, before the first kb()
 ```
 
 ```tsx
 import { kb } from '@kbach/react';
 
-function Badge({ color }: { color: string }) {
-  return <span className={kb('rounded-full px-2 py-0.5 bg-' + color + '-2 text-' + color + '-9')}>New</span>;
-}
+<span className={kb('bg-' + color + '-2 text-' + color + '-10')}>New</span>;
 ```
 
-Use the string `kb()` returns. It's almost always the one you passed in; it differs only for a light/dark color whose values aren't hex, which comes back as one class per mode. Classes that `kbach.css` already defines are left to it, so the two stylesheets never fight over which rule wins.
+It downloads the engine, about 230 KB. Try the other ways first.
 
-`kb()` loads about 195 KB of WebAssembly, gzipped, so use it only where you need it. The live examples and the [Playground](/playground) on this site use it.
+### For every className {#every-classname-at-runtime}
 
-## Every className at runtime
-
-There's one more option: send every `className` through `kb()` automatically. Set the JSX import source, and call `initKbach()` before the first render:
-
-```json title="tsconfig.json"
-{
-  "compilerOptions": {
-    "jsxImportSource": "@kbach/react"
-  }
-}
-```
-
-Most apps don't need this. The static build plus a few `kb()` calls is smaller and faster.
-
-## On React Native
-
-Everything is resolved when it renders, so dynamic class names just work on native. There's no scan and no `initKbach()`.
-
-## In a plain HTML page {#in-a-plain-html-page}
-
-The CDN script watches the page, so a class you add from JavaScript is styled when it appears, whole or built from pieces: `el.classList.add('bg-' + color + '-6')` just works.
+Set `"jsxImportSource": "@kbach/react"` in `tsconfig.json`, and every `className` goes through `kb()`. Few apps need it.

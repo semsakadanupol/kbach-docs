@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { IS_OLD } from '../lib/versions';
 import { useRouter } from 'next/navigation';
 import type { ComponentProps, FocusEvent, MouseEvent, TouchEvent } from 'react';
 
@@ -15,6 +16,8 @@ type Props = Omit<ComponentProps<typeof Link>, 'href'> & { href: string };
  */
 export function SiteLink({ href, onMouseEnter, onFocus, onTouchStart, ...props }: Props) {
   const router = useRouter();
+  // an old release's copy has no playground of its own: the newest one's, outside this build
+  if (IS_OLD && href.startsWith('/playground')) return <a href={href} className={props.className} onClick={props.onClick}>{props.children}</a>;
   const warm = () => router.prefetch(href);
   return (
     <Link

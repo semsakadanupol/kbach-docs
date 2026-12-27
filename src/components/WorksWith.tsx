@@ -24,19 +24,19 @@ type PackageId = "react" | "native" | "browser";
 const ENGINE = { x: 50, y: 50 };
 
 export const PACKAGES: { id: PackageId; name: string; x: number; y: number; href: string; says: string }[] = [
-  { id: "react", name: "@kbach/react", x: 27, y: 50, href: "/web", says: "For React on the web: Vite, Next.js or PostCSS." },
+  { id: "react", name: "@kbach/react", x: 27, y: 50, href: "/web", says: "For React on the web, with Vite, Next.js or PostCSS." },
   { id: "native", name: "@kbach/react-native", x: 68, y: 26, href: "/react-native", says: "For React Native and Expo, on Android and iOS." },
   { id: "browser", name: "@kbach/browser", x: 68, y: 74, href: "/plain-html", says: "For a plain HTML page: one script tag, no build." },
 ];
 
 export const TOOLS: { name: string; brand: Brand; pkg: PackageId; x: number; y: number; href: string; says: string }[] = [
   { name: "Next.js", brand: "nextjs", pkg: "react", x: 45, y: 16, href: "/installation?tab=nextjs", says: "The PostCSS plugin fills globals.css. npx @kbach/cli init sets it up." },
-  { name: "React", brand: "react", pkg: "react", x: 11, y: 26, href: "/installation?tab=vite", says: "Any React app on the web, through the Vite or PostCSS plugin." },
-  { name: "Vite", brand: "vite", pkg: "react", x: 11, y: 74, href: "/installation?tab=vite", says: "The Vite plugin writes kbach.css when you build." },
-  { name: "PostCSS", brand: "postcss", pkg: "react", x: 45, y: 84, href: "/plugin-options", says: "Any PostCSS setup: the plugin fills the CSS file that has the Kbach markers." },
-  { name: "React Native", brand: "react", pkg: "native", x: 80, y: 5, href: "/installation?tab=react-native", says: "A Babel plugin gives each element its style object as it renders." },
-  { name: "Expo", brand: "expo", pkg: "native", x: 86, y: 44, href: "/installation?tab=react-native", says: "The same as React Native, Expo Go included." },
-  { name: "Plain HTML", brand: "html5", pkg: "browser", x: 80, y: 95, href: "/installation?tab=html", says: "One script tag from a CDN writes the CSS in the browser." },
+  { name: "React", brand: "react", pkg: "react", x: 11, y: 26, href: "/installation?tab=vite", says: "Any React site. You write className, and that's all." },
+  { name: "Vite", brand: "vite", pkg: "react", x: 11, y: 74, href: "/installation?tab=vite", says: "The plugin writes one CSS file when you build." },
+  { name: "PostCSS", brand: "postcss", pkg: "react", x: 45, y: 84, href: "/plugin-options", says: "For any other project that uses PostCSS." },
+  { name: "React Native", brand: "react", pkg: "native", x: 80, y: 5, href: "/installation?tab=react-native", says: "Your classes become native styles, on the phone." },
+  { name: "Expo", brand: "expo", pkg: "native", x: 86, y: 44, href: "/installation?tab=react-native", says: "It works in Expo Go and in your own builds." },
+  { name: "Plain HTML", brand: "html5", pkg: "browser", x: 80, y: 95, href: "/installation?tab=html", says: "One script tag. Nothing to install." },
 ];
 
 type Point = { x: number; y: number };
@@ -131,8 +131,8 @@ export function WorksWith({ className }: { className?: string }) {
     : active?.kind === "package"
       ? PACKAGES.find((p) => p.id === active.id)!.says
       : active?.kind === "engine"
-        ? "One Rust engine reads every class, for every package."
-        : "Point at a tool to see how Kbach plugs in.";
+        ? "One engine reads every class, so it means the same everywhere."
+        : "Point at one to see how it works with Kbach.";
 
   const on = (a: Active) => ({
     onMouseEnter: () => setActive(a),

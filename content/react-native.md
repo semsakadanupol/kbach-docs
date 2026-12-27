@@ -1,119 +1,66 @@
 ---
 title: React Native
-description: How Kbach works in a React Native or Expo app, which engine runs on each device, and exactly which classes work on a phone.
+description: What's different when you style a phone app, which classes work there, and what to use for the ones that don't.
 ---
 
-On React Native, Kbach is the package `@kbach/react-native`. To set it up, follow [Installation](/installation?tab=react-native).
-
-## Three things to know first {#three-things}
-
-If you've styled web pages before, a phone app works a little differently. Three differences explain most surprises:
-
-1. **Text goes in `<Text>`.** A `View` can't hold text directly, and text styles (`text-lg`, `font-bold`, `text-gray-12`) only work on the `Text`, not on the `View` around it.
-2. **A `View` is a column.** Children stack top to bottom by default, so write `flex-row` to put them side by side. (`flex-1` makes a view fill the space that's left, as on the web.)
-3. **There's no mouse.** `hover:` does nothing on a touch screen. Use `active:` on a `Pressable`, which applies while a finger is on it.
-
 ```tsx
-<View className="flex-row items-center gap-3 p-4">
-  <View className="size-10 rounded-full bg-amber-5" />
-  <Text className="text-lg font-semibold">Sokha</Text>
+<View className="flex-row items-center gap-3 rounded-xl bg-white p-4 dark:bg-gray-10">
+  <View className="size-10 rounded-full bg-sky-8" />
+  <Text className="text-lg font-semibold text-gray-12 dark:text-white">Sokha</Text>
 </View>
 ```
 
-Read it as: a row (not the default column), with the children lined up through the middle, 12px apart, inside 16px of padding. A round 40px avatar, then the name, styled on its `Text`.
+The names are the same as on the web. The package is `@kbach/react-native`, and it's made for Expo. [Install it](/installation?tab=react-native) first.
 
-## How it works {#how-it-works}
+## Three things to know {#three-things}
 
-React Native has no CSS. Each element gets a style object instead, like `{ padding: 16, borderRadius: 12 }`. Kbach's Babel plugin makes `className` work on React Native elements, and when an element renders, its classes are turned into that style object.
+1. **Text goes in a `<Text>`,** and so do its classes. `text-lg` on a `View` does nothing.
+2. **A `View` is a column.** For a row, write `flex-row`.
+3. **There's no mouse.** Use `active:` on a `Pressable`, not `hover:`.
 
-```tsx
-<View className="rounded-xl bg-white p-4 shadow-md">
-  <Text className="text-lg font-semibold text-gray-12">Hello</Text>
-</View>
-```
+## What works {#what-works-on-a-phone}
 
-Because classes are worked out while the app runs, a class built from pieces works fine: `className={'bg-' + color + '-6'}`. There's nothing to scan and nothing to set up for it.
+- **Layout:** `flex-*`, `items-*`, `justify-*`, `gap-*`, `absolute`, `top-*`, `z-*`
+- **Size and space:** `w-*`, `h-*`, `size-*`, `min-*`, `max-*`, `aspect-*`, `p-*`, `m-*`
+- **Look:** `bg-*`, `border-*`, `rounded-*`, `shadow-*`, `opacity-*`
+- **Text:** `text-*`, `font-bold` and the other weights, `italic`, `underline`, `uppercase`, `leading-6`
+- **Transforms:** `translate-*`, `rotate-*`, `scale-*`, `skew-*`
+- **Pictures:** `object-cover`, `object-contain`
+- **Variants:** `active:`, `dark:`, `md:` and [a few more](/variants#on-react-native)
 
-## Which engine runs {#which-engine-runs}
+A class a phone can't show does nothing, with no error. Every table in these docs marks those **Web only**, and [the VS Code extension](/editor-setup) marks them in your code.
 
-| Where the app runs | Engine |
+## What to use for the rest {#what-doesnt-work}
+
+| This doesn't work | Do this |
 | :-- | :-- |
-| Android and iOS: Expo Go, a development build or a release build | Kbach's engine in JavaScript. No native code, so nothing to rebuild |
-| Expo Web | The web engine, writing real CSS. Everything that works on the web works here |
+| `grid` | Rows and columns inside each other |
+| `space-y-4`, `divide-y` | `gap-4`, and a border on each child |
+| `h-screen` | `flex-1`, or `useWindowDimensions()` |
+| `w-fit` | `self-start` |
+| `truncate`, `line-clamp-2` | `numberOfLines={2}` on the `Text` |
+| `tracking-tight`, `leading-tight` | A size: `tracking-[-0.5px]`, `leading-6` |
+| `bg-linear-to-r` | `expo-linear-gradient` |
+| `transition`, `animate-*` | `Animated`, or Reanimated |
+| `ps-4`, `ms-4` | `pl-4`, `ml-4` |
+| `sr-only` | `accessibilityLabel` |
+| `group-hover:`, `before:` | State in your code, or one more `View` |
+| `ring-2`, `blur-sm` | A border, or `expo-blur` |
 
-On a phone, Kbach gives the same style objects as the engine the docs' playground uses: a test compares the two on every change.
+## Sizes in brackets {#values-in-brackets}
 
-## What works on a phone {#what-works-on-a-phone}
+Use `px` or `rem`: `w-[300px]`, `p-[1.5rem]`. `em`, `vw` and `vh` don't work, and you get a warning in the terminal.
 
-- **Layout with flexbox:** `flex-row`, `flex-col`, `flex-1`, `flex-wrap`, `items-*`, `justify-*`, `self-*`, `content-*`, `gap-*`, `grow`, `shrink`, `basis-*`. A `View` is a column by default, so use `flex-row` for a row.
-- **Spacing:** `p-*`, `px-*`, `pt-*` and the rest, `m-*` and `mx-auto`, with negative margins.
-- **Sizes:** `w-*`, `h-*`, `size-*`, `min-*` and `max-*`, in steps, fractions (`w-1/2`) or `full`, and `aspect-*`.
-- **Position:** `absolute`, `relative`, `inset-*`, `top-*` and the other sides, `z-*`.
-- **Colors:** `bg-*`, `text-*` and `border-*`, with opacity (`bg-black/50`).
-- **Borders:** widths, colors, `rounded-*` (also per side and per corner), and `border-solid`, `border-dashed`, `border-dotted`.
-- **Shadows:** `shadow-*`, which gives a shadow on iOS and an elevation on Android.
-- **Text:** `text-sm` and the other sizes, `font-*` weights, `italic`, `leading-6` and the other numbered line heights, `text-left`, `text-center`, `text-right`, `text-justify`, `underline`, `line-through`, `uppercase`, `lowercase`, `capitalize`, and letter spacing in pixels (`tracking-[1px]`).
-- **Transforms:** `translate-*`, `rotate-*`, `scale-*`, `skew-*`.
-- **Images:** `object-contain`, `object-cover`, `object-fill`, `object-none` and `object-scale-down` on an `Image`.
-- **Other:** `opacity-*`, `hidden`, `overflow-hidden`, `overflow-scroll`, `backface-hidden`, and `container` (the full width, with your config's `center` and `padding`).
-
-## What doesn't {#what-doesnt-work}
-
-These classes are valid, and work on the web and on Expo Web, but on a phone they do nothing, without an error:
-
-| Group | Classes | On a phone, instead |
-| :-- | :-- | :-- |
-| Grid and other layouts | `grid`, `grid-cols-*`, `col-span-*`, `float-*`, `columns-*`, `order-*` | Nest `flex-row` and `flex-col` views |
-| Space between children | `space-x-*`, `space-y-*`, `divide-*` | `gap-*`, and borders on the children |
-| Screen units | `h-screen`, `w-screen`, `min-h-screen`, `*-dvh` | `flex-1`, or `useWindowDimensions()` |
-| Content sizes | `w-fit`, `w-min`, `w-max` | `self-start`, so the view isn't stretched across its parent and fits its content |
-| Text that cuts off | `truncate`, `line-clamp-*` | The `numberOfLines` prop on `Text` |
-| Relative text spacing | `tracking-tight` and the other named letter spacings, `leading-tight` and the other named line heights | `tracking-[1px]`, `leading-6` |
-| Effects | gradients (`bg-linear-*`), `blur-*` and the other filters, `backdrop-*`, `mix-blend-*`, masks, `ring-*`, shadow colors (`shadow-sky-6`), `text-shadow-*`, `inset-shadow-*` | A library such as expo-linear-gradient for gradients |
-| Motion | `transition-*`, `duration-*`, `ease-*`, `animate-*` | React Native's `Animated`, or Reanimated |
-| Browser-only things | `cursor-*`, `select-*`, `pointer-events-*`, `scroll-*`, `snap-*`, `touch-*`, `resize-*`, `appearance-*`, `accent-*`, `caret-*`, `sr-only`, tables, lists, `fill-*`, `stroke-*` | Props on the component, such as `pointerEvents`, or `fill` on react-native-svg |
-| Writing direction | `ps-*`, `pe-*`, `ms-*`, `me-*`, `rounded-s-*`, `border-s` | The left and right versions (`pl-*`, `ml-*`) |
-
-You don't have to remember this table. In the [Utilities](/layout) reference, every class that does nothing on a phone is marked **Web only**. That mark comes from running the class through the engine, so it's always up to date. The [VS Code extension](/editor-setup) also underlines these classes in a React Native project.
-
-## Variants {#variants}
-
-`dark:`, the screen sizes (`md:`), `active:` (while a `Pressable` is pressed), `hover:` (only with a mouse), `focus:`, `disabled:` and the `data-` and `aria-` variants work. `group-*`, `peer-*`, `before:` and most others don't, because a phone app has no CSS selectors. See [Variants on React Native](/variants#on-react-native).
-
-[Variant groups](/variants#variant-groups) (`active:(bg-blue-7 opacity-90)`) and [compose](/compose) names work on every engine with no setup. An element's own classes win over a compose name's, as on the web.
-
-## Values in brackets {#values-in-brackets}
-
-React Native measures everything in plain numbers, so a value in brackets must be in `px` or `rem` (1rem is 16px):
-
-- `text-[20px]`, `p-[1.5rem]` and `w-[300px]` work.
-- `p-[calc(16px+8px)]` works: Kbach does the math, and it becomes 24.
-- `w-[calc(100%-3rem)]`, `w-[min(50%,20rem)]` and `w-[clamp(16rem,50%,32rem)]` work for width and height. Kbach measures the element's parent first, then sizes it.
-- Values in `em`, `vw` or `vh` are dropped, with a warning while you develop.
-
-As everywhere, write an underscore instead of a space: `w-[calc(100%_-_3rem)]`.
+`calc()`, `min()`, `max()` and `clamp()` work for width and height, with a percentage of the parent too: `w-[calc(100%-3rem)]`.
 
 ## Fonts {#fonts}
 
-`font-sans`, `font-serif` and `font-mono` name fonts for the web that phones don't have, so on a phone they do nothing. To use a font in your app, load it (for example with `expo-font`), then name it in `kbach.config.js`:
+`font-sans`, `font-serif` and `font-mono` do nothing until you [name a font you loaded](/fonts).
 
-```js title="kbach.config.js"
-export default {
-  extend: {
-    fontFamily: {
-      sans: '"Inter", ui-sans-serif, system-ui, sans-serif',
-    },
-  },
-};
-```
+## Expo Web {#which-engine-runs}
 
-On a phone only the first name, `Inter`, is used, so the same config works on the web and in the app. See [Fonts](/fonts).
+In a browser, the same app gets real CSS. So **everything** works there, `grid` and `hover:` too. Look at your app on a phone before you decide it's finished.
 
-## Warnings while you develop {#warnings}
+## If nothing has a style {#warnings}
 
-A bracket value a phone can't use, like `h-[10vh]` or `w-[calc(10vw+8px)]`, is dropped and prints a warning once in the Metro terminal, with the class marked. A mistyped class (`bg-blue-500`) does nothing on a phone, without a warning: the [VS Code extension](/editor-setup) underlines it as you type, with the class you probably meant. Classes that are valid but do nothing on a phone stay quiet, because they're not mistakes.
-
-## Related {#related}
-
-- [Dark mode](/dark-mode#react-native): saving the user's choice with AsyncStorage.
-- [React Native API](/react-native-api): `resolveStyle`, dynamic tokens, and components for Expo Web.
+The Babel plugin is missing, or Metro remembers an old build. See [Troubleshooting](/troubleshooting#react-native-classname-does-nothing).

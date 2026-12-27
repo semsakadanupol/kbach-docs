@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { parsePage } from '../markdown/parse';
-import { NAV, REDIRECTS, hrefFor, type DocPage, type PageInfo } from './docs';
+import type { ListedSupport, TableSupport } from '../components/Support';
+import { parsePage, type Block } from '../markdown/parse';
+import { KBACH_VERSION, NAV, REDIRECTS, hrefFor, type DocPage, type PageInfo } from './docs';
+import { BASE, type Version } from './versions';
 
 // Reads content/ at build time (Node only: server components, route
 // handlers). Components in the browser get what they need from here
@@ -42,6 +44,34 @@ function pageDates(): Record<string, string> {
   return dates;
 }
 
+// Where the classes work, by scripts/browser-support.mjs. Read again when it changes, like the pages.
+interface SupportData {
+  webOnly: string[];
+  tables: Record<string, TableSupport>;
+  list: Omit<ListedSupport, 'title'>[];
+}
+let support: { mtime: number; data: SupportData } | null = null;
+function supportData(): SupportData {
+  const file = join(process.cwd(), 'src/reference/support.generated.json');
+  const mtime = statSync(file).mtimeMs;
+  if (support?.mtime !== mtime) support = { mtime, data: JSON.parse(read(file)) as SupportData };
+  return support.data;
+}
+
+/** Hands each ::classes and ::support line what's known about its classes. */
+function addSupport(blocks: Block[]) {
+  const { tables, list } = supportData();
+  for (const b of blocks) {
+    if (b.t === 'tabgroup') b.tabs.forEach((t) => addSupport(t.blocks));
+    else if (b.t === 'component' && (b.name === 'classes' || b.name === 'support')) {
+      const missing = (g: Omit<ListedSupport, 'title'>) => [g.chrome, g.edge, g.safari, g.firefox].includes(null) || g.iphone === false;
+      b.support = /^(missing|new)$/.test(b.args)
+        ? list.filter((g) => missing(g) === (b.args === 'missing')).map((g) => ({ ...g, title: parsePage(read(join(CONTENT, g.page + '.md'))).meta.title }))
+        : tables[b.args];
+    }
+  }
+}
+
 // Each page is parsed once per version of its file (keyed by its modified time), so `next dev`
 // shows an edit on the next reload.
 const cache = new Map<string, { mtime: number; page: DocPage | null }>();
@@ -56,6 +86,7 @@ export function getPage(slug: string): DocPage | undefined {
   let page: DocPage | null = null;
   if (valid) {
     const parsed = parsePage(read(file));
+    addSupport(parsed.blocks);
     page = {
       ...parsed,
       slug,
@@ -63,6 +94,7 @@ export function getPage(slug: string): DocPage | undefined {
       title: parsed.meta.title ?? slug,
       description: parsed.meta.description ?? '',
       updated: pageDates()[slug],
+      webOnly: supportData().webOnly.includes(slug),
     };
   }
   cache.set(slug, { mtime, page });
@@ -91,6 +123,19 @@ export function redirectSlugs(): string[] {
   return Object.keys(REDIRECTS);
 }
 
+/**
+ * The versions of the docs, newest first: this one, then the old copies in versions/
+ * (scripts/freeze-version.mjs). Served as /versions.json.
+ */
+export function versionList(): Version[] {
+  const dir = join(process.cwd(), 'versions');
+  const old = (existsSync(dir) ? readdirSync(dir) : [])
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => JSON.parse(read(join(dir, f))) as Version)
+    .sort((a, b) => b.id.localeCompare(a.id, 'en', { numeric: true }));
+  return [{ id: KBACH_VERSION, base: BASE, pages: docPages().map((p) => p.slug) }, ...old];
+}
+
 export interface SearchEntry {
   href: string;
   title: string;
@@ -111,7 +156,7 @@ export function searchEntries(): SearchEntry[] {
   const browser = {
     href: '/kbach-icons',
     title: 'Kbach icons',
-    section: 'Core concepts',
+    section: 'Basics',
     kind: 'page' as const,
     haystack: 'kbach icons all icons icon browser library brand logos social svg find search copy',
     text: '',
@@ -188,6 +233,7 @@ export function llmsFullTxt(): string {
       const body = read(join(CONTENT, slug + '.md'))
         .replace(/^---\n[\s\S]*?\n---\n/, '')
         .replace(/^::(cards|palette|extension|playground)\s*$/gm, '')
+        .replace(/^::support .*$/gm, '')
         // the Installation page's tabs: each tab becomes a plain section title
         .replace(/^:::tab (.+?) \{#[\w-]+\}.*$/gm, '## For $1')
         .replace(/^:::(tabs)?\s*$/gm, '')

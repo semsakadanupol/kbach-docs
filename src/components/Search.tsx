@@ -6,6 +6,7 @@ import { CloseIcon, FileIcon, HashIcon, SearchIcon } from './icons';
 import { usePageInfo } from './site/SiteData';
 import { leave } from '../lib/leave';
 import { useScrollLock } from '../lib/scrollLock';
+import { asset } from '../lib/versions';
 
 interface Hit {
   href: string;
@@ -21,7 +22,7 @@ interface Hit {
 // loaded the first time the search box opens.
 let loaded: Promise<SearchEntry[]> | null = null;
 function loadEntries(): Promise<SearchEntry[]> {
-  loaded ??= fetch('/search.json')
+  loaded ??= fetch(asset('/search.json'))
     .then((r) => r.json() as Promise<SearchEntry[]>)
     .catch(() => {
       loaded = null; // try again next time

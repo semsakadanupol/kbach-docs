@@ -1,5 +1,6 @@
 // The docs pages: every page renders with its CSS, and search, tabs, links, the 404 page and the
 // phone menu work.
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
 import { check, finish, siteErrors } from './check.js';
@@ -44,7 +45,9 @@ const slugs = await (async () => {
   await page.goto(base + '/introduction', { waitUntil: 'networkidle' });
   return page.$$eval('aside nav[aria-label="Documentation"] a[href]', (as) => as.map((a) => a.getAttribute('href')));
 })();
-check(slugs.length === 56, 'sidebar lists ' + slugs.length + ' pages');
+// (as many as NAV in lib/docs.ts has)
+const pageCount = [...readFileSync(new URL('../../src/lib/docs.ts', import.meta.url), 'utf-8').matchAll(/title: '[^']+', pages: \[([^\]]*)\]/g)].flatMap((m) => m[1].split(',')).length;
+check(slugs.length === pageCount, 'sidebar lists ' + slugs.length + ' pages');
 
 // visit every page: title, h1, no missing CSS
 const missingAll = new Map();
@@ -102,7 +105,7 @@ await page.waitForTimeout(150);
 check(page.url().endsWith('/installation?tab=nextjs'), 'picking Next.js puts ?tab=nextjs in the URL (' + page.url().replace(base, '') + ')');
 check(!!(await page.$('#next-plugin')) && !(await page.$('#vite-plugin')), 'only the Next.js steps are shown');
 const toc2 = await tocTexts();
-check(toc2.includes('Add the PostCSS plugin') && !toc2.includes('Add the plugin') && toc2.includes('Check your setup'), 'TOC follows the tab and keeps shared sections (' + toc2.join(', ') + ')');
+check(toc2.includes('Add the PostCSS plugin') && !toc2.includes('Add the plugin') && toc2.includes('Did it work?'), 'TOC follows the tab and keeps shared sections (' + toc2.join(', ') + ')');
 // keyboard: arrow right moves to React Native
 await page.focus('#tab-nextjs');
 await page.keyboard.press('ArrowRight');
@@ -114,7 +117,7 @@ check(!!(await page.$('#rn-babel')), 'the chosen setup is remembered on the next
 await page.screenshot({ path: shots + '/installation-rn-dark.png' });
 // steps are numbered
 const nums = await page.$$eval('[role="tabpanel"] > ol > li > a[aria-label^="Step"]', (as) => as.map((a) => a.textContent));
-check(nums.join('') === '12345', 'React Native steps are numbered 1-5 (' + nums.join(',') + ')');
+check(nums.join('') === '1234', 'React Native steps are numbered 1-4 (' + nums.join(',') + ')');
 // the tab bar stays visible while reading the steps
 await page.evaluate(() => document.getElementById('rn-use').scrollIntoView());
 // wait until the scroll reveal's rise is over (0.8s), not a fixed time
@@ -152,7 +155,7 @@ for (const [from, to, h1] of [['/cdn', '/plain-html', 'Plain HTML'], ['/tailwind
   // redirects them live), and moved pages (REDIRECTS)
   const fresh = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const old = await fresh.newPage();
-  for (const [from, to, h1] of [['/en/colors', '/colors', 'Colors'], ['/km/installation?tab=html#html-self-host', '/installation?tab=html#html-self-host', 'Installation'], ['/cdn', '/plain-html', 'Plain HTML'], ['/en', '/', null], ['/en/playground', '/playground', null]]) {
+  for (const [from, to, h1] of [['/en/colors', '/colors', 'Colors'], ['/km/installation?tab=html#html-script', '/installation?tab=html#html-script', 'Installation'], ['/cdn', '/plain-html', 'Plain HTML'], ['/en', '/', null], ['/en/playground', '/playground', null]]) {
     await old.goto(base + from, { waitUntil: 'networkidle' });
     await old.waitForTimeout(150);
     check(old.url() === base + to && (h1 === null || (await old.textContent('main h1')) === h1), from + ' (an old address) goes to ' + to);
@@ -160,9 +163,9 @@ for (const [from, to, h1] of [['/cdn', '/plain-html', 'Plain HTML'], ['/tailwind
   await fresh.close();
 }
 // a deep link into another tab opens that tab at the heading
-await page.goto(base + '/installation?tab=html#html-self-host', { waitUntil: 'networkidle' });
+await page.goto(base + '/installation?tab=nextjs#next-groups', { waitUntil: 'networkidle' });
 await page.waitForTimeout(300);
-const dl = await page.$eval('#html-self-host', (el) => Math.round(el.getBoundingClientRect().top));
+const dl = await page.$eval('#next-groups', (el) => Math.round(el.getBoundingClientRect().top));
 check(dl >= 125 && dl <= 145, 'deep link into a tab lands below the sticky tab bar (top ' + dl + ')');
 // search finds a heading inside a tab and opens that tab
 await page.goto(base + '/installation?tab=vite', { waitUntil: 'networkidle' });
@@ -189,6 +192,7 @@ check(!(await page.$('[role="dialog"]')) && page.url().includes('safelist'), 'En
 
 // client-side navigation via sidebar keeps the SPA (no full reload)
 await page.evaluate(() => (window.__spa = 1));
+if (!(await page.isVisible('aside a[href="/variants"]'))) await page.click('aside nav button:has-text("Variants")');
 await page.click('aside a[href="/variants"]');
 await page.waitForFunction(() => location.pathname === '/variants' && document.querySelector('main h1')?.textContent === 'Variants', null, { timeout: 5000 }).catch(() => {});
 check((await page.evaluate(() => window.__spa)) === 1 && page.url().endsWith('/variants'), 'sidebar navigates without a reload');
@@ -200,21 +204,21 @@ const btnBg = await page.evaluate(() => {
   const b = document.querySelector('main button.bg-indigo-6');
   return b && getComputedStyle(b).backgroundColor;
 });
-check(btnBg === 'rgb(99, 102, 241)', 'preview button styled by runtime engine (' + btnBg + ')');
+check(btnBg === 'rgb(79, 70, 229)', 'preview button has its dark color (' + btnBg + ')');
 // runtime rules from previews (".grid") must not beat kbach.css's lg:hidden
 const chrome = await page.evaluate(() => ({
   menu: getComputedStyle(document.querySelector('button[aria-label="Open navigation"]')).display,
-  pages: getComputedStyle([...document.querySelectorAll('article button')].find((x) => x.textContent === 'All pages')).display,
+  pages: getComputedStyle([...document.querySelectorAll('main button')].find((x) => x.textContent === 'All pages')).display,
 }));
 check(chrome.menu === 'none' && chrome.pages === 'none', 'the phone’s and the tablet’s menu buttons stay hidden on desktop after the engine loads (' + JSON.stringify(chrome) + ')');
 const surface = await page.goto(base + '/theme-colors', { waitUntil: 'networkidle' }).then(() =>
   page.waitForFunction(() => {
-    const el = document.querySelector('main .bg-surface');
+    const el = document.querySelector('main [data-preview-canvas] .bg-card');
     return el && getComputedStyle(el).backgroundColor;
   }).then((h) => h.jsonValue()),
 );
-check(surface === 'rgb(17, 24, 39)', 'bg-surface preview uses the dark surface value (' + surface + ')');
-await page.goBack({ waitUntil: 'networkidle' });
+check(!/255, 255, 255/.test(surface), 'a color with a light and a dark value shows the dark one (' + surface + ')');
+await page.goto(base + '/group-peer-has', { waitUntil: 'networkidle' });
 // peer switch toggles
 const knob = page.locator('main label:has(input.peer) span').first();
 const before = await knob.evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -222,32 +226,81 @@ await page.locator('main label:has(input.peer)').first().click();
 await page.waitForTimeout(400); // transition-colors runs 150ms
 const after = await knob.evaluate((el) => getComputedStyle(el).backgroundColor);
 check(before !== after, 'peer-checked switch changes color (' + before + ' -> ' + after + ')');
-await page.locator('main h2#styling-from-a-sibling-peer').scrollIntoViewIfNeeded();
-await page.screenshot({ path: shots + '/variants-dark.png' });
+await page.locator('main #switch').scrollIntoViewIfNeeded();
+await page.screenshot({ path: shots + '/group-peer-has-dark.png' });
 
-// a preview: the result, and its source one tab away
+// a preview: the result, and its code under it, cut short when it's long
 const canvasBox = page.locator('main [data-preview-canvas]').first();
 const ex = canvasBox.locator('xpath=..');
-const shownFirst = (await canvasBox.boundingBox()).height;
-await ex.locator('[role="tab"]:has-text("Code")').click();
-check(!(await canvasBox.isVisible()) && (await ex.locator('pre').textContent()).includes('<'), 'a preview\'s Code tab shows its source (' + Math.round(shownFirst) + 'px preview)');
-await ex.locator('[role="tab"]:has-text("Preview")').click();
+check((await canvasBox.isVisible()) && (await ex.locator('pre').isVisible()) && (await ex.locator('pre').textContent()).includes('<'), 'a preview shows the result, and its code under it');
+await page.goto(base + '/sizing', { waitUntil: 'networkidle' });
+check((await page.locator('main [data-preview] mark').allTextContents()).slice(0, 3).join() === 'w-32,w-1/2,w-full', 'the classes an example is about are marked in its code');
+await page.goto(base + '/flexbox', { waitUntil: 'networkidle' });
+const long = page.locator('main [data-preview]', { hasText: 'justify-between' });
+const fold = long.locator('button[aria-expanded]');
+const codeHeight = () => long.locator('pre').evaluate((el) => el.parentElement.clientHeight);
+const cut = await codeHeight();
+await fold.click();
+check(cut <= 240 && (await codeHeight()) > 260 && (await fold.textContent()) === 'Show less code', 'long code starts cut short, and a button shows it all (' + cut + 'px, then ' + (await codeHeight()) + 'px)');
+const short = page.locator('main [data-preview]', { hasText: 'self-stretch' });
+await page.setViewportSize({ width: 390, height: 844 });
+const cutOnPhone = await short.locator('button[aria-expanded]').isVisible();
+await page.setViewportSize({ width: 1440, height: 900 });
+check(cutOnPhone && !(await short.locator('button[aria-expanded]').isVisible()), 'middling code is cut short on a phone only');
 
 // utility reference: tables are made by the engine, with Kbach's default theme
+const openTables = async () => {
+  for (const more of await page.$$('main [data-class-table] button:has-text("Show all")')) await more.click();
+};
 await page.goto(base + '/spacing', { waitUntil: 'networkidle' });
+await openTables();
 await page.waitForFunction(() => [...document.querySelectorAll('main [data-class-table] td')].some((t) => t.textContent === 'p-4'), null, { timeout: 15000 });
 const p4 = await page.evaluate(() => [...document.querySelectorAll('main [data-class-table] td')].find((t) => t.textContent === 'p-4').nextElementSibling.textContent);
 check(p4 === 'padding: 16px;', 'the reference table gives p-4 its real CSS (' + p4 + ')');
 await page.goto(base + '/effects', { waitUntil: 'networkidle' });
+await openTables();
 await page.waitForFunction(() => [...document.querySelectorAll('main [data-class-table] td')].some((t) => t.textContent === 'shadow-lg'), null, { timeout: 15000 });
 const lg = await page.evaluate(() => [...document.querySelectorAll('main [data-class-table] td')].find((t) => t.textContent === 'shadow-lg').nextElementSibling.textContent);
 check(lg === 'box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);', 'composed utilities show their effective CSS (' + lg + ')');
 await page.goto(base + '/typography', { waitUntil: 'networkidle' });
+await openTables();
 await page.waitForFunction(() => [...document.querySelectorAll('main [data-class-table] td')].some((t) => t.textContent === 'font-sans'), null, { timeout: 15000 });
 const sans = await page.evaluate(() => [...document.querySelectorAll('main [data-class-table] td')].find((t) => t.textContent === 'font-sans').nextElementSibling.textContent);
 check(sans.startsWith('font-family: ui-sans-serif'), 'tables use the default theme, not this site\'s fonts (' + sans.slice(0, 40) + '…)');
 
-// sidebar: fold a section, and the active link stays in view after Next
+// the bar under the header, where there's no room for "On this page" beside the text
+{
+  const small = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  await small.goto(base + '/sizing#height', { waitUntil: 'networkidle' });
+  await small.waitForTimeout(400);
+  const bar = small.locator('[data-page-bar] button[aria-controls="on-this-page"]');
+  check(/Height$/.test(await bar.textContent()), 'a phone: the bar names the section being read (' + (await bar.textContent()) + ')');
+  await bar.click();
+  await small.locator('#on-this-page a[href="#size"]').click();
+  await small.waitForTimeout(1200);
+  const at = await small.$eval('#size', (el) => Math.round(el.getBoundingClientRect().top));
+  check(at >= 110 && at <= 140 && !(await small.$('#on-this-page')), 'its list goes to a section, clear of the bar, and closes (' + at + 'px)');
+  await small.close();
+}
+
+// a section that moved to another page
+await page.goto(base + '/flexbox-grid#fit', { waitUntil: 'networkidle' });
+await page.waitForTimeout(400);
+check(page.url().endsWith('/grid#fit') && (await page.textContent('main h1')) === 'Grid', 'an old #section goes to the page that has it now (' + page.url().replace(base, '') + ')');
+// the same from a page that still exists
+await page.goto(base + '/installation#html-config', { waitUntil: 'networkidle' });
+await page.waitForTimeout(800);
+check(page.url().endsWith('/plain-html#your-colors-and-settings'), 'a section that left the installation page is found on Plain HTML (' + page.url().replace(base, '') + ')');
+
+// the version menu
+await page.goto(base + '/sizing', { waitUntil: 'networkidle' });
+await page.click('header button[aria-label^="Version "]');
+const versions = await page.waitForSelector('ul[aria-label="Versions"] a').then(() => page.$$eval('ul[aria-label="Versions"] a', (as) => as.map((a) => a.getAttribute('href') + (a.getAttribute('aria-current') ? '*' : ''))));
+check(versions[0] === '/sizing*', 'the version menu lists the newest docs first, on the same page (' + versions.join(', ') + ')');
+await page.keyboard.press('Escape');
+check((await page.evaluate(() => document.activeElement.getAttribute('aria-label')))?.startsWith('Version '), 'Escape closes it and gives the focus back');
+
+// sidebar: open a section, and the active link stays in view after Next
 await page.goto(base + '/troubleshooting', { waitUntil: 'networkidle' });
 const sideLink = async () => page.$eval('aside nav[aria-label="Documentation"] a[aria-current="page"]', (a) => {
   let box = a.parentElement;
@@ -265,11 +318,12 @@ for (let k = 0; k < 6; k++) {
 check(await sideLink(), 'after six Nexts the active sidebar link is in view (' + page.url().replace(base, '') + ')');
 await page.setViewportSize({ width: 1440, height: 900 });
 const section = page.locator('aside nav[aria-label="Documentation"] button[aria-expanded]').nth(3);
+const closed = await section.getAttribute('aria-expanded');
 await section.click();
-const folded = await section.getAttribute('aria-expanded');
+const opened = await section.getAttribute('aria-expanded');
 await page.reload({ waitUntil: 'networkidle' });
-const stillFolded = await page.locator('aside nav[aria-label="Documentation"] button[aria-expanded]').nth(3).getAttribute('aria-expanded');
-check(folded === 'false' && stillFolded === 'false', 'a sidebar section folds, and stays folded after a reload');
+const stillOpen = await page.locator('aside nav[aria-label="Documentation"] button[aria-expanded]').nth(3).getAttribute('aria-expanded');
+check(closed === 'false' && opened === 'true' && stillOpen === 'true', 'the other sections start closed; one that is opened stays open after a reload');
 await page.locator('aside nav[aria-label="Documentation"] button[aria-expanded]').nth(3).click();
 
 // tables: code stays on one line; scrollbars use the theme
@@ -317,7 +371,7 @@ await page.screenshot({ path: shots + '/intro-light-full.png', fullPage: true })
 await page.goto(base + '/dark-mode#avoid-a-flash-on-load', { waitUntil: 'networkidle' });
 await page.waitForTimeout(300);
 const top = await page.$eval('#avoid-a-flash-on-load', (el) => el.getBoundingClientRect().top);
-check(Math.round(top) === 64, 'deep link puts the h2 divider just under the 56px header (top ' + Math.round(top) + ')');
+check(Math.round(top) === 80, 'deep link puts the h2 24px under the 56px header (top ' + Math.round(top) + ')');
 // clicking TOC links: each lands under the header, and the TOC marks the one clicked
 for (const id of ['the-kbach-object', 'add-a-toggle', 'a-default-mode', 'react-native']) {
   if (!(await page.$('#' + id))) continue;
@@ -376,6 +430,7 @@ await mp.screenshot({ path: shots + '/mobile-variants.png' });
 await mp.click('button[aria-label="Open navigation"]');
 await mp.waitForTimeout(400);
 await mp.screenshot({ path: shots + '/mobile-menu.png' });
+await mp.click('[aria-hidden="false"] nav button:has-text("Basics")');
 await mp.click('[aria-hidden="false"] a[href="/colors"]');
 await mp.waitForTimeout(400);
 check(mp.url().endsWith('/colors') && (await mp.evaluate(() => document.body.style.overflow)) === '', 'mobile menu navigates and closes');

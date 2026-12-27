@@ -3,7 +3,7 @@ title: CLI
 description: npx @kbach/cli init sets Kbach up in an existing project, doctor checks a project that's already set up, and ai teaches your AI assistant Kbach's rules.
 ---
 
-The CLI is a helper you run in a terminal, in your project's folder. You don't install it: `npx` downloads and runs it for you. It has three commands, and run with none it shows a menu:
+Run it in your project's folder. `npx` gets it for you, so there's nothing to install.
 
 | Command | What it does |
 | :-- | :-- |
@@ -55,7 +55,7 @@ It exits with code `0` when everything passes and `1` when something fails, so i
 npx @kbach/cli ai
 ```
 
-AI assistants learned Tailwind CSS, not Kbach, so they write classes Kbach doesn't have. `ai` writes [Kbach's rules](/ai-assistants#give-it-the-rules) into the files AI tools read for project instructions:
+It writes [Kbach's rules](/ai-assistants) into the files that AI assistants read:
 
 | File | When |
 | :-- | :-- |

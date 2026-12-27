@@ -3,6 +3,8 @@
 // tables, fenced code (with titles, line highlights and tab groups),
 // GitHub-style callouts, and "::name" lines that place a live component.
 
+import type { ListedSupport, TableSupport } from '../components/Support';
+
 export type Inline =
   | { t: 'text'; v: string }
   | { t: 'code'; v: string }
@@ -25,12 +27,14 @@ export type Block =
   | { t: 'p'; c: Inline[] }
   | CodeBlock
   | { t: 'tabs'; items: CodeBlock[] }
-  | { t: 'preview'; html: string; title?: string }
+  /** `replay`: it plays an animation once, so it has a Play again button. `mark`: the classes the example is about, marked in its code; a group, hover:(a b), marks its parts */
+  | { t: 'preview'; html: string; title?: string; mark: string[]; replay: boolean }
   | { t: 'callout'; kind: 'note' | 'tip' | 'warning' | 'important'; title?: string; c: Block[] }
   | { t: 'list'; ordered: boolean; items: Inline[][] }
   | { t: 'table'; head: Inline[][]; align: ('left' | 'center' | 'right')[]; rows: Inline[][][] }
   | { t: 'hr' }
-  | { t: 'component'; name: string; args: string }
+  /** `support`: where the classes of a ::classes or ::support line work (added by src/lib/content.ts) */
+  | { t: 'component'; name: string; args: string; support?: TableSupport | ListedSupport[] }
   | { t: 'tabgroup'; tabs: Tab[] };
 
 /** One panel of a ":::tabs" group: the page shows one at a time. */
@@ -107,11 +111,11 @@ function parseHighlight(spec: string | undefined): Set<number> {
   return set;
 }
 
-/** Reads the info string of a fence: lang title="x" tab="y" {1,3} */
+/** Reads the info string of a fence: lang title="x" tab="y" mark="flex-1 gap-4" replay {1,3} */
 function parseFenceInfo(info: string) {
   const lang = info.split(/\s+/)[0] || 'text';
   const attr = (name: string) => info.match(new RegExp(name + '="([^"]*)"'))?.[1];
-  return { lang, title: attr('title'), tab: attr('tab'), highlight: parseHighlight(info.match(/\{([\d,\s-]+)\}/)?.[1]) };
+  return { lang, title: attr('title'), tab: attr('tab'), mark: attr('mark')?.split(/[\s()]+/).filter(Boolean) ?? [], replay: /\sreplay(\s|$)/.test(info.replace(/"[^"]*"/g, '')), highlight: parseHighlight(info.match(/\{([\d,\s-]+)\}/)?.[1]) };
 }
 
 const CALLOUT_RE = /^\[!(NOTE|TIP|WARNING|IMPORTANT)\]\s*(.*)$/i;
@@ -211,7 +215,7 @@ function parseBlocks(lines: string[], headings: Heading[], usedIds: Map<string, 
       i++; // closing fence
       const info = parseFenceInfo(f[1].trim());
       if (info.lang === 'preview') {
-        blocks.push({ t: 'preview', html: body.join('\n'), title: info.title });
+        blocks.push({ t: 'preview', html: body.join('\n'), title: info.title, mark: info.mark, replay: info.replay });
         continue;
       }
       const block: CodeBlock = { t: 'code', lang: info.lang, code: body.join('\n'), title: info.title, tab: info.tab, highlight: info.highlight };

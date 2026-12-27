@@ -1,14 +1,15 @@
 'use client';
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { clsx } from '@kbach/react';
 import { Icon, ICON_ANIMATIONS, ICON_MOTION_CSS, iconGroups, iconNames, iconSvg, type IconAnimation, type IconName, type IconVariant } from '@kbach/icons/react';
 import { BrandIcon, BRAND_ICONS, brandGroups, brandNames, brandSvg, brandTitle, hasBrandArt, isMonochrome, luminance, type BrandName, type BrandVariant } from '@kbach/icons/brands/react';
 import { ICON_WORDS } from '../../lib/iconWords';
 import { leave } from '../../lib/leave';
 import { useScrollLock } from '../../lib/scrollLock';
+import { SideGroup, sideRow } from '../SideNav';
 import { useSwipeToClose } from './MobileNav';
-import { ArrowLeftIcon, ArrowRightIcon, BookIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DownloadIcon, GlobeIcon, GridIcon, ListIcon, ReloadIcon, SearchIcon } from '../icons';
+import { ArrowLeftIcon, ArrowRightIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DownloadIcon, ListIcon, ReloadIcon, SearchIcon } from '../icons';
 import { SiteLink } from '../SiteLink';
 import { BackToTop } from './BackToTop';
 import { Footer } from './Footer';
@@ -42,10 +43,7 @@ const IMPORTS: Record<Shelf, Record<Exclude<Kind, 'svg'>, string>> = {
 };
 
 /** The two sets, as the sidebar heads them. */
-const SHELVES: Record<Shelf, { label: string; icon: typeof GridIcon }> = {
-  icons: { label: 'Icons', icon: GridIcon },
-  brands: { label: 'Brand logos', icon: GlobeIcon },
-};
+const SHELVES: Record<Shelf, string> = { icons: 'Icons', brands: 'Brand logos' };
 
 /** The sizes an icon is mostly used at: its class, and how many pixels that is. */
 const SIZES = { 'size-4': 16, 'size-5': 20, 'size-6': 24, 'size-8': 32, 'size-12': 48 } as const;
@@ -91,10 +89,6 @@ function brandCode(kind: Kind, name: BrandName, variant: BrandVariant, size: Siz
 const lostOnDark = (name: BrandName, variant: BrandVariant) =>
   variant === 'brand' && !hasBrandArt(name) && !isMonochrome(BRAND_ICONS[name].hex) && luminance(BRAND_ICONS[name].hex) < 0.11;
 
-/** The looks to pick from, by name; on a phone each is a small drawing of itself, so they fit beside the set. */
-const lookLabels = <T extends string>(names: Record<T, string>, draw: (look: T) => ReactNode) =>
-  Object.fromEntries((Object.keys(names) as T[]).map((v) => [v, <span key={v} className="contents">{draw(v)}<span className="max-sm:sr-only">{names[v]}</span></span>])) as Record<T, ReactNode>;
-
 /** Copies text, and says so on the button for a moment. */
 function useCopy(): [string | null, (text: string, what: string) => void] {
   const [copied, setCopied] = useState<string | null>(null);
@@ -115,10 +109,33 @@ function download(fileName: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** A choice of a few, looking as the header's Docs / Icons / Playground does. */
-function Segmented<T extends string>({ label, value, options, onChange, className }: { label: string; value: T; options: Record<T, ReactNode>; onChange: (v: T) => void; className?: string }) {
+/** Icons or brand logos: two tabs on the line under the title, each with how many it holds. */
+function SetTabs({ value, onChange }: { value: Shelf; onChange: (s: Shelf) => void }) {
   return (
-    <div role="radiogroup" aria-label={label} className={clsx('flex shrink-0 items-center rounded-full border border-line bg-panel p-0.5', className)}>
+    <div role="radiogroup" aria-label="Show" className="flex gap-6 sm:gap-8">
+      {(Object.keys(SHELVES) as Shelf[]).map((s) => (
+        <button
+          key={s}
+          type="button"
+          role="radio"
+          aria-checked={value === s}
+          onClick={() => value !== s && onChange(s)}
+          className="group -mb-px flex h-12 items-center gap-2 border-b-2 border-transparent text-base font-semibold whitespace-nowrap text-muted transition-colors hover:border-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:text-ink aria-checked:border-gold aria-checked:text-ink"
+        >
+          {SHELVES[s]}
+          <span aria-hidden="true" className="rounded-full bg-raised px-2 py-0.5 font-mono text-xs font-medium text-muted tabular-nums group-aria-checked:bg-gold/15 group-aria-checked:text-accent">
+            {(s === 'icons' ? iconNames : brandNames).length}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** How the grid is drawn. Each look is a small drawing of itself and its name, at every width: a drawing alone has to be guessed. */
+function LookPicker<T extends string>({ label, value, options, draw, onChange }: { label: string; value: T; options: Record<T, string>; draw: (look: T) => ReactNode; onChange: (v: T) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex shrink-0 items-center gap-0.5 rounded-lg border border-line bg-panel p-0.5 max-sm:w-full">
       {(Object.keys(options) as T[]).map((k) => (
         <button
           key={k}
@@ -126,8 +143,9 @@ function Segmented<T extends string>({ label, value, options, onChange, classNam
           role="radio"
           aria-checked={value === k}
           onClick={() => onChange(k)}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-gold active:text-ink aria-checked:bg-card aria-checked:text-ink aria-checked:shadow-xs aria-checked:ring-1 aria-checked:ring-line pointer-coarse:py-2.5"
+          className="flex h-[2.125rem] flex-auto items-center justify-center gap-2 rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-gold active:text-ink aria-checked:bg-gold/15 aria-checked:font-semibold aria-checked:text-accent sm:px-3 pointer-coarse:h-11"
         >
+          {draw(k)}
           {options[k]}
         </button>
       ))}
@@ -162,6 +180,9 @@ export function IconsPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [browsing, setBrowsing] = useState(false);
   const closeGroups = useCallback(() => setBrowsing(false), []);
+  // whether tiles rise in as they reach the screen: not once a search has begun, since each letter
+  // typed puts some back in the grid
+  const [rising, setRising] = useState(true);
   const [copied, copy] = useCopy();
   const search = useRef<HTMLInputElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -215,6 +236,7 @@ export function IconsPage() {
 
   const switchSet = (s: Shelf) => {
     setSet(s);
+    setRising(!query);
     setGroup('');
     setSelected(null);
     // another list: from its start, not from wherever the last one was scrolled to
@@ -233,11 +255,12 @@ export function IconsPage() {
   const count = shown.reduce((n, g) => n + g.items.length, 0);
   const other = set === 'icons' ? brandNames.filter((n) => matches('b:' + n)).length : iconNames.filter((n) => matches('i:' + n)).length;
 
-  const looks =
+  // drawn twice (below lg, and in the bar), so each copy of Kbach's logo needs a gradient of its own
+  const looks = (place: string) =>
     set === 'icons' ? (
-      <Segmented label="Look" value={variant} options={lookLabels(ICON_LOOKS, (v) => <Icon name="star" variant={v} className="size-4 sm:hidden" />)} onChange={setVariant} />
+      <LookPicker label="Look" value={variant} options={ICON_LOOKS} draw={(v) => <Icon name="star" variant={v} className="size-4 shrink-0" />} onChange={setVariant} />
     ) : (
-      <Segmented label="Logo look" value={brandVariant} options={lookLabels(BRAND_LOOKS, (v) => <BrandIcon name="spotify" variant={v} className="size-4 sm:hidden" />)} onChange={setBrandVariant} />
+      <LookPicker label="Logo look" value={brandVariant} options={BRAND_LOOKS} draw={(v) => <BrandIcon id={`look-${place}-${v}`} name="kbach" variant={v} className="size-4 shrink-0" />} onChange={setBrandVariant} />
     );
 
   const all = groups.reduce((n, g) => n + g.items.length, 0);
@@ -264,7 +287,7 @@ export function IconsPage() {
       <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-10 lg:px-8">
         {/* the groups, drawn as the docs' sidebar */}
         <div className="hidden lg:block">
-          <nav ref={sidebar} aria-label="Groups" className="sticky top-14 -ml-3 h-[calc(100dvh-3.5rem)] space-y-5 overflow-y-auto py-8 pr-2 text-sm [scrollbar-width:thin]">
+          <nav ref={sidebar} aria-label="Groups" className="sticky top-14 -ml-3 h-[calc(100dvh-3.5rem)] space-y-1 overflow-y-auto overscroll-contain py-8 pr-2 text-sm [scrollbar-width:thin]">
             <GroupList set={set} group={group} choices={choices} onSet={switchSet} onPick={pickGroup} />
           </nav>
         </div>
@@ -273,36 +296,34 @@ export function IconsPage() {
           {/* the docs pages' gold light behind the title */}
           <div className="pointer-events-none absolute inset-x-0 -top-14 h-[19rem] bg-[radial-gradient(50%_80%_at_50%_0%,rgb(199_162_93/0.13),transparent)]" aria-hidden="true" />
           <header className="relative">
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]">
-              <SiteLink href="/icons" className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-gold/10 py-0.5 pr-2.5 pl-1 font-medium text-accent transition-colors hover:border-gold/60 active:border-gold/60">
-                <span className="grid size-5 place-items-center rounded-full bg-[#f5ead2] text-[11px] text-bronze dark:bg-logo dark:text-gold">
-                  <BookIcon />
-                </span>
+            <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_0ms_both] mb-3 flex items-center gap-1.5 text-sm">
+              <SiteLink href="/icons" className="relative font-medium text-accent transition-colors after:absolute after:-inset-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:text-ink">
                 Icons docs
               </SiteLink>
               <ChevronRightIcon className="text-xs text-faint" />
               <span className="text-muted">Kbach icons</span>
             </div>
-            <h1 className="font-display text-[2.1rem] leading-tight font-semibold tracking-tight text-balance text-ink sm:text-[2.75rem]">Kbach icons</h1>
-            <p className="mt-4 max-w-2xl text-lg leading-8 text-pretty text-muted">
+            <h1 className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_60ms_both] font-display text-[2.1rem] leading-[1.15] font-semibold tracking-tight text-balance text-ink sm:text-[2.75rem]">Kbach icons</h1>
+            <p className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_120ms_both] mt-4 max-w-2xl text-lg leading-8 text-pretty text-muted">
               {iconNames.length} icons in three looks, with thirteen animations. And {brandNames.length} brand logos.
             </p>
-            <SiteLink href="/icons#set-it-up" className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-panel px-4 text-sm font-medium text-ink transition hover:border-gold/50 focus-visible:outline-2 focus-visible:outline-gold active:scale-[0.98] pointer-coarse:h-11">
+            <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_180ms_both] mt-5">
+            <SiteLink href="/icons#set-it-up" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-panel px-4 text-sm font-medium text-ink transition hover:border-gold/50 focus-visible:outline-2 focus-visible:outline-gold active:scale-[0.98] pointer-coarse:h-11">
               Set up and use the icons
               <ArrowRightIcon className="size-4 text-accent" />
             </SiteLink>
-            <div className="mt-8 h-px bg-linear-to-r from-gold/50 via-line to-transparent" />
+            </div>
+            <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_240ms_both] mt-6">
+              <SetTabs value={set} onChange={switchSet} />
+            </div>
+            <div className="h-px origin-left motion-safe:animate-[kbd-grow_700ms_cubic-bezier(0.22,1,0.36,1)_240ms_both] bg-linear-to-r from-gold/50 via-line to-transparent" />
           </header>
 
-          {/* below lg the set and its looks are above the bar, which holds only the groups and the
-              search; from lg the looks are in the bar and the set is in the sidebar */}
-          <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 lg:hidden">
-            <Segmented label="Show" value={set} onChange={switchSet} options={{ icons: SHELVES.icons.label, brands: SHELVES.brands.label }} />
-            {looks}
-          </div>
+          {/* below lg the looks are above the bar, which has room there only for the groups and the search */}
+          <div className="motion-safe:animate-[kbd-fade-up_520ms_cubic-bezier(0.22,1,0.36,1)_240ms_both] relative mt-5 flex lg:hidden">{looks('top')}</div>
 
           {/* the tools stay in reach while the grid scrolls */}
-          <div className="sticky top-14 z-20 -mx-4 mt-3 bg-page/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:mx-0 lg:mt-5 lg:px-0">
+          <div className="motion-safe:animate-[kbd-fade_520ms_ease-out_300ms_both] sticky top-14 z-20 -mx-4 mt-3 bg-page/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:mx-0 lg:mt-5 lg:px-0">
             <div className="flex items-center gap-2 lg:gap-4">
               {/* the sidebar's groups, where there's no room for the sidebar */}
               <button
@@ -325,7 +346,7 @@ export function IconsPage() {
                   ref={search}
                   type="search"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => (setRising(false), setQuery(e.target.value))}
                   placeholder={set === 'icons' ? 'Try "delete" or "cog"' : 'Try "chat" or "google"'}
                   aria-label={set === 'icons' ? 'Search the icons' : 'Search the brand logos'}
                   className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-faint pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden"
@@ -338,7 +359,7 @@ export function IconsPage() {
                   <kbd className="hidden rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted pointer-fine:block">/</kbd>
                 )}
               </label>
-              <div className="hidden items-center gap-4 lg:flex">{looks}</div>
+              <div className="hidden lg:flex">{looks('bar')}</div>
             </div>
           </div>
 
@@ -347,8 +368,8 @@ export function IconsPage() {
               {query || group ? count + (set === 'icons' ? ' icons' : ' logos') : ''}
             </p>
             {shown.map((g) => (
-              <section key={g.id} aria-labelledby={'g-' + g.id} className="mb-10">
-                <div className="mb-3 flex items-baseline gap-2.5 border-b border-line pb-2.5">
+              <section key={set + g.id} aria-labelledby={'g-' + g.id} className="mb-10">
+                <div data-reveal={rising ? '' : undefined} className="mb-3 flex items-baseline gap-2.5 border-b border-line pb-2.5">
                   <h2 id={'g-' + g.id} className="text-base font-semibold text-ink">
                     {g.name}
                   </h2>
@@ -356,7 +377,7 @@ export function IconsPage() {
                 </div>
                 <ul className="-mx-2 grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-0.5">
                   {g.items.map((name) => (
-                    <li key={name}>
+                    <li key={name} data-reveal={rising ? 'tile' : undefined}>
                       <Tile set={set} name={name} look={set === 'icons' ? variant : brandVariant} picked={selected === name} onPick={setSelected} />
                     </li>
                   ))}
@@ -470,39 +491,19 @@ type Choice = { id: string; name: string; n: number };
 
 /** The two sets and the open one's groups: the sidebar, and the drawer that takes its place below lg. */
 function GroupList({ set, group, choices, onSet, onPick }: { set: Shelf; group: string; choices: Choice[]; onSet: (s: Shelf) => void; onPick: (id: string) => void }) {
-  return (Object.entries(SHELVES) as [Shelf, (typeof SHELVES)[Shelf]][]).map(([s, { label, icon: ShelfIcon }]) => (
-    <div key={s}>
-      <button
-        type="button"
-        aria-expanded={set === s}
-        onClick={() => set !== s && onSet(s)}
-        className="group flex w-full items-center gap-2.5 rounded-md px-2 py-1 text-left text-xs font-semibold tracking-[0.08em] text-ink uppercase transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-gold active:text-accent"
-      >
-        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-[#f5ead2] text-[13px] text-bronze shadow-sm ring-1 ring-gold/25 dark:bg-logo dark:text-gold" aria-hidden="true">
-          <ShelfIcon />
-        </span>
-        <span className="flex-1">{label}</span>
-        <ChevronRightIcon className={clsx('text-sm text-faint transition-transform duration-200 group-hover:text-accent', set === s && 'rotate-90')} />
-      </button>
-      {set === s && (
-        <ul className="mt-2 ml-5 space-y-px border-l border-line">
-          {choices.map((g) => (
-            <li key={g.id || 'all'}>
-              <button
-                type="button"
-                aria-pressed={group === g.id}
-                onClick={() => onPick(g.id)}
-                disabled={g.n === 0}
-                className="-ml-px flex w-[calc(100%+1px)] items-center justify-between border-l-2 border-transparent py-1.5 pr-3 pl-4 text-left text-muted transition-colors hover:border-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold disabled:opacity-40 pointer-coarse:py-2.5 aria-pressed:rounded-r-lg aria-pressed:border-gold aria-pressed:bg-gold/12 aria-pressed:font-semibold aria-pressed:text-accent"
-              >
-                {g.name}
-                <span className="font-mono text-[11px] font-normal text-faint tabular-nums">{g.n}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+  const listId = useId();
+  return (Object.entries(SHELVES) as [Shelf, string][]).map(([s, label]) => (
+    <SideGroup key={s} id={listId + s} title={label} open={set === s} current={set === s} onToggle={() => set !== s && onSet(s)}>
+      {set === s &&
+        choices.map((g) => (
+          <li key={g.id || 'all'}>
+            <button type="button" aria-pressed={group === g.id} onClick={() => onPick(g.id)} disabled={g.n === 0} className={clsx(sideRow(group === g.id), 'disabled:pointer-events-none disabled:opacity-40')}>
+              {g.name}
+              <span className="font-mono text-[11px] font-normal text-faint tabular-nums">{g.n}</span>
+            </button>
+          </li>
+        ))}
+    </SideGroup>
   ));
 }
 
@@ -564,7 +565,7 @@ function Drawer({ open, onClose, children }: { open: boolean; onClose: () => voi
             <CloseIcon className="size-4.5" />
           </button>
         </div>
-        <nav aria-label="Groups" className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-sm">
+        <nav aria-label="Groups" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-sm">
           {children}
         </nav>
       </div>
@@ -661,11 +662,24 @@ function Column({ children }: { children: ReactNode }) {
   return <div className="flex min-w-0 flex-col max-sm:gap-[clamp(0.5rem,3.5dvh_-_0.75rem,1.25rem)] sm:gap-5">{children}</div>;
 }
 
-/** The dotted card a picked icon is drawn big on, with its looks along the bottom (on a phone, down its side: the picture keeps its height). */
-function Stage({ children, looks }: { children: ReactNode; looks?: ReactNode }) {
+/**
+ * The picture on the stage: 3 times the size picked (2 on a phone). At their real size, 16, 20 and
+ * 24 pixels look alike on a card this big; the real sizes are in the Size row.
+ */
+const STAGE_SIZE = clsx('size-[calc(var(--px)*2)] sm:size-[calc(var(--px)*3)]');
+const stagePx = (size: Size) => ({ '--px': SIZES[size] + 'px' }) as CSSProperties;
+
+/** The dotted card a picked icon is drawn big on, with its looks along the bottom (on a phone, down its side). As tall as the biggest size needs, so it never jumps. */
+function Stage({ children, looks, size }: { children: ReactNode; looks?: ReactNode; size: Size }) {
   return (
     <div className="flex overflow-hidden rounded-2xl border border-line bg-card shadow-sm sm:flex-1 sm:flex-col">
-      <div className="relative grid min-w-0 flex-1 place-items-center [background-image:radial-gradient(circle,rgb(127_127_127/0.16)_1px,transparent_1px)] [background-size:16px_16px] sm:min-h-52">{children}</div>
+      <div className="relative grid min-w-0 flex-1 place-items-center [background-image:radial-gradient(circle,rgb(127_127_127/0.16)_1px,transparent_1px)] [background-size:16px_16px] sm:min-h-52">
+        <p className="absolute top-2 left-2.5 font-mono text-[11px] text-muted">
+          {SIZES[size]}px, shown <span className="sm:hidden">2×</span>
+          <span className="hidden sm:inline">3×</span>
+        </p>
+        {children}
+      </div>
       {looks}
     </div>
   );
@@ -730,7 +744,7 @@ function CodeCard({ kind, setKind, code, set, copied, copy, fileName }: { kind: 
             role="radio"
             aria-checked={kind === k}
             onClick={() => setKind(k)}
-            className="-mb-px flex-auto border-b-2 border-transparent px-1.5 py-2 text-[12.5px] font-medium whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:text-ink aria-checked:border-gold aria-checked:text-ink pointer-coarse:py-2.5"
+            className="-mb-px flex-auto border-b-2 border-transparent px-1.5 py-2 text-center text-[12.5px] font-medium whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold active:text-ink aria-checked:border-gold aria-checked:text-ink pointer-coarse:py-2.5"
           >
             {KINDS[k]}
           </button>
@@ -851,7 +865,7 @@ function IconDetail({ name, look, copied, copy }: { name: IconName; look: IconVa
   return (
     <>
       <Column>
-        <Stage looks={<Looks value={variant} options={ICON_LOOKS} onChange={setVariant} draw={(v) => <Icon name={name} variant={v} className="size-6" />} />}>
+        <Stage size={size} looks={<Looks value={variant} options={ICON_LOOKS} onChange={setVariant} draw={(v) => <Icon name={name} variant={v} className="size-6" />} />}>
           {/* With an animation picked, each icon and look is a new picture that plays it from the start. With morph, the one picture changes into the next. */}
           <Icon
             key={animate ? [animate, once, name, variant, replay].join() : 'still'}
@@ -860,9 +874,8 @@ function IconDetail({ name, look, copied, copy }: { name: IconName; look: IconVa
             animate={animate}
             repeat={once ? false : undefined}
             morph={motion === 'morph'}
-            width={SIZES[size]}
-            height={SIZES[size]}
-            className="text-ink motion-safe:transition-[width,height] motion-safe:duration-200"
+            style={stagePx(size)}
+            className={clsx(STAGE_SIZE, 'text-ink motion-safe:transition-[width,height] motion-safe:duration-200')}
             data-stage=""
           />
           <button
@@ -904,7 +917,7 @@ function BrandDetail({ name, look, copied, copy }: { name: BrandName; look: Bran
   return (
     <>
       <Column>
-        <Stage
+        <Stage size={size}
           looks={
             <Looks
               value={variant}
@@ -920,18 +933,19 @@ function BrandDetail({ name, look, copied, copy }: { name: BrandName; look: Bran
             name={name}
             variant={variant}
             id={`panel-${name}`}
-            width={SIZES[size]}
-            height={SIZES[size]}
-            className={clsx('text-ink motion-safe:animate-[kb-stage-in_260ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:transition-[width,height] motion-safe:duration-200', lostOnDark(name, variant) && 'dark:rounded-lg dark:bg-gray-1 dark:p-0.5')}
+            style={stagePx(size)}
+            className={clsx(STAGE_SIZE, 'text-ink motion-safe:animate-[kb-stage-in_260ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:transition-[width,height] motion-safe:duration-200', lostOnDark(name, variant) && 'dark:rounded-lg dark:bg-gray-1 dark:p-0.5')}
           />
           <button
             type="button"
             onClick={() => copy(hex, 'hex')}
-            className="inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-card px-2 font-mono text-xs text-muted transition-colors hover:border-gold/50 hover:text-ink sm:absolute sm:bottom-2 sm:left-2 pointer-coarse:h-11"
+            className="inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-card px-2 font-mono text-xs text-muted transition-colors hover:border-gold/50 hover:text-ink absolute bottom-2 left-2 pointer-coarse:h-11 max-sm:min-w-8 max-sm:justify-center max-sm:pointer-coarse:min-w-11"
             title="Copy the brand color"
           >
-            <span className="size-4 rounded ring-1 ring-black/10 dark:ring-white/15" style={{ background: hex }} />
-            {copied === 'hex' ? 'Copied' : hex}
+            {/* a phone has room for the color only: a check says it's copied */}
+            {copied === 'hex' && <Icon name="check" className="size-4 text-gold sm:hidden" />}
+            <span className={clsx('size-4 rounded ring-1 ring-black/10 dark:ring-white/15', copied === 'hex' && 'max-sm:hidden')} style={{ background: hex }} />
+            <span className="max-sm:sr-only">{copied === 'hex' ? 'Copied' : hex}</span>
           </button>
         </Stage>
       </Column>
@@ -945,7 +959,7 @@ function BrandDetail({ name, look, copied, copy }: { name: BrandName; look: Bran
 
         <Section title="Use">
           <p className="text-sm text-pretty text-muted">
-            The {brandTitle(name)} logo is its owner&rsquo;s trademark. Use it to point to {brandTitle(name)}, as its brand guidelines allow; some don&rsquo;t allow a changed color or a badge. The package&rsquo;s BRANDS.md links each brand&rsquo;s guidelines.
+            The {brandTitle(name)} logo is its owner&rsquo;s trademark, so follow its brand guidelines: some don&rsquo;t allow a changed color or a badge. The package&rsquo;s BRANDS.md links them.
           </p>
         </Section>
       </Column>

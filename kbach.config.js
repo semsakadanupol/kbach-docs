@@ -53,12 +53,12 @@ module.exports = {
       snippet: { light: '#fdfbf6', dark: '#151b1e' },
       'snippet-bar': { light: '#f4efe4', dark: '#1b2226' },
       'snippet-ink': { light: '#26303a', dark: '#e3ded1' },
-      'snippet-muted': { light: '#76828a', dark: '#7f9198' },
+      'snippet-muted': { light: '#5f6b73', dark: '#7f9198' },
     },
     // The live examples on "Custom animations" (content/animations.md),
     // the same config that page shows.
     keyframes: {
-      wiggle: {
+      sway: {
         '0%, 100%': { transform: 'rotate(-3deg)' },
         '50%': { transform: 'rotate(3deg)' },
       },
@@ -113,14 +113,9 @@ module.exports = {
         '35%': { opacity: '1', transform: 'scale(1.2) rotate(25deg)' },
         '100%': { opacity: '0', transform: 'scale(0.8) rotate(60deg)' },
       },
-      // The home page's closing arrow: it keeps nudging right while its link is hovered.
-      nudge: {
-        '0%, 100%': { transform: 'translateX(0)' },
-        '50%': { transform: 'translateX(10px)' },
-      },
     },
     animation: {
-      wiggle: 'wiggle 1s ease-in-out infinite',
+      sway: 'sway 1s ease-in-out infinite',
       'spin-slow': 'spin 3s linear infinite',
       'nf-jump': 'nf-jump 2.6s ease-in-out infinite',
       'nf-shadow': 'nf-shadow 2.6s ease-in-out infinite',
@@ -130,7 +125,6 @@ module.exports = {
       'nf-hop': 'nf-hop 1.4s ease-out infinite',
       'nf-hop-shadow': 'nf-hop-shadow 1.4s ease-out infinite',
       'nf-pop': 'nf-pop 1.4s ease-out infinite both',
-      nudge: 'nudge 1s ease-in-out infinite',
     },
   },
 };

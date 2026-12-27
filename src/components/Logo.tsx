@@ -1,4 +1,5 @@
 import { clsx } from '@kbach/react';
+import { asset } from '../lib/versions';
 
 /**
  * The Kbach logo in the page's theme: gold on cream in light mode, gold on slate in dark mode. Both
@@ -12,8 +13,8 @@ import { clsx } from '@kbach/react';
 export function Logo({ source, shown, className }: { source: 32 | 64 | 128; shown: number; className?: string }) {
   return (
     <>
-      <img src={'/kbach-logo-light-' + source + '.webp'} alt="" width={shown} height={shown} loading="lazy" decoding="async" className={clsx('block dark:hidden', className)} />
-      <img src={'/kbach-logo-' + source + '.webp'} alt="" width={shown} height={shown} loading="lazy" decoding="async" className={clsx('hidden dark:block', className)} />
+      <img src={asset('/kbach-logo-light-') + source + '.webp'} alt="" width={shown} height={shown} loading="lazy" decoding="async" className={clsx('block dark:hidden', className)} />
+      <img src={asset('/kbach-logo-') + source + '.webp'} alt="" width={shown} height={shown} loading="lazy" decoding="async" className={clsx('hidden dark:block', className)} />
     </>
   );
 }

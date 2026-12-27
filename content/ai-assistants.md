@@ -1,24 +1,24 @@
 ---
 title: Using AI assistants
 nav: Using AI assistants
-description: AI assistants learned Tailwind CSS, not Kbach, so they make the same few mistakes. Give them these rules first, and they write Kbach correctly.
+description: AI assistants know Tailwind CSS, but not Kbach. Give them these rules first, and they write it correctly.
 ---
 
-Gemini, ChatGPT, Claude and Copilot have seen a lot of Tailwind CSS and very little Kbach. Asked for a Kbach page, they write Tailwind's color shades (`text-amber-700`), put settings in the wrong place, and use classes a phone can't show. Everything looks right in the code, and nothing tells you it's wrong.
+Without the rules, an assistant writes `bg-blue-500`, which looks right and does nothing.
 
-The fix is to give the assistant Kbach's rules before you ask for anything.
-
-## In a project: one command {#in-a-project}
+## In your project {#in-a-project}
 
 ```sh
 npx @kbach/cli ai
 ```
 
-This writes the rules into your project's `AGENTS.md`, the instructions file Codex, Copilot, Cursor, Gemini CLI and other coding assistants read on their own, and into `CLAUDE.md`, `GEMINI.md` or `.github/copilot-instructions.md` if you have them. `npx @kbach/cli init` offers to do the same when it sets a project up. See [CLI](/cli#ai).
+This writes the rules to `AGENTS.md`, which Codex, Copilot, Cursor, Gemini CLI and others read. If you have a `CLAUDE.md`, a `GEMINI.md` or a `.github/copilot-instructions.md`, it adds them there too.
 
-## Give it the rules {#give-it-the-rules}
+Claude Code reads only `CLAUDE.md`. If you have none, make one with this line: `@AGENTS.md`.
 
-In a chat (Gemini, ChatGPT, Claude on the web), copy this block into the conversation before your request:
+## In a chat {#give-it-the-rules}
+
+Copy this, paste it first, then ask:
 
 ```text
 Kbach rules. Follow them in every class you write.
@@ -71,12 +71,10 @@ Kbach rules. Follow them in every class you write.
 Full documentation: https://kbach.vercel.app
 ```
 
-The same rules are published with these docs as `/llms.txt`, the file AI tools look for on documentation sites, and the whole documentation as one text file at `/llms-full.txt`. When the docs site is online, you can give an assistant either address instead of pasting.
-
 ## Check what it wrote {#check-what-it-wrote}
 
-Assistants still slip, especially on long pages. Before you use the result:
+Paste it into the [Playground](/playground). It marks every class that doesn't exist, and **Fix all** repairs the shades. In your project, the [VS Code extension](/editor-setup) does the same.
 
-- Paste it into the [Playground](/playground): unknown classes are underlined, with the right name, and **Fix all** fixes the shades in one click.
-- Look for the mistakes in [Common mistakes](/common-mistakes); they're the same ones assistants make.
-- In React projects, the terminal and the [VS Code extension](/editor-setup) name every unknown class.
+## For tools that read websites {#llms-txt}
+
+The rules are at [/llms.txt](/llms.txt), and all of these docs, as one text file, at [/llms-full.txt](/llms-full.txt).

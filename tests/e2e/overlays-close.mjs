@@ -17,6 +17,8 @@ const OVERLAYS = [
   ['navigation drawer', '/installation', PHONE, button('Open navigation'), '.z-40.fixed > .touch-pan-y', button('Close navigation')],
   ['icon popup', '/kbach-icons?icon=bell', WIDE, null, 'dialog.kb-popup', escape],
   ['icon popup, phone', '/kbach-icons?icon=bell', PHONE, null, 'dialog.kb-popup', escape],
+  ['version menu', '/installation', WIDE, button(/^Version/), '[data-leave]:has([aria-label="Versions"])', escape],
+  ['on this page', '/installation', PHONE, button(/^On this page/), '#on-this-page', escape],
   ['groups drawer', '/kbach-icons', PHONE, button(/^Groups:/), '.kb-drawer [data-panel]', button('Close the groups')],
   ['examples', '/playground', WIDE, (p) => p.click('button[aria-haspopup="dialog"]'), '[role="dialog"][aria-label="Examples"] [data-leave]', escape],
   ['examples sheet, phone', '/playground', PHONE, (p) => p.click('button[aria-haspopup="dialog"]'), '[role="dialog"][aria-label="Examples"] [data-leave]', escape],

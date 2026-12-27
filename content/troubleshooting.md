@@ -1,69 +1,68 @@
 ---
 title: Troubleshooting
-description: The problems people really run into, what causes each one, and how to fix it.
+description: Find what you see, and do what's under it.
 ---
 
-## A class does nothing
+## A class does nothing {#a-class-does-nothing}
 
-Work through these in order:
+Go down this list, and stop when it works:
 
-1. **Is the shade between 1 and 12?** `bg-blue-500` matches nothing. Shades run from 1 to 12: `bg-blue-6`. The terminal warning names the right class for you.
-2. **Is it a web-only class on React Native?** Some classes do nothing on a phone, such as `grid` and `blur-sm`. They're marked **Web only** in the reference; see [React Native](/react-native#what-doesnt-work).
-3. **Is it spelled right?** Look for an "Unknown class" warning in the terminal running your dev server, or install the [VS Code extension](/editor-setup), which underlines it.
-4. **Can the plugin see it?** The class must be written out whole in a file inside `src`, `app`, `pages` or `components`. `'bg-' + color` can't be found. See [Dynamic classes](/dynamic-classes).
-5. **Is the file outside the scanned folders?** Add the folder with the [`include` option](/plugin-options).
-6. **Is `kbach.css` imported?** It needs one `import './kbach.css'` in your entry file. `npx @kbach/cli doctor` checks this.
+1. **Does the class exist?** Look in the terminal for "Unknown class". Shades go from 1 to 12, so `bg-blue-500` doesn't.
+2. **Is the whole name in your code?** [`'bg-' + color` can't be found](/dynamic-classes).
+3. **Is the file in `src`, `app`, `pages` or `components`?** If not, [add its folder](/plugin-options#include).
+4. **Is `kbach.css` imported?** `npx @kbach/cli doctor` checks that.
+5. **Is it a phone app?** [Some classes are web only](/react-native#what-doesnt-work).
+6. **Does another class win?** Read on.
 
-## A class works, but another one wins {#another-class-wins}
+## Another class wins {#another-class-wins}
 
-When two classes on one element set the same thing, only one can win, and it isn't decided by the order you write them in:
+- **Two that change the same thing,** like `p-4 p-6`: keep one. Their order doesn't decide.
+- **Two with a variant:** [one is stronger](/variants#which-class-wins). The usual surprise is that `motion-safe:hover:scale-110` wins over `active:scale-90`. Give both the same start: `motion-safe:(hover:scale-110 active:scale-90)`.
 
-- **Two plain classes**, like `p-4 p-6` or `text-sm text-lg`: keep only the one you want. The [VS Code extension](/editor-setup) flags these.
-- **A class with a variant beats one without**: `bg-blue-6 hover:bg-blue-7` works as you'd expect.
-- **Between two variants, the stronger one wins**, even while the other is true too. The one people meet most: `motion-safe:hover:scale-110` beats `active:scale-90`, because `motion-safe:` is stronger than `active:`. While you press a button, you're also hovering it, so the hover scale wins and the press seems to do nothing. Give both the same start: `motion-safe:(hover:scale-110 active:scale-90)`.
+## Headings, links and lists look plain {#headings-links-and-lists-look-plain}
 
-[When two classes set the same thing](/variants#which-class-wins) has the full order.
+That's on purpose. Kbach [takes the browser's style off](/web#whats-in-kbach-css), so you decide: `text-3xl font-bold`, `underline`, `list-disc pl-5`.
 
-## Headings, links and lists look plain
+## hover:(…) does nothing {#variant-groups-like-hover-do-nothing}
 
-That's Kbach's reset at work: it removes the browser's own styles so every browser starts the same. A `<h1>` is the size of body text, links have no color or underline, and lists have no bullets, until you add classes: `text-3xl font-bold`, `text-blue-7 underline`, `list-disc pl-5`. The reset doesn't pick a font either, so put `font-sans` on `<body>`. See [What's in kbach.css](/web#whats-in-kbach-css).
+Next.js needs [`withKbach()`](/installation?tab=nextjs#next-groups) for groups.
 
-## Variant groups like hover:(…) do nothing
+## The build stops after a change to kbach.config.js {#the-build-fails-after-editing-kbach-config-js}
 
-On Next.js, wrap your config with [`withKbach`](/installation?tab=nextjs#next-groups). Everywhere else, check that the whole group is written out in your code: one glued together while the app runs (`'hover:(' + classes + ')'`) isn't expanded.
+A name with a dash needs quotes: `'brand-dark': '#c2410c'`.
 
-## The build fails after editing kbach.config.js
+## My dark mode button does nothing {#dark-classes-dont-follow-my-toggle}
 
-Most often a key with a hyphen that isn't quoted. `surface-dim: '#121318'` is a syntax error; write `'surface-dim': '#121318'`. The error message points at the line.
+Set [`darkMode: 'class'`](/dark-mode#add-a-toggle).
 
-## dark: classes don't follow my toggle
+## The page is white for a moment, then dark {#the-page-flashes-light-before-turning-dark}
 
-The default strategy, `'media'`, only follows the system setting. Set `darkMode: 'class'` or `'attribute'` in `kbach.config.js`. See [Dark mode](/dark-mode).
+With Next.js or React Router, add [`<KbachThemeScript />`](/dark-mode#server-rendering). With Vite this is done for you, unless you have `themeScript: false`.
 
-## The page flashes light before turning dark
+## kb() gives an error, or no style {#kb-returns-nothing-or-throws}
 
-With Vite this is handled for you: the plugin adds a small script to `index.html` that applies the saved theme before the first paint. Check that you haven't passed `themeScript: false`. With server rendering (Next.js, React Router), add `<KbachThemeScript />` to the `<head>` of your root layout. See [Avoid a flash on load](/dark-mode#avoid-a-flash-on-load).
+The engine isn't there yet. Call `await initKbach()` once, before the first `kb()`.
 
-## kb() returns nothing, or throws
+## Phone: nothing has a style {#react-native-classname-does-nothing}
 
-The engine isn't loaded yet. `await initKbach()` once before the first `kb()` call. If you know every possible class ahead of time, a [`safelist`](/plugin-options#safelist) avoids the runtime engine entirely.
+The Babel plugin is missing, or Metro remembers the old build. [Add it](/installation?tab=react-native#rn-babel), then run `npx expo start --clear`.
 
-## React Native: className does nothing
+## Phone: disabled: does nothing on the text {#react-native-disabled-doesnt-apply-to-a-child}
 
-The Babel plugin is missing, or Metro is serving a cached build. Add `'@kbach/react-native/babel-plugin'` to `babel.config.js`, then restart with `npx expo start --clear`. This applies to Expo Go too.
+It looks at the element's own props. Give the `Text` the prop too: `<Text disabled className="disabled:text-gray-5">`.
 
-## React Native: disabled: doesn't apply to a child
+## Phone: the dark mode button does nothing, in a monorepo {#react-native-the-dark-toggle-does-nothing-in-a-monorepo}
 
-Variants that come from props only read the element's own props. Pass the prop to the element that has the class: `<Text disabled className="disabled:text-gray-5">`.
+There may be two copies of `react` or `react-native`. `npx @kbach/cli doctor` tells you. Then point both at your app's own `node_modules`, with `resolver.resolveRequest` in `metro.config.js`.
 
-## React Native: the dark toggle does nothing in a monorepo
+## Plain HTML: nothing has a style {#cdn-nothing-is-styled}
 
-Metro may have loaded two copies of `react` or `react-native`. `npx @kbach/cli doctor` checks for this. Point both at your app's own `node_modules` with `resolver.resolveRequest` in `metro.config.js`.
+If you host the files yourself, the `.wasm` file must be [next to `kbach.js`](/plain-html#host-the-files-yourself), and the page must come from a server, not straight from your disk.
 
-## CDN: nothing is styled
+## Plain HTML: no style for a moment {#cdn-the-page-shows-without-styles-for-a-moment}
 
-Check the network tab for the `.wasm` request. When self-hosting, keep the `.wasm` next to `kbach.js` or set `data-wasm`. See [Plain HTML](/plain-html#host-the-files-yourself).
+That's [normal on the first visit](/plain-html#things-to-know).
 
-## CDN: the page shows without styles for a moment
+## It's something else {#something-else}
 
-Expected on the first visit: the page is styled once the engine has loaded. For a site where that matters, use React with the [build plugin](/web), which makes the CSS ahead of time. See [Plain HTML](/plain-html#things-to-know).
+[Tell us on GitHub](https://github.com/semsakadanupol/kbach/issues). The shortest code that shows the problem helps most.

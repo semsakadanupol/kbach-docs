@@ -4,20 +4,7 @@ nav: CDN script API
 description: The window.kbachConfig object and the window.Kbach API of @kbach/browser.
 ---
 
-On a plain HTML page, the Kbach script styles the page by itself as soon as it loads. This page is for when you want more: your own colors and settings (`window.kbachConfig`), or a light/dark switch and other actions from your own JavaScript (`window.Kbach`).
-
-## window.kbachConfig
-
-Read once, when the script starts. Set it in a `<script>` placed **before** the Kbach script:
-
-```html
-<script>
-  window.kbachConfig = { darkMode: 'class', extend: { colors: { brand: '#ff6b35' } } };
-</script>
-<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
-```
-
-The shape is exactly that of [kbach.config.js](/configuration). To change it later, call `Kbach.config()`.
+The [script](/plain-html) styles your page by itself. Use `window.Kbach` when your own code needs something from it. Your settings go in [`window.kbachConfig`](/plain-html#your-colors-and-settings).
 
 ## window.Kbach
 
@@ -56,8 +43,8 @@ The choice is saved in `localStorage` and restored on the next visit. Needs `dar
 | :-- | :-- |
 | `data-wasm` | Where to load `kbach_core_engine_bg.wasm` from, when it isn't next to the script |
 
-## What gets styled
+## What gets styled {#what-gets-styled}
 
-Every token in every `class` attribute on the page, once the engine has loaded. After that, a `MutationObserver` styles elements you add and classes you change. Each class is resolved once. Tokens that aren't Kbach classes produce no CSS and are ignored, so the script works alongside your own stylesheet.
+Every class on the page, once the engine is there, and everything you add or change later. A class it doesn't know is left to your own CSS.
 
-The script never changes your `class` attributes.
+It changes a `class` only when there's a [variant group](/variants#variant-groups) in it: `hover:(a b)` becomes `hover:a hover:b`.

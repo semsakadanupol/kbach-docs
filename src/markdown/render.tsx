@@ -65,10 +65,10 @@ export function renderInline(nodes: Inline[]): ReactNode[] {
 }
 
 const CALLOUT = {
-  note: { icon: InfoIcon, label: 'Note', box: clsx('border-sky-6/30 bg-sky-6/6'), tint: clsx('text-sky-7 dark:text-sky-4') },
+  note: { icon: InfoIcon, label: 'Note', box: clsx('border-sky-6/30 bg-sky-6/6'), tint: clsx('text-sky-8 dark:text-sky-4') },
   tip: { icon: BulbIcon, label: 'Tip', box: clsx('border-gold/40 bg-gold/8'), tint: clsx('text-accent') },
   important: { icon: StarIcon, label: 'Important', box: clsx('border-violet-6/30 bg-violet-6/6'), tint: clsx('text-violet-7 dark:text-violet-4') },
-  warning: { icon: AlertIcon, label: 'Warning', box: clsx('border-amber-6/40 bg-amber-6/8'), tint: clsx('text-amber-8 dark:text-amber-4') },
+  warning: { icon: AlertIcon, label: 'Warning', box: clsx('border-amber-6/40 bg-amber-6/8'), tint: clsx('text-amber-9 dark:text-amber-4') },
 };
 
 function Heading({ level, id, children }: { level: 2 | 3 | 4; id: string; children: ReactNode }) {
@@ -77,12 +77,10 @@ function Heading({ level, id, children }: { level: 2 | 3 | 4; id: string; childr
     <Tag
       id={id}
       className={clsx(
-        // Where a #link lands: just under the 56px header. An h2's box starts
-        // at its divider, 32px (pt-8) above the text, so it needs less margin.
-        'group relative text-ink text-balance',
-        level === 2 ? 'scroll-mt-16 first:scroll-mt-24' : 'scroll-mt-24',
-        level === 2 && 'mt-14 mb-4 pt-8 border-t border-line text-2xl font-semibold tracking-tight first:mt-0 first:pt-0 first:border-t-0',
-        level === 3 && 'mt-10 mb-3 text-lg font-semibold tracking-tight',
+        // Where a #link lands: 24px under what sticks to the top (--bar, DocsLayout)
+        'group relative max-w-[38rem] scroll-mt-[calc(var(--bar)+1.5rem)] text-balance text-ink',
+        level === 2 && 'mt-16 mb-3 text-[1.625rem] leading-tight font-semibold tracking-tight first:mt-0',
+        level === 3 && 'mt-10 mb-2 text-lg font-semibold tracking-tight',
         level === 4 && 'mt-8 mb-2 text-base font-semibold',
       )}
     >
@@ -99,6 +97,9 @@ function Heading({ level, id, children }: { level: 2 | 3 | 4; id: string; childr
   );
 }
 
+/** Text: about 70 letters a line, while code, previews and tables take the whole column. */
+const TEXT = clsx('max-w-[38rem] leading-7 text-pretty text-ink/85 sm:text-[1.0625rem] sm:leading-[1.8]');
+
 export function RenderBlocks({ blocks }: { blocks: Block[] }) {
   return <>{blocks.map((b, i) => <RenderBlock key={i} block={b} />)}</>;
 }
@@ -112,20 +113,20 @@ function RenderBlock({ block: b }: { block: Block }) {
         </Heading>
       );
     case 'p':
-      return <p className="my-4 leading-7 text-pretty text-ink/85">{renderInline(b.c)}</p>;
+      return <p className={clsx('my-4', TEXT)}>{renderInline(b.c)}</p>;
     case 'code':
       return <CodeBlock block={b} />;
     case 'tabs':
       return <CodeTabs items={b.items} />;
     case 'preview':
-      return <Preview html={b.html} title={b.title} />;
+      return <Preview html={b.html} title={b.title} mark={b.mark} replay={b.replay} />;
     case 'hr':
       return <hr className="my-10 border-line" />;
     case 'list':
       return b.ordered ? (
-        <ol className="my-4 space-y-2 pl-6 list-decimal marker:text-faint marker:font-medium">
+        <ol className="my-4 list-decimal space-y-2 pl-6 marker:font-medium marker:text-faint">
           {b.items.map((it, i) => (
-            <li key={i} className="pl-1.5 leading-7 text-pretty text-ink/85">
+            <li key={i} className={clsx('pl-1.5', TEXT)}>
               {renderInline(it)}
             </li>
           ))}
@@ -133,7 +134,7 @@ function RenderBlock({ block: b }: { block: Block }) {
       ) : (
         <ul className="my-4 space-y-2 pl-1">
           {b.items.map((it, i) => (
-            <li key={i} className="relative pl-6 leading-7 text-pretty text-ink/85 before:absolute before:left-1.5 before:top-[0.7em] before:size-1.5 before:rotate-45 before:bg-gold/70">
+            <li key={i} className={clsx(TEXT, `relative pl-6 before:absolute before:left-1.5 before:top-[0.7em] before:size-1.5 before:rotate-45 before:bg-gold/70`)}>
               {renderInline(it)}
             </li>
           ))}
@@ -157,7 +158,7 @@ function RenderBlock({ block: b }: { block: Block }) {
               {b.rows.map((row, r) => (
                 <tr key={r} className="border-b border-line last:border-b-0 even:bg-panel/40">
                   {row.map((cell, c) => (
-                    <td key={c} style={{ textAlign: b.align[c] }} className="px-4 py-2.5 align-top leading-6 text-ink/85">
+                    <td key={c} style={{ textAlign: b.align[c] }} className="px-4 py-2 align-top leading-6 text-ink/85">
                       {renderInline(cell)}
                     </td>
                   ))}
@@ -171,7 +172,7 @@ function RenderBlock({ block: b }: { block: Block }) {
       const k = CALLOUT[b.kind];
       const Icon = k.icon;
       return (
-        <div data-icon-view="" className={clsx('my-6 flex gap-3 rounded-xl border px-4 py-3.5', k.box)}>
+        <div data-icon-view="" className={clsx('my-6 flex max-w-[38rem] gap-3 rounded-xl border px-4 py-3.5', k.box)}>
           <Icon className={clsx('mt-1 shrink-0 text-lg', k.tint)} />
           <div className="min-w-0 [&>p]:my-1.5 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0 [&>ul]:my-2">
             <p className={clsx('text-sm font-semibold', k.tint)}>{b.title ?? k.label}</p>
@@ -184,7 +185,7 @@ function RenderBlock({ block: b }: { block: Block }) {
       return <TabGroup tabs={b.tabs} />;
     case 'component': {
       const C = COMPONENTS[b.name];
-      return C ? <C args={b.args} /> : <p className="text-red-6">Unknown component: {b.name}</p>;
+      return C ? <C args={b.args} support={b.support} /> : <p className="text-red-6">Unknown component: {b.name}</p>;
     }
   }
 }

@@ -76,14 +76,16 @@ for (const engine of [chromium, firefox]) {
     await p.goto(BASE + '/variants', { waitUntil: 'domcontentloaded' });
     const held = await p.evaluate(() => ({
       mark: document.documentElement.getAttribute('data-kb-reveal'),
-      shown: [...document.querySelectorAll('[data-prose] > *')].filter((e) => e.getBoundingClientRect().top < innerHeight && getComputedStyle(e).opacity !== '0').length,
+      shown: [...document.querySelectorAll('[data-prose] > *')].filter((e) => e.getBoundingClientRect().top < innerHeight && getComputedStyle(e).opacity !== '0' && !e.getAnimations().some((a) => a.playState === 'running')).length,
     }));
     // ... and if the reveal never takes over, everything shows after 3s
     await p.waitForTimeout(3300);
     const later = await p.evaluate(() => ({
       mark: document.documentElement.getAttribute('data-kb-reveal'),
       hidden: [...document.querySelectorAll('[data-prose] > *')].filter((e) => getComputedStyle(e).opacity !== '1').length,
+      marked: document.querySelectorAll('[data-revealed]').length, // React would report these as a hydration mismatch
     }));
+    check(later.marked === 0, `${engine.name()}: before React starts, the reveal leaves the HTML as the server wrote it (${later.marked} blocks marked)`);
     check(held.mark === 'wait' && held.shown === 0 && later.mark === null && later.hidden === 0, `${engine.name()}: before the page runs, the first screen is held hidden (no flash); without its script, everything shows after 3s ${JSON.stringify({ held, later })}`);
     await p.close();
   }
@@ -123,6 +125,7 @@ for (const engine of [chromium, firefox]) {
     await ctx.addInitScript(recordAnimations);
     const p = await ctx.newPage();
     await p.goto(BASE + '/variants', { waitUntil: 'networkidle' });
+    await p.locator('aside nav button:has-text("Basics")').click();
     await p.locator('aside a[href="/colors"]').first().click();
     await p.waitForURL('**/colors');
     await p.waitForTimeout(DONE);
@@ -156,7 +159,7 @@ for (const engine of [chromium, firefox]) {
       const onScreen = [...document.querySelectorAll('[data-prose] > *')].filter((e) => e.__rose);
       return { top: Math.round(document.getElementById('avoid-a-flash-on-load').getBoundingClientRect().top), faded: onScreen.length, moved: onScreen.filter((e) => e.__moved).length };
     });
-    check(r.top === 64 && r.faded > 0 && r.moved === 0, `${engine.name()}: opened at a #heading, the first screen fades in without moving and the heading lands under the header ${JSON.stringify(r)}`);
+    check(r.top === 80 && r.faded > 0 && r.moved === 0, `${engine.name()}: opened at a #heading, the first screen fades in without moving and the heading lands under the header ${JSON.stringify(r)}`);
     await ctx.close();
   }
 
@@ -171,4 +174,29 @@ for (const engine of [chromium, firefox]) {
   await rm.close();
   await b.close();
 }
+// The icons page: its tiles rise in on load and as they're scrolled to, and never while someone searches.
+{
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  await p.addInitScript(recordAnimations);
+  await p.goto(BASE + '/kbach-icons', { waitUntil: 'networkidle' });
+  await settled(p);
+  const tiles = () => p.$$eval('main li:has(button)', (els) => els.map((e) => ({ top: e.getBoundingClientRect().top, bottom: e.getBoundingClientRect().bottom, opacity: Number(getComputedStyle(e).opacity), rose: e.__rose || 0, tile: e.dataset.reveal === 'tile' })).filter((t) => t.tile));
+  const first = (await tiles()).filter((t) => t.top >= 0 && t.bottom < 900);
+  const below = (await tiles()).filter((t) => t.top > 1200);
+  check(first.length > 10 && first.every((t) => t.opacity === 1), 'icons: every tile on the first screen is shown (' + first.length + ')');
+  check(below.length > 50 && below.every((t) => t.opacity === 0), 'icons: the ones further down wait (' + below.length + ')');
+  await p.mouse.move(700, 600);
+  await p.mouse.wheel(0, 1200);
+  await p.waitForTimeout(600);
+  await settled(p);
+  const next = (await tiles()).filter((t) => t.top >= 0 && t.bottom < 900);
+  check(next.length > 10 && next.every((t) => t.opacity === 1) && next.some((t) => t.rose > 0), 'icons: scrolled to, they rise in (' + next.filter((t) => t.rose).length + ' of ' + next.length + ')');
+  await p.fill('input[type="search"], main input', 'arrow');
+  await p.waitForTimeout(300);
+  const found = await p.$$eval('main section li', (els) => els.map((e) => ({ o: getComputedStyle(e).opacity, moving: e.getAnimations().length })));
+  check(found.length > 3 && found.every((f) => f.o === '1' && !f.moving), 'icons: what a search finds is there at once (' + found.length + ')');
+  await b.close();
+}
+
 finish();

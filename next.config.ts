@@ -15,7 +15,9 @@ const nextConfig: NextConfig = {
   // Static export for `next build` only. In `next dev` it turns an unknown address into a 500
   // instead of the 404 page.
   output: process.env.NODE_ENV === "development" ? undefined : "export",
-  env: { KBACH_VERSION: kbachVersion },
+  // An old release's copy lives in a folder (/v0.0.1): scripts/freeze-version.mjs, src/lib/versions.ts
+  basePath: process.env.KBACH_DOCS_BASE || undefined,
+  env: { KBACH_VERSION: kbachVersion, KBACH_DOCS_BASE: process.env.KBACH_DOCS_BASE ?? "" },
   // The playground's preview is a sandboxed frame with no origin: it fetches the local Kbach CDN
   // build's .wasm (public/kbach/, scripts/kbach-browser.mjs) cross-origin. `next dev` only: an
   // export has no headers (serve.mjs and vercel.json send the same).

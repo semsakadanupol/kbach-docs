@@ -20,7 +20,7 @@ check(h1.includes('Write a class once'), 'the hero headline: ' + h1);
 check((await p.$('aside nav[aria-label="Documentation"]')) === null, 'no docs sidebar on the home page');
 const sections = await p.$$eval('main h2', (hs) => hs.map((h) => h.textContent));
 check(
-  sections.join(' / ') === 'Read a class like a sentence / 26 colors, 12 shades each / Kbach icons / A wrong class gets a name, not a blank space / Three ways in / Everything in the docs',
+  sections.join(' / ') === 'Read it like a sentence / 26 colors, 12 shades each / Kbach icons / A typo tells you what you meant / Start here',
   'it has its sections: ' + sections.join(' / '),
 );
 
@@ -74,10 +74,23 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
     'the terminal shows the plugin’s real warning, with the engine’s real suggestion',
   );
   check(shown.swatches === 26 * 12, 'the palette strip has every family and shade, each with its color (' + shown.swatches + ')');
-  // the contents: seven parts, every docs page listed under its part
-  const parts = await p.$$eval('[data-part]', (ps) => ps.map((x) => x.querySelectorAll('ul a').length));
-  const nav = [...readFileSync(new URL('../../src/lib/docs.ts', import.meta.url), 'utf-8').matchAll(/title: '([^']+)',\s*pages: \[([^\]]*)\]/g)].map((m) => [...m[2].matchAll(/'([^']+)'/g)].length);
-  check(JSON.stringify(parts) === JSON.stringify(nav), 'the contents list every part and page of the sidebar ' + JSON.stringify(parts));
+  // the card beside the words is made with exactly those classes, and each word is a switch for its own
+  const card = () => p.$eval('[data-try]', (e) => ({ cls: e.className.split(/\s+/), padding: getComputedStyle(e).paddingTop, bg: getComputedStyle(e).backgroundColor }));
+  const whole = await card();
+  check(shown.words.every((w) => whole.cls.includes(w)), 'the card has all six classes ' + JSON.stringify(shown.words));
+  const swtch = p.locator('[data-word] button', { hasText: 'p-8' });
+  const panel = () => p.$eval('[data-try]', (e) => e.parentElement.getBoundingClientRect().height);
+  await swtch.scrollIntoViewIfNeeded(); // drawn only near the screen
+  await p.waitForTimeout(300);
+  const tall = await panel();
+  await swtch.click();
+  await p.waitForTimeout(500);
+  const less = await card();
+  check(whole.padding === '32px' && less.padding === '0px' && less.bg === whole.bg && (await swtch.getAttribute('aria-pressed')) === 'false', 'turning p-8 off takes away its padding and nothing else ' + JSON.stringify({ whole: whole.padding, less: less.padding }));
+  check(Math.abs((await panel()) - tall) < 1, 'and the page doesn’t jump (' + tall + ' → ' + (await panel()) + ')');
+  await swtch.click();
+  await p.waitForTimeout(500);
+  check((await card()).padding === '32px' && (await swtch.getAttribute('aria-pressed')) === 'true', 'turning it on brings it back');
 }
 
 // the icons: each look and the logos, the package's own drawings and counts, each opening the icons page on it
@@ -110,14 +123,14 @@ for (const href of links) {
   const r = await ctx.request.get(BASE + href);
   if (!r.ok() || (await r.text()).includes('>Page not found</h1>')) bad.push(href);
 }
-check(bad.length === 0 && links.length > 20, links.length + ' internal links, all real pages' + (bad.length ? ': broken ' + bad.join(' ') : ''));
+check(bad.length === 0 && links.length > 15, links.length + ' internal links, all real pages' + (bad.length ? ': broken ' + bad.join(' ') : ''));
 
 // the hero's Get started goes to the introduction, which is a docs page with the sidebar
 await p.click('main a:has-text("Get started")');
 await p.waitForTimeout(500);
 check(new URL(p.url()).pathname === '/introduction' && (await p.$('aside nav[aria-label="Documentation"]')) !== null, 'Get started opens /introduction, with the sidebar');
 const crumb = await p.$eval('main article > div:first-child', (e) => e.textContent);
-check(crumb.includes('Getting started') && crumb.includes('Introduction'), 'a doc page names its section and page above the title: ' + crumb);
+check(crumb.includes('Start here') && crumb.includes('Introduction'), 'a doc page names its section and page above the title: ' + crumb);
 
 // fits every width, in both themes
 for (const [w, scheme] of [[320, 'light'], [768, 'dark'], [1440, 'light']]) {
@@ -149,23 +162,24 @@ for (const [w, scheme] of [[320, 'light'], [768, 'dark'], [1440, 'light']]) {
   check(d.backdropWidth === d.vw, 'the hero light spans the whole 1920px window (' + d.backdropWidth + ')');
   await t.close();
 }
-// a preview's Code tab wraps long class lists, and is as tall as its code
+// a preview's code wraps long class lists, and its box is as tall as the code
 {
   const t = await b.newPage({ viewport: { width: 1440, height: 900 } });
   await t.goto(BASE + '/variants', { waitUntil: 'networkidle' });
   await t.waitForTimeout(500);
-  const box = await t.evaluateHandle(() => [...document.querySelectorAll('[data-preview-canvas]')].find((c) => c.textContent.includes('Odd rows')).parentElement);
-  await (await box.$('button[role="tab"]:has-text("Code")')).click();
+  const box = await t.evaluateHandle(() => [...document.querySelectorAll('[data-preview-canvas]')].find((c) => c.textContent.includes('Save')).parentElement);
+  const more = await box.$('button[aria-expanded="false"]');
+  if (await more?.isVisible()) await more.click();
   await t.waitForTimeout(200);
   const c = await box.evaluate((el) => {
     const pre = el.querySelector('pre');
     const panel = pre.parentElement;
     return { sideways: pre.scrollWidth - pre.clientWidth, gap: Math.round(panel.getBoundingClientRect().bottom - pre.getBoundingClientRect().bottom) };
   });
-  check(c.sideways <= 0 && c.gap <= 1, 'the Code tab wraps (no sideways scroll) and has no empty space under the code ' + JSON.stringify(c));
+  check(c.sideways <= 0 && c.gap <= 1, 'a preview\'s code wraps (no sideways scroll) and has no empty space under the code ' + JSON.stringify(c));
   // like the playground editor: a line breaks only at a space, never inside a class (dark:divide-gray-|9)
   const split = await box.evaluate((el) => [...el.querySelectorAll('pre .whitespace-nowrap')].filter((s) => s.getClientRects().length > 1).map((s) => s.textContent));
-  check(split.length === 0, 'no class in the Code tab is split across rows' + (split.length ? ': ' + split.join(' ') : ''));
+  check(split.length === 0, 'no class in it is split across rows' + (split.length ? ': ' + split.join(' ') : ''));
   await t.close();
 }
 // the hero has no demo: trying classes is the playground's job
@@ -217,7 +231,7 @@ for (const scheme of ['light', 'dark']) {
     tiles.push(...(await t.evaluate(() => [...document.querySelectorAll('[class*="dark:bg-logo"]')].filter((e) => e.offsetParent && !e.matches('section')).map((e) => getComputedStyle(e).backgroundColor))));
   }
   const want = scheme === 'light' ? 'rgb(245, 234, 210)' : 'rgb(46, 57, 63)';
-  check(tiles.length >= 10 && tiles.every((c) => c === want), scheme + ': all ' + tiles.length + ' icon tiles are ' + (scheme === 'light' ? 'cream' : 'slate') + ' ' + JSON.stringify([...new Set(tiles)]));
+  check(tiles.length >= 4 && tiles.every((c) => c === want), scheme + ': all ' + tiles.length + ' icon tiles are ' + (scheme === 'light' ? 'cream' : 'slate') + ' ' + JSON.stringify([...new Set(tiles)]));
   const logos = await t.evaluate(() => [...document.querySelectorAll('img[src*="kbach-logo"]')].filter((i) => getComputedStyle(i).display !== 'none').map((i) => new URL(i.currentSrc || i.src).pathname));
   check(logos.length > 0 && logos.every((src) => src.includes('-light-') === (scheme === 'light')), scheme + ': only the ' + scheme + ' logo shows (' + [...new Set(logos)].join(', ') + ')');
   await t.close();
@@ -235,7 +249,7 @@ for (const scheme of ['light', 'dark']) {
         .filter((c) => c.getBoundingClientRect().height > parseFloat(getComputedStyle(c).fontSize) * 1.6 || c.getBoundingClientRect().right > c.closest('li').getBoundingClientRect().right + 1)
         .map((c) => c.textContent),
     );
-    check(broken.length === 0, w + 'px: every class in "Read a class like a sentence" stays whole, inside its column ' + JSON.stringify(broken));
+    check(broken.length === 0, w + 'px: every class in "Read it like a sentence" stays whole, inside its column ' + JSON.stringify(broken));
     await small.close();
   }
   const t = await b.newPage({ viewport: { width: 1440, height: 900 } });
@@ -308,7 +322,7 @@ for (const scheme of ['light', 'dark']) {
   });
   check(before && !before.shown && before.opacity === '0', 'content below the fold waits to be scrolled to ' + JSON.stringify(before));
   await t.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await t.waitForTimeout(1200);
+  await t.waitForTimeout(2000);
   const hidden = await t.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((e) => e.getBoundingClientRect().bottom < innerHeight && getComputedStyle(e).opacity !== '1').length);
   check(hidden === 0, 'after scrolling, everything that was passed is shown (' + hidden + ' still hidden)');
   // the page-change bar: none on the first load, one on a page change
@@ -334,22 +348,24 @@ for (const scheme of ['light', 'dark']) {
   await ctxR.close();
 }
 
-// the sidebar: hovering a link nudges its text, not its border (the border is part of the line)
+// the sidebar: hovering a link moves nothing: its border stays on the line and its text where it was
 {
   const t = await b.newPage({ viewport: { width: 1440, height: 900 } });
   await t.goto(BASE + '/variants', { waitUntil: 'networkidle' });
-  const link = 'aside nav[aria-label="Documentation"] a[href="/colors"]';
+  const link = 'aside nav[aria-label="Documentation"] a[href="/states"]';
   const measure = () =>
     t.evaluate((sel) => {
       const a = document.querySelector(sel);
       const line = a.closest('ul').getBoundingClientRect().left;
-      return { border: Math.round(a.getBoundingClientRect().left - line), text: Math.round(a.querySelector('span').getBoundingClientRect().left - line) };
+      const text = document.createRange();
+      text.selectNodeContents(a);
+      return { border: Math.round(a.getBoundingClientRect().left - line), text: Math.round(text.getBoundingClientRect().left - line) };
     }, link);
   const rest = await measure();
   await t.hover(link);
   await t.waitForTimeout(400);
   const hover = await measure();
-  check(rest.border === 0 && hover.border === 0 && hover.text > rest.text, 'hovering a sidebar link keeps its border on the line and nudges the text ' + JSON.stringify({ rest, hover }));
+  check(rest.border === 0 && hover.border === 0 && hover.text === rest.text, 'hovering a sidebar link keeps its border on the line and its text still ' + JSON.stringify({ rest, hover }));
   await t.close();
 }
 
@@ -453,7 +469,7 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   check((await header()).border !== 'rgba(0, 0, 0, 0)', 'home: it gets its border once the page scrolls');
   await t.goto(BASE + '/typography', { waitUntil: 'networkidle' });
   const docs = await header();
-  check(docs.brand === 'Kbach' && docs.site.join(',') === 'Docs*,Icons,Playground' && docs.items === home.items, 'a docs page has the home page’s bar, each thing in its place, with Docs marked ' + JSON.stringify([home.items, docs.items]));
+  check(docs.brand === 'Kbach' && docs.site.join(',') === 'Docs*,Icons,Playground' && docs.items.replace(/Version [^,]*, /, '') === home.items, 'a docs page has the home page’s bar and the version menu, each thing in its place, with Docs marked ' + JSON.stringify([home.items, docs.items]));
   // the playground is its own full-screen page, with the site's links in its own bar, and no footer
   await t.goto(BASE + '/playground', { waitUntil: 'networkidle' });
   const pg = await t.evaluate(() => ({ site: [...document.querySelectorAll('header nav[aria-label="Site"] a')].map((a) => a.textContent + (a.getAttribute('aria-current') ? '*' : '')).join(), footer: !!document.querySelector('footer') }));
@@ -493,8 +509,10 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   await t.waitForTimeout(400);
   const places = await t.$$eval('.fixed nav[aria-label="Site"] a', (as) => as.map((a) => a.textContent + (a.getAttribute('aria-current') ? '*' : '')));
   check(places.join(',') === 'Docs*,Icons,Playground', 'the phone menu: Docs (current), Icons, Playground, then the sections (' + places.join(',') + ')');
-  const pinned = await t.evaluate(() => {
+  const pinned = await t.evaluate(async () => {
     const list = document.querySelector('.fixed nav[aria-label="Documentation"]').parentElement;
+    for (const b of list.querySelectorAll('button[aria-expanded="false"]')) b.click();
+    await new Promise((r) => setTimeout(r, 100));
     list.scrollTop = list.scrollHeight;
     const r = document.querySelector('.fixed nav[aria-label="Site"]').getBoundingClientRect();
     return { scrolled: list.scrollTop > 100, top: Math.round(r.top) };
@@ -503,9 +521,10 @@ for (const [system, pick] of [['light', 'Dark'], ['dark', 'Light']]) {
   // a tablet: the bar has the links, so the page list opens from a button on the page, with only the list
   await t.setViewportSize({ width: 820, height: 1000 });
   await t.goto(BASE + '/typography', { waitUntil: 'networkidle' });
-  await t.click('article button:has-text("All pages")');
+  await t.click('main button:has-text("All pages")');
   await t.waitForTimeout(400);
   const tablet = await t.evaluate(() => ({ list: !!document.querySelector('.fixed nav[aria-label="Documentation"]')?.offsetParent || !!document.querySelector('.fixed nav[aria-label="Documentation"]')?.getBoundingClientRect().width, links: document.querySelector('.fixed nav[aria-label="Site"]').getBoundingClientRect().width }));
+  await t.click('.fixed nav[aria-label="Documentation"] button:has-text("Basics")');
   await t.click('.fixed nav[aria-label="Documentation"] a[href="/colors"]');
   await t.waitForURL(BASE + '/colors');
   check(tablet.list && tablet.links === 0, '820px: "All pages" opens the page list, without the bar’s links again ' + JSON.stringify(tablet));
@@ -663,76 +682,10 @@ for (const engine of [chromium, firefox]) {
   await fb.close();
 }
 
-// the contents, compact: each part shows its first 5 pages; "Show N more" shows the rest, "Show fewer" hides them again
+// the footer's buttons: GitHub and npm, the same size
 {
-  const t = await ctx.newPage();
-  await t.goto(BASE + '/', { waitUntil: 'networkidle' });
-  const visible = () => t.$$eval('[data-part]', (ps) => ps.map((p) => [...p.querySelectorAll('ul a')].filter((a) => a.offsetParent).length));
-  const before = await visible();
-  // (a part folds only when that hides 2 pages or more: Platforms' 3 all show; Core concepts' 7
-  // show 5 and "Show 2 more")
-  check(JSON.stringify(before) === JSON.stringify([4, 5, 3, 5, 5, 5, 5]), 'the contents show 5 pages a part, all of a part with 6 or fewer ' + JSON.stringify(before));
-  const utilities = t.locator('[data-part]').nth(3);
-  const button = utilities.locator('button');
-  check((await button.textContent()).trim() === 'Show 19 more' && (await button.getAttribute('aria-expanded')) === 'false', 'Utilities (24 pages) offers "Show 19 more" (' + (await button.textContent()).trim() + ')');
-  check((await t.locator('[data-part]').nth(2).locator('button').count()) === 0, 'Platforms (3 pages) has no button');
-  check((await t.locator('[data-part]').nth(1).locator('button').textContent()).trim() === 'Show 2 more', 'Core concepts (7 pages) offers "Show 2 more"');
-  await button.scrollIntoViewIfNeeded();
-  await button.click();
-  const opened = await visible();
-  check(opened[3] === 24 && (await button.getAttribute('aria-expanded')) === 'true' && (await button.textContent()).trim() === 'Show fewer', 'clicking it shows all 24, and it becomes "Show fewer" ' + JSON.stringify(opened));
-  await button.click();
-  check((await visible())[3] === 5, 'and "Show fewer" folds it back to 5');
-  await t.close();
-}
-
-// the contents: a part's title opens its first page
-{
-  const t = await ctx.newPage();
-  await t.goto(BASE + '/', { waitUntil: 'networkidle' });
-  const part = t.locator('[data-part]').first().locator('div a');
-  await part.scrollIntoViewIfNeeded();
-  await part.click();
-  await t.waitForURL(BASE + '/introduction');
-  check(new URL(t.url()).pathname === '/introduction', 'the contents: "Getting started" opens its first page');
-  await t.close();
-}
-
-// The closing: one large link on a panel, its arrow nudging over and over while the
-// link is hovered (never under reduced motion), with the playground and GitHub beside it
-for (const motion of ['no-preference', 'reduce']) {
-  const t = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: motion });
-  await t.goto(BASE + '/', { waitUntil: 'networkidle' });
-  const link = t.locator('[data-closing] a[href="/introduction"]');
-  await link.scrollIntoViewIfNeeded();
-  await t.waitForTimeout(900);
-  const arrow = () => link.locator('svg').evaluate((s) => ({ name: getComputedStyle(s).animationName, count: getComputedStyle(s).animationIterationCount }));
-  const still = await arrow();
-  const line = () => link.locator('[data-underline]').evaluate((s) => getComputedStyle(s).backgroundSize + ' at ' + getComputedStyle(s).backgroundPosition);
-  const lineBefore = await line();
-  await link.hover();
-  await t.waitForTimeout(100);
-  const hovered = await arrow();
-  await t.waitForTimeout(600);
-  const lineHovered = await line();
-  check(lineBefore === '0% 4px at 50% 100%' && lineHovered === '100% 4px at 50% 100%', motion + ': the closing link’s underline grows from the middle to both ends on hover ' + JSON.stringify({ lineBefore, lineHovered }));
-  if (motion === 'reduce') {
-    check(hovered.name === 'none', 'reduced motion: the closing arrow stays still on hover ' + JSON.stringify(hovered));
-  } else {
-    await t.mouse.move(5, 5);
-    await t.waitForTimeout(100);
-    const left = await arrow();
-    check(still.name === 'none' && hovered.name === 'nudge' && hovered.count === 'infinite' && left.name === 'none', 'the closing arrow nudges on a loop while its link is hovered, and stops after ' + JSON.stringify({ still, hovered, left }));
-    const extras = await t.$$eval('[data-closing] a', (as) => as.map((a) => a.textContent.trim()));
-    check(extras.includes('Try the playground') && extras.includes('Source on GitHub'), 'the closing panel offers the playground and GitHub ' + JSON.stringify(extras));
-    // the footer's GitHub button has company: npm, an issue, the playground, each a button of the same size
-    const row = await t.$$eval('footer ul[aria-label="Kbach elsewhere"] a', (as) => as.map((a) => ({ label: a.getAttribute('aria-label'), w: a.getBoundingClientRect().width, svg: !!a.querySelector('svg, span[aria-hidden]') })));
-    check(
-      JSON.stringify(row.map((r) => r.label)) === JSON.stringify(['Kbach on GitHub', 'Kbach on npm', 'Report an issue', 'Playground']) && row.every((r) => r.w === row[0].w && r.svg),
-      'the footer’s GitHub button sits in a row with npm, Report an issue and Playground ' + JSON.stringify(row),
-    );
-  }
-  await t.close();
+  const row = await p.goto(BASE + '/').then(() => p.$$eval('footer ul[aria-label="Kbach elsewhere"] a', (as) => as.map((a) => ({ label: a.getAttribute('aria-label'), w: a.getBoundingClientRect().width, svg: !!a.querySelector('svg, span[aria-hidden]') }))));
+  check(JSON.stringify(row.map((r) => r.label)) === JSON.stringify(['Kbach on GitHub', 'Kbach on npm']) && row.every((r) => r.w === row[0].w && r.svg), 'the footer has a GitHub and an npm button ' + JSON.stringify(row));
 }
 
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));

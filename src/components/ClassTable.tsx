@@ -5,6 +5,7 @@ import { expandClasses } from '../reference/expand';
 import { listItems, prettyRules, swatchColor, type EngineRule, type PrettyBlock } from '../reference/prettyCss';
 import { ClassTableFrame, type ClassRow } from './ClassTableFrame';
 import { worksOnNative } from '../reference/native';
+import type { TableSupport } from './Support';
 import { ChevronDownIcon } from './icons';
 
 // A reference table for "::classes p-{0,1,2} …": each class with the CSS the engine makes. It uses
@@ -118,7 +119,7 @@ function StyleCell({ blocks }: { blocks: PrettyBlock[] }) {
   );
 }
 
-export default function ClassTable({ args }: { args: string }) {
+export default function ClassTable({ args, support }: { args: string; support?: TableSupport }) {
   const classes = useMemo(() => expandClasses(args), [args]);
   const [loaded, setLoaded] = useState(false);
 
@@ -142,5 +143,5 @@ export default function ClassTable({ args }: { args: string }) {
     [classes, loaded],
   );
 
-  return <ClassTableFrame rows={rows} />;
+  return <ClassTableFrame rows={rows} support={support} />;
 }

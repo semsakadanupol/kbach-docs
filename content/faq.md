@@ -1,58 +1,45 @@
 ---
 title: FAQ
 nav: FAQ
-description: Short answers to the questions people ask most about Kbach.
+description: Short answers, before you decide to use Kbach.
 ---
-
-## Is Kbach a copy of Tailwind CSS? {#is-kbach-a-copy-of-tailwind-css}
-
-No. Kbach has its own engine, written in Rust, its own color palette, and it also works in React Native, which Tailwind CSS doesn't. Its class names follow Tailwind CSS on purpose, so the names are already familiar to many developers. Kbach is an independent project, not connected with Tailwind Labs. See [Coming from Tailwind CSS](/coming-from-tailwind).
-
-## Do I need to know Tailwind CSS? {#do-i-need-to-know-tailwind-css}
-
-No. These docs explain everything from the start. Begin with the [Quick start](/quick-start).
-
-## Is it ready to use? {#is-it-ready-to-use}
-
-Yes. Kbach follows semantic versioning: a 1.x release adds and fixes things without breaking what already works, and a breaking change waits for 2.0. This site is built with Kbach.
 
 ## Is it free? {#is-it-free}
 
-Yes. Kbach is open source, under the MIT License. The code is on [GitHub](https://github.com/semsakadanupol/kbach).
+Yes. It's open source, with the MIT license. The code is on [GitHub](https://github.com/semsakadanupol/kbach).
 
-## Does it work on iOS? {#does-it-work-on-ios}
+## Is it Tailwind CSS? {#is-kbach-a-copy-of-tailwind-css}
 
-Yes. Kbach runs the same JavaScript engine on iOS and Android, in Expo Go and in Expo builds, so a class looks the same on both. See [Which engine runs](/react-native#which-engine-runs).
+No. Kbach has its own engine and its own colors, and it works in phone apps too. It uses the same class names on purpose, because many people know them. [What's different](/coming-from-tailwind). The two projects aren't connected.
 
-## Which browsers does it work in? {#which-browsers-does-it-work-in}
+## Do I have to know Tailwind first? {#do-i-need-to-know-tailwind-css}
 
-Every current browser: Chrome, Edge, Firefox and Safari, on computers and phones. Kbach writes its CSS itself, with no other tool after it, so it also writes what older browsers need:
+No. Start with the [Quick start](/quick-start).
 
-- a `-webkit-` copy of the properties Safari still reads only that way: `backdrop-filter` (the `backdrop-*` classes), `background-clip: text` (`bg-clip-text`), the `mask-*` classes, `select-none`, `hyphens-*`, `box-decoration-*` and `appearance-none`;
-- an older stand-in just before a newer value: `overflow: hidden` before `overflow: clip` (`overflow-clip`), `vh` before `dvh`, `svh` and `lvh` (`h-dvh`, `min-h-svh`), and the plain color before a see-through one written with `color-mix()` (`bg-current/50`).
+## Does it make my site slow? {#how-much-does-it-add-to-my-app}
 
-A few newer features have no stand-in. In a browser that doesn't have them yet, they do nothing, and the page simply looks a little plainer: `text-balance` and `text-pretty`, `field-sizing-*`, `starting:`, `scrollbar-*`, and the `has-*` and `@container` variants.
+- **React on the web:** no. Your visitors get one CSS file, with only the classes you use.
+- **Plain HTML:** the page downloads about 240 KB, compressed, once.
+- **React Native:** each list of classes is worked out once, and remembered.
 
-With Next.js, its CSS minifier keeps a stand-in only when your list of browsers (`browserslist` in `package.json`) has one that needs it.
+## Which frameworks? {#does-it-work-with-vue-svelte-or-another-framework}
 
-## How much does it add to my app? {#how-much-does-it-add-to-my-app}
+React with Vite, Next.js, React Router, and Expo. For Vue, Svelte or anything else, use [the script for plain HTML](/plain-html). It reads the page itself, so it doesn't matter what made it.
 
-- **Web:** only the CSS for the classes you use, in one file. No JavaScript runs to style the page. `kb()` and the runtime path load the engine (about 195 KB gzipped) only if you use them.
-- **Plain HTML:** about 8 KB of JavaScript and 195 KB of WebAssembly, gzipped, cached after the first visit.
-- **React Native:** the engine comes inside the package, and each element's classes are worked out once and remembered.
+## Which browsers? {#which-browsers-does-it-work-in}
+
+Chrome, Edge, Firefox and Safari of today. Kbach writes what older versions of them need, too.
+
+A few newer classes need a newer browser. Without it they do nothing, and the page only looks plainer: [see which ones](/browser-support).
+
+## iPhone and Android? {#does-it-work-on-ios}
+
+Both, and they look the same, in Expo Go and in your own builds.
 
 ## Can I use my own CSS too? {#can-i-use-my-own-css-too}
 
-Yes. Kbach only writes rules for its own classes. On the web, classes from your own CSS files aren't reported as unknown, and on a plain HTML page the script skips class names it doesn't know.
+Yes. Kbach writes rules for its own classes only, and says nothing about yours.
 
-## Does it work with Next.js? {#does-it-work-with-nextjs}
+## Where do I ask, or report a bug? {#where-do-i-report-a-bug}
 
-Yes, through the PostCSS plugin. The CSS is an ordinary file made when you build, so server rendering works as usual. See [Installation](/installation?tab=nextjs).
-
-## Does it work with Vue, Svelte or another framework? {#does-it-work-with-vue-svelte-or-another-framework}
-
-The build plugin is made for React: it looks for `className`. On any other page, the [CDN script](/plain-html) works, because it reads the `class` attributes in the browser, whatever made them.
-
-## Where do I report a bug or ask a question? {#where-do-i-report-a-bug}
-
-Open an issue on [GitHub](https://github.com/semsakadanupol/kbach/issues). Every page of these docs also has a **Report an issue** link at the bottom, which fills in the page for you.
+On [GitHub](https://github.com/semsakadanupol/kbach/issues). Every page here has a **Report an issue** link at the bottom.

@@ -94,12 +94,13 @@ export function TabGroup({ tabs }: { tabs: Tab[] }) {
     selectTab(id);
     // switched while reading further down: go back to the start of the new steps
     const top = root.current?.getBoundingClientRect().top ?? 0;
-    if (top < 56) window.scrollTo({ top: window.scrollY + top - 64 });
+    const bar = root.current ? parseFloat(getComputedStyle(root.current).scrollMarginTop) : 0;
+    if (top < bar) window.scrollTo({ top: window.scrollY + top - bar - 8 });
   };
 
   return (
-    <div ref={root} className="mt-8 mb-4">
-      <div className="sticky top-14 z-20 -mx-4 bg-page/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+    <div ref={root} className="mt-8 mb-4 scroll-mt-(--bar)">
+      <div className="sticky top-(--bar) z-10 -mx-4 bg-page/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
         <div ref={strip} role="tablist" aria-label="Choose your setup" className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]">
           {tabs.map((t) => {
             // icon=vite, nextjs, react, html5…: the setup's own logo; else one of the site's icons
@@ -154,7 +155,7 @@ export function TabGroup({ tabs }: { tabs: Tab[] }) {
             <RenderBlocks blocks={intro} />
           </div>
         )}
-        <ol className="[&_h3]:scroll-mt-[8rem]">
+        <ol className="[&_h3]:scroll-mt-[calc(var(--bar)+4.5rem)]">
           {steps.map(({ heading, blocks }, n) => (
             <li key={heading.id} className="relative pb-12 pl-12 last:pb-2 sm:pl-14">
               {/* the line joining one step's number to the next */}
@@ -163,11 +164,11 @@ export function TabGroup({ tabs }: { tabs: Tab[] }) {
                 href={'#' + heading.id}
                 onClick={onHashLinkClick}
                 aria-label={'Step ' + (n + 1)}
-                className="absolute left-0 top-0 grid size-8 place-items-center rounded-full bg-[#f5ead2] dark:bg-logo font-mono text-sm font-semibold text-bronze dark:text-gold ring-4 ring-page transition hover:ring-gold/30 active:ring-gold/30"
+                className="absolute left-0 top-0 grid size-8 place-items-center rounded-full bg-[#f5ead2] dark:bg-logo font-mono text-sm font-semibold text-[#755527] dark:text-gold ring-4 ring-page transition hover:ring-gold/30 active:ring-gold/30"
               >
                 {n + 1}
               </a>
-              <h2 id={heading.id} className="scroll-mt-[8rem] pt-0.5 text-lg font-semibold tracking-tight text-ink">
+              <h2 id={heading.id} className="scroll-mt-[calc(var(--bar)+4.5rem)] pt-0.5 text-lg font-semibold tracking-tight text-ink">
                 {renderInline(heading.c)}
               </h2>
               <div className="[&>*:first-child]:mt-3 [&>*:last-child]:mb-0">

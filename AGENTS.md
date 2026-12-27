@@ -92,13 +92,19 @@ after changing one. A clone without the Kbach repository around it can't install
 | `npm run typecheck`, `npm run lint`, `npm test` | Types, ESLint, quick tests without a browser |
 | `npm run test:e2e` | Builds, then runs every browser test |
 | `npm run kbach:update` | Installs the Kbach packages from `../../packages` again |
+| `npm run docs:freeze` | Keeps this version's docs, before they move on to the next release (see [Old versions](#old-versions)) |
 
 ## What to edit
 
 | To change | Edit |
 | :-- | :-- |
 | A page's text | `content/<slug>.md` |
-| The sidebar, and moved pages | `NAV` and `REDIRECTS` in `src/lib/docs.ts` |
+| The sidebar's groups, and moved pages | `NAV` and `REDIRECTS` in `src/lib/docs.ts`; a group's icon on the 404 page: `sections.ts` (the sidebar has none on purpose) |
+| How the sidebar looks, in the docs, the phone menu and the icon browser | `src/components/SideNav.tsx` (`SideGroup`, `sideRow`) |
+| "On this page": the list at the right, and the bar under the header below xl | `src/components/Toc.tsx` (`Toc`, `PageBar`) |
+| An example: its result with its code under it | `src/components/Preview.tsx`; `replay` in its fence, for an animation that plays once, adds a Play again button |
+| The animation galleries (`::animations`) | `src/components/Animations.tsx`: the button stays still and the card in it moves, or an animation could move out from under the pointer and start over |
+| Which browsers a class works in, and the Web only marks | `scripts/browser-support.mjs` writes `src/reference/support.generated.json` from the CSS each class makes and MDN's data; `src/components/Support.tsx` shows it, on every `::classes` table, on `::support stuck:` lines for variants, and on the Browser support page. Never write a browser or a version by hand. For new versions, update `@mdn/browser-compat-data`. A newer variant named in a table without a `::support` line stops the build |
 | The home page | `src/components/Landing.tsx`, `WorksWith.tsx` (the map); its icons and logos: `src/app/_site/home.tsx`, which draws them at build time to keep the set out of the page's script |
 | The header, phone menu and footer | `Header.tsx`, `MobileNav.tsx`, `Footer.tsx` in `src/components/site/` |
 | A docs page's layout | `src/components/site/DocPageView.tsx` |
@@ -114,7 +120,7 @@ after changing one. A clone without the Kbach repository around it can't install
 | A row of tabs or chips that can be wider than its room | `scrollStrip` (`src/lib/scrollStrip.ts`) as its `ref`: a mouse wheel scrolls it and the cut edge fades. Never hide a row's scrollbar without it |
 | Closing a menu, popup or sheet with a movement | `leave` (`src/lib/leave.ts`) as the `ref` of its outer element, and `data-leave` on the part that moves. Every new overlay needs it: React takes a closed one out at once, so its CSS can only animate it opening. An overlay that stays in the page (`MobileNav`, the icon browser's `Drawer`) uses a transition, and a `<dialog>` closes after it: Chromium alone animates a closed one (`allow-discrete`) |
 | The bar at the top, and the playground's own | `src/components/site/Header.tsx`: its parts (`Brand`, `SiteNav`, `ThemeToggle`, `GitHubLink`) make up both. The playground's drops them by its own width (`@min-[…]`): the site links go into the `MobileNav` below lg, the theme into ⋯ under 20rem |
-| The icon browser (`/kbach-icons`) | `src/components/site/IconsPage.tsx`, with the docs pages' sidebar and title (keep them in step with `Sidebar.tsx` and `DocPageView.tsx`); a picked icon opens in a popup (`Popup`, a native `<dialog>`) that must fit without scrolling from 1280 × 640 up and on a phone; below lg its groups are a drawer (`Drawer`), opened beside the search; other words a search finds an icon by: `src/lib/iconWords.ts` |
+| The icon browser (`/kbach-icons`) | `src/components/site/IconsPage.tsx`, with the docs pages' sidebar parts and title (keep the title in step with `DocPageView.tsx`); a picked icon opens in a popup (`Popup`, a native `<dialog>`) that must fit without scrolling from 1280 × 640 up and on a phone, and its picture is drawn at 3 times the size picked (2 on a phone), or 16, 20 and 24 look alike; icons or logos are tabs under the title (`SetTabs`), and a look is always a drawing with its name (`LookPicker`), also on a phone; below lg its groups are a drawer (`Drawer`), opened beside the search; its SVG tab copies and downloads the package's whole file, never one in Kbach classes: people paste it where there's no Kbach (Figma, an email); other words a search finds an icon by: `src/lib/iconWords.ts` |
 
 Made by scripts; run again after changing their source:
 
@@ -137,7 +143,14 @@ Made by scripts; run again after changing their source:
   Playground are in the middle of the header on every page: `PLACES` in `places.ts`.
 - **One header for every page** (`Header.tsx`), 56px tall. Only under 640px is it different: the
   links go into the menu (`MobileNav.tsx`). From 640 to 1024px the docs' page list
-  opens from "All pages" above a page's title. What sticks under the header uses `top-14`.
+  opens from "All pages" in the bar under the header.
+- **On a docs page, what sticks uses `top-(--bar)`,** and what's scrolled to adds it to its
+  `scroll-mt`: `--bar` is the header's height, with the "On this page" bar's below xl.
+- **Only the group being read is open in the sidebar,** and the ones the reader opened
+  (`kbach-docs-open` in localStorage), so all nine names fit on a screen. A link in a closed
+  group is in the page but hidden: a test opens the group first.
+- **Text stops at 38rem, about 70 letters a line;** code, examples and tables take the whole
+  column.
 - A page can't be named like a folder in `src/app/`.
 - **Shared page code is in `src/app/_site/`, one file per kind of page.** Keep them
   apart: Next.js sends the code of everything a route imports, shown or not.
@@ -149,7 +162,10 @@ Made by scripts; run again after changing their source:
 - **`Shell.tsx`** is around every page except the playground: header, search, and
   scrolling to a `#section`.
 - **A moved page keeps its old address** through `REDIRECTS`; a moved section through
-  `SECTION_REDIRECTS`.
+  `SECTION_REDIRECTS`, which also works on a page that's still there.
+- **What rises in as it's scrolled to:** each block of a page's text, and whatever has `data-reveal`.
+  `data-reveal="tile"` is for a grid: each tile waits by its place on the screen. The icon browser
+  takes it off while someone searches.
 - **The theme is applied before the first paint** by a script in `RootDocument.tsx`.
   `IconFollowsBrowser.tsx` changes the tab icon only after React has started; earlier,
   React adds a second icon.
@@ -165,15 +181,36 @@ Write for someone who has never used Kbach or Tailwind CSS.
 - **Explain Kbach on its own.** Tailwind is named only on its own page, in the
   introduction, the FAQ and the trademark notice.
 - **Say where something doesn't work,** on React Native or in plain HTML.
-- **Keep a heading's text when you rewrite,** since other pages link to it.
+- **Give a heading an id and keep it:** `## Space between {#gap}`. Other pages link to it, and
+  its words can then change. If it moves to another page, add it to `SECTION_REDIRECTS`.
+- **Say each thing once,** on the page it belongs to, and link to it from the others.
 
 A utility page has this order:
 
-1. What it is and why you'd want it.
-2. One small example, with a "Read it as:" line.
-3. "I want to…", a table from a task to a class.
-4. A section per property: what it does, when to use it, its `::classes` table.
-5. "Putting it together": a real component.
+1. An example, first thing, and two or three sentences on what it shows.
+2. "Find the class you need": a table from a task to a class.
+3. A section per task, named after the task ("Limit the width"), the most used first: one
+   sentence, an example, what to know, its `::classes` table.
+4. "On React Native": only what's different.
+5. "Example: …": a real component.
+
+`sizing.md` and `flexbox.md` are the pattern.
+
+An example is a `preview` fence. `mark` marks the classes it's about, in its code:
+
+````md
+```preview mark="flex-1 gap-3"
+<div class="flex gap-3">…</div>
+```
+````
+
+- Its code is always shown, and starts cut short when it takes over 14 lines on the screen.
+- Put each element on its own line, and keep the classes that aren't the point few.
+- **Text on white, and white text on a color, is shade 8:** the only one that's dark enough (4.5 to 1)
+  in all 26 colors. `indigo-6` is too, so it's the buttons' color.
+- **`flex-1` in a `flex-col` takes a child's height away,** when nothing gives the column one.
+- **A button's text isn't centered by itself:** Kbach's reset gives it its parent's
+  alignment. Write `text-center` on a wide one.
 
 `::classes` tables are made live by the engine. The "Web only" marks come from
 `src/reference/native.ts`, which knows what React Native really uses.
@@ -189,7 +226,9 @@ A utility page has this order:
 - **Animations sit behind `motion-safe:`.**
 - **A class name never breaks over two lines.** Short inline code doesn't wrap.
 - **Give `<figure>` and `<blockquote>` `m-0`.** Kbach's reset keeps their margins.
-- **On the home page every section has its own form.** Don't add another grid of cards.
+- **The home page has six sections, each with its own form,** in the order a reader asks: what is it,
+  how does it feel, what comes with it, what if I get it wrong, how do I start. Don't add another grid
+  of cards, or a list the menu already has.
   Everything it shows is real, and `home.mjs` checks it against the engine.
 - `src/` is formatted by hand. Use Prettier only in `content/playground/`.
 
@@ -482,6 +521,24 @@ gallery shows the open kind's nine, with `public/playground/<id>-<kind>.jpg` and
   - A shadow goes on a `View` with a background and no `overflow-hidden`.
   - A negative percent goes inside the brackets: `left-[-25%]`; `-left-[25%]` is dropped.
 
+## Old versions
+
+The newest docs are at `/<slug>`. Each stable release keeps its own copy at
+`/v<version>/<slug>`, with the engine it had, listed in the header's version menu
+(`VersionMenu.tsx`). An old copy says so above its header and asks search engines not to list
+it.
+
+Before the docs change for the next release:
+
+1. `npm run docs:freeze` builds the site for that folder (`KBACH_DOCS_BASE`) and writes
+   `versions/<version>.zip` (about 10 MB) and `.json`. Commit both.
+2. `npm run build` unpacks every zip into `out/` as its last step.
+
+- Betas aren't kept: only stable releases.
+- **A file from `public/` is addressed through `asset()`** (`src/lib/versions.ts`), and a link
+  inside the site is a `<SiteLink>`. Written by hand, either would leave an old copy.
+- An old copy has no playground; its links open the newest one.
+
 ## Build and deploy
 
 **Every push to `main` publishes the site** (Vercel, set up in `vercel.json`). Other
@@ -523,6 +580,7 @@ since a busy computer can make a wait too short. The fast checks with no browser
 
 | Test | Guards |
 | :-- | :-- |
+| `tests/content.mjs` (part of `npm test`) | Every class in an example or a `::classes` table makes CSS, every marked class is in its example, and every link inside the docs leads to a page and section that exist |
 | `api-reference.mjs` | Every export of the packages is on its API page (no browser needed) |
 | `ai-rules.mjs` | The AI rules match the installed package (no browser needed) |
 | `page-meta.mjs` | Titles, share tags, sitemap, icon, old addresses |
@@ -531,6 +589,9 @@ since a busy computer can make a wait too short. The fast checks with no browser
 | `icon-motion.mjs` | The site's own icons playing on hover, focus, a tap, a copy and in view, and not with reduced motion |
 | `responsive.mjs` | Every kind of page, menu, drawer and popup on 23 screens (320 to 2560px, touch and mouse): nothing cut off, out of reach or past the side, short labels on one line, and tab rows a mouse wheel can scroll |
 | `overlays-close.mjs` | Every menu, popup, sheet and drawer closes with a movement, in three browsers, and at once with reduced motion |
+| `animations.mjs` | Every ready-made animation starts once when pointed at, moves, ends, and plays again on a tap, in three browsers |
+| `sliders.mjs` | A slider keeps the browser's own look under Kbach's reset, colored by `accent-*`, in three browsers |
+| `scroll-reveal.mjs` | Blocks and the icon browser's tiles rise in once, and nothing stays hidden |
 | `icons.mjs` | The Icons page (setup and use, no list of icons: `/kbach-icons` has them) and its examples, and the examples' icons in the playground, three designs in each kind |
 | `playground-*.mjs` | The playground, a file per feature; `playground-examples-work.mjs`: all 27 examples open and work, on a desktop and a phone (`EXAMPLE=ledger/native` for one); `playground-touch.mjs`: every example's targets on a phone, and a React Native app's safe area |
 

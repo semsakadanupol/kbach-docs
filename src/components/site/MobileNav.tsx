@@ -8,6 +8,7 @@ import { CloseIcon } from '../icons';
 import { Brand } from './Header';
 import { PLACES, type Place } from './places';
 import { playIcons } from '../../lib/iconMotion';
+import { VersionMenu } from '../VersionMenu';
 import { useScrollLock } from '../../lib/scrollLock';
 
 /**
@@ -74,7 +75,10 @@ export function MobileNav({ open, current, at, onClose }: { open: boolean; curre
                 </SiteLink>
               ))}
             </nav>
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
+            <div className="shrink-0 border-b border-line px-3 py-1">
+              <VersionMenu slug={current} wide />
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               <Sidebar current={current} onPick={onClose} />
             </div>
           </>

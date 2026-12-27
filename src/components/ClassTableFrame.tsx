@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { clsx } from '@kbach/react';
+import { WebOnly, WorksIn, type TableSupport } from './Support';
 import { ChevronDownIcon } from './icons';
 
 export interface ClassRow {
@@ -12,9 +13,9 @@ export interface ClassRow {
 }
 
 /** A table with more rows than this starts folded… */
-const FOLD_OVER = 10;
+const FOLD_OVER = 7;
 /** …showing this many. */
-const FOLDED_ROWS = 8;
+const FOLDED_ROWS = 5;
 
 /**
  * The reference table's markup, drawn at once with every class name and a placeholder for each
@@ -23,13 +24,13 @@ const FOLDED_ROWS = 8;
  * A long table shows its first rows and a "Show all" row. The class column never wraps; the styles
  * column takes the rest (w-full max-w-0 lets the cell truncate).
  */
-export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
+export function ClassTableFrame({ rows, support }: { rows: ClassRow[]; support?: TableSupport }) {
   const foldable = rows.length > FOLD_OVER;
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const shown = foldable && !open ? rows.slice(0, FOLDED_ROWS) : rows;
   // every class here is web only: say it once, above the table, instead of on every row
-  const allWeb = rows.length > 0 && rows.every((r) => r.webOnly);
+  const allWeb = support?.native === 'none';
 
   const toggle = () => {
     setOpen((o) => !o);
@@ -44,13 +45,7 @@ export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
 
   return (
     <div ref={box} data-class-table className="my-6 scroll-mt-24 overflow-hidden rounded-xl border border-line bg-card">
-      {allWeb && (
-        <p className="flex items-center gap-2 border-b border-line bg-panel/60 px-4 py-2 text-[13px] text-muted">
-          {/* (one line, never squeezed: on a phone the note beside it wrapped it into "Web / only") */}
-          <span className="shrink-0 rounded-full border border-line bg-panel px-1.5 text-[10.5px] leading-4 font-medium whitespace-nowrap text-faint">Web only</span>
-          None of these classes do anything on React Native.
-        </p>
-      )}
+      {support && <WorksIn support={support} />}
       {/* Below sm, each row is stacked, the class on its own line and its CSS under it at the full
           width: side by side, a phone left the CSS only a few characters. */}
       <table className="w-full border-collapse text-left font-mono text-[13px] max-sm:block">
@@ -77,12 +72,7 @@ export function ClassTableFrame({ rows }: { rows: ClassRow[] }) {
                 )}
                 {r.cls}
                 {r.webOnly && !allWeb && (
-                  <span
-                    title="Does nothing on React Native"
-                    className="ml-2 inline-block -translate-y-px rounded-full border border-line bg-panel px-1.5 align-middle font-sans text-[10.5px] leading-4 font-medium whitespace-nowrap text-faint"
-                  >
-                    Web only
-                  </span>
+                  <WebOnly className="ml-2 -translate-y-px align-middle font-sans" />
                 )}
               </td>
               <td className="w-full max-w-0 py-2 pr-2 pl-4 leading-6 text-muted max-sm:block max-sm:w-auto max-sm:max-w-none max-sm:py-0">

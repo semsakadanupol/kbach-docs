@@ -14,7 +14,9 @@ import { join, relative } from 'node:path';
 import postcss from 'postcss';
 
 const out = join(process.cwd(), 'out');
-const LINK = /<link rel="stylesheet" href="(\/_next\/static\/[^"]+\.css)" data-precedence="([^"]+)"\/>/g;
+// (an old release's copy has its folder in front: /v0.0.1/_next/…)
+const BASE = process.env.KBACH_DOCS_BASE ?? '';
+const LINK = /<link rel="stylesheet" href="((?:\/v[\w.-]+)?\/_next\/static\/[^"]+\.css)" data-precedence="([^"]+)"\/>/g;
 const SCRIPT = /static\/chunks\/[\w.-]+\.js/g;
 const files = new Map();
 const sheets = new Map();
@@ -24,6 +26,7 @@ let after = 0;
 
 /** A file under out/, read once. */
 function read(href) {
+  if (BASE && href.startsWith(BASE)) href = href.slice(BASE.length);
   if (!files.has(href)) files.set(href, readFileSync(join(out, href), 'utf8'));
   return files.get(href);
 }

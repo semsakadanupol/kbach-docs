@@ -2,6 +2,7 @@
 // search (names, groups and other words), the groups, the look, the panel (looks,
 // animations, code for each kind, the SVG and its download), the address keeping all of it, the
 // keys (/ and Esc), the brand logos, and the popup: it fits, its header stays, the arrows, Esc and the focus after.
+import { readFile } from 'node:fs/promises';
 import { chromium, devices } from 'playwright';
 import { check, finish, siteErrors } from './check.js';
 
@@ -187,6 +188,18 @@ await panel.getByRole('button', { name: 'Copy the import line' }).click();
 check((await clipboard()) === "import { Icon } from '@kbach/icons/react';", 'the import line copies too');
 await panel.getByRole('radio', { name: '32' }).click();
 check((await code()).includes('className="size-8"'), 'a size picked is in the code');
+// the big icon follows every size, by a step that can be seen, and its card never jumps
+{
+  const steps = [];
+  for (const px of ['16', '20', '24', '32', '48']) {
+    await panel.getByRole('radio', { name: px }).click();
+    await p.waitForTimeout(100);
+    // once it has grown (its set width: an animation can tilt it)
+    await panel.locator('svg[data-stage]').evaluate((n) => Promise.all(n.getAnimations().filter((x) => x instanceof CSSTransition).map((x) => x.finished.catch(() => {}))));
+    steps.push(await panel.locator('svg[data-stage]').evaluate((n) => [Math.round(parseFloat(getComputedStyle(n).width)), Math.round(n.parentElement.getBoundingClientRect().height)]));
+  }
+  check(steps.map((s) => s[0]).join() === '48,60,72,96,144' && new Set(steps.map((s) => s[1])).size === 1, 'the big icon is 3 times the size picked, for every size, on a card that stays as tall ' + JSON.stringify(steps));
+}
 await panel.getByRole('radio', { name: '24' }).click();
 await panel.getByRole('radio', { name: 'HTML' }).click();
 check((await code()) === '<kb-icon name="trash" variant="solid" animate="wiggle" class="size-6"></kb-icon>', 'HTML gives a <kb-icon>');
@@ -194,9 +207,18 @@ await panel.getByRole('radio', { name: 'React Native' }).click();
 check((await code()).includes('className="size-6 text-ink"'), 'React Native gives it a color (no inherited color on a phone)');
 await panel.getByRole('radio', { name: 'SVG' }).click();
 const svg = await code();
-check(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') && svg.includes('fill="currentColor"') && svg.includes('<mask'), 'SVG gives a whole file, solid with its mask');
+check(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="24"') && svg.includes('<mask') && !svg.includes('class='), 'SVG gives a whole file that needs no Kbach, solid with its mask');
 const [file] = await Promise.all([p.waitForEvent('download'), panel.getByRole('button', { name: /Download/ }).click()]);
-check(file.suggestedFilename() === 'trash-solid.svg', 'Download saves it (' + file.suggestedFilename() + ')');
+check(file.suggestedFilename() === 'trash-solid.svg' && (await readFile(await file.path(), 'utf8')) === svg, 'Download saves the same (' + file.suggestedFilename() + ')');
+const offCenter = await panel.getByRole('radiogroup', { name: 'Code for' }).getByRole('radio').evaluateAll((all) =>
+  all.map((o) => {
+    const text = document.createRange();
+    text.selectNodeContents(o);
+    const [a, b] = [o.getBoundingClientRect(), text.getBoundingClientRect()];
+    return Math.abs(a.left + a.width / 2 - (b.left + b.width / 2));
+  }),
+);
+check(offCenter.length === 4 && offCenter.every((d) => d < 1), "each code tab's name is in the middle of its line (" + offCenter.map((d) => d.toFixed(1)).join(', ') + ')');
 await panel.getByRole('button', { name: 'Copy the name trash' }).click();
 check((await clipboard()) === 'trash', 'the name copies too');
 await p.keyboard.press('Escape');
@@ -209,6 +231,13 @@ check((await tiles.count()) >= 170 && (await p.locator('main section h2').count(
 await p.getByRole('searchbox', { name: 'Search the brand logos' }).fill('chat');
 check((await names()).includes('wechat') && (await names()).includes('snapchat'), 'a search finds logos ("chat": ' + (await names()).join(', ') + ')');
 await p.getByRole('searchbox', { name: 'Search the brand logos' }).fill('');
+const sets = p.getByRole('radiogroup', { name: 'Show' });
+check((await sets.getByRole('radio', { name: 'Brand logos' }).getAttribute('aria-checked')) === 'true', "the sidebar's Brand logos opens the tab under the title too");
+await sets.getByRole('radio', { name: 'Icons', exact: true }).click();
+check(params().set !== 'brands', 'the Icons tab goes back to the icons');
+await sets.getByRole('radio', { name: 'Brand logos', exact: true }).click();
+const twice = await p.$$eval('main svg [id]', (all) => all.map((e) => e.id).filter((id, i, ids) => ids.indexOf(id) !== i));
+check(twice.length === 0, "the look switch's logo and the grid's don't share a gradient's id " + twice.join(', '));
 await p.getByRole('button', { name: 'Spotify', exact: true }).click();
 const spotify = p.getByRole('dialog', { name: 'Spotify' });
 check((await spotify.getByRole('button', { name: /#1ED760/ }).count()) === 1, "the panel shows the brand's color");
@@ -270,10 +299,12 @@ check(pinned === 0, 'the bar a phone keeps on screen holds only the search and t
 // the sidebar's groups open as a drawer from the left
 await sheet.getByRole('button', { name: 'Close' }).tap();
 const above = await q.evaluate(() => {
-  const [show, look] = [...document.querySelectorAll('main [role=radiogroup]')].filter((g) => g.offsetParent).map((g) => g.getBoundingClientRect().top);
-  return { oneRow: Math.abs(show - look) < 4, sideways: document.documentElement.scrollWidth - innerWidth, first: Math.round(document.querySelector('main section li').getBoundingClientRect().top) };
+  const [, look] = [...document.querySelectorAll('main [role=radiogroup]')].filter((g) => g.offsetParent);
+  const looks = [...look.children].map((o) => o.textContent.trim() + (o.querySelector('svg')?.getBoundingClientRect().width > 0 ? '+drawing' : '') + (o.scrollWidth > o.clientWidth ? ' CUT' : ''));
+  return { looks: looks.join(), sideways: document.documentElement.scrollWidth - innerWidth, first: Math.round(document.querySelector('main section li').getBoundingClientRect().top) };
 });
-check(above.oneRow && above.sideways <= 0 && above.first < vh, 'a phone shows the set and the looks in one row, and icons on its first screen (' + JSON.stringify(above) + ')');
+check(above.looks === 'Outline+drawing,Solid+drawing,Duotone+drawing', 'a phone shows each look as a drawing and its name (' + above.looks + ')');
+check(above.sideways <= 0 && above.first < vh, 'and icons on its first screen (' + JSON.stringify(above) + ')');
 const open = q.getByRole('button', { name: /^Groups:/ });
 check((await open.innerText()).includes('All'), 'a button by the search says which group shows');
 await q.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' }));

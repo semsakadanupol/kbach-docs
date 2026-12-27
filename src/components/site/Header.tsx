@@ -7,6 +7,7 @@ import { useModKey, useTouch } from '../../lib/browser';
 import { Logo } from '../Logo';
 import { SiteLink } from '../SiteLink';
 import { GitHubIcon, MenuIcon, MoonIcon, SearchIcon, SunIcon } from '../icons';
+import { VersionMenu } from '../VersionMenu';
 import { PLACES, type Place } from './places';
 
 // 44px on a touch screen, the smallest target Apple and Google recommend for a finger
@@ -74,7 +75,7 @@ export function SiteNav({ at, className }: { at: Place; className: string }) {
  * The bar is see-through until the page scrolls: no background, border or blur. On the home page
  * the hero's light runs up behind it.
  */
-export function Header({ onMenu, onSearch, at }: { onMenu: () => void; onSearch: () => void; at: Place }) {
+export function Header({ onMenu, onSearch, at, slug }: { onMenu: () => void; onSearch: () => void; at: Place; slug: string }) {
   const mod = useModKey();
   const touch = useTouch();
   const [scrolled, setScrolled] = useState(false);
@@ -98,6 +99,12 @@ export function Header({ onMenu, onSearch, at }: { onMenu: () => void; onSearch:
           <MenuIcon />
         </button>
         <Brand />
+        {/* the docs' version (below lg it's in the menu) */}
+        {at === 'docs' && (
+          <div className="hidden lg:block">
+            <VersionMenu slug={slug} />
+          </div>
+        )}
         {/* in the middle of the bar, whatever is on each side */}
         <SiteNav at={at} className="absolute left-1/2 hidden -translate-x-1/2 sm:flex" />
         <div className="ml-auto flex items-center">

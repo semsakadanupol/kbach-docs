@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { clsx } from '@kbach/react';
 import { MARK_COLORS } from './brandMarks.generated';
+import { asset } from '../lib/versions';
 
 // The brand marks of what Kbach works with (Simple Icons, CC0), in each brand's color: the home
 // page's "Works with" row, the Installation tabs and the npm / pnpm / yarn / bun tabs. TOOLS are
@@ -37,7 +38,7 @@ function isInk(hex: string): boolean {
 /** A brand's official mark, 1em square by default (className sizes it). */
 export function BrandIcon({ brand, className }: { brand: Brand | Tool; className?: string }) {
   const hex = MARK_COLORS[brand];
-  const mask = 'url(/brand/' + brand + '.svg) center / contain no-repeat';
+  const mask = 'url(' + asset('/brand/') + brand + '.svg) center / contain no-repeat';
   const style: CSSProperties = { backgroundColor: isInk(hex) ? 'currentColor' : '#' + hex, mask, WebkitMask: mask };
   return <span aria-hidden="true" className={clsx('inline-block size-[1em] shrink-0', className)} style={style} />;
 }

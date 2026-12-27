@@ -1,14 +1,16 @@
 import type { ComponentType } from 'react';
-import { BoltIcon, BulbIcon, CodeIcon, GlobeIcon, InfoIcon, LayersIcon, PaletteIcon } from './icons';
+import { BoltIcon, BulbIcon, CodeIcon, HelpIcon, LayoutIcon, PaletteIcon, SlidersIcon, SparklesIcon, ToggleIcon } from './icons';
 
-// Each sidebar section's icon (the sidebar, a page's header). Keyed by the
-// section titles in lib/docs.ts NAV.
+// Each docs section's icon, on the 404 page's cards (the sidebar has none on purpose: the names
+// say enough). Keyed by the section titles in lib/docs.ts NAV.
 export const SECTION_INFO: Record<string, { icon: ComponentType<{ className?: string }> }> = {
-  'Getting started': { icon: BoltIcon },
-  'Core concepts': { icon: BulbIcon },
-  Platforms: { icon: GlobeIcon },
-  Utilities: { icon: LayersIcon },
-  Customization: { icon: PaletteIcon },
-  'API reference': { icon: CodeIcon },
-  Help: { icon: InfoIcon },
+  'Start here': { icon: BoltIcon },
+  Basics: { icon: BulbIcon },
+  Layout: { icon: LayoutIcon },
+  Style: { icon: PaletteIcon },
+  'Motion and input': { icon: SparklesIcon },
+  Variants: { icon: ToggleIcon },
+  'Make it yours': { icon: SlidersIcon },
+  Reference: { icon: CodeIcon },
+  Help: { icon: HelpIcon },
 };

@@ -23,7 +23,7 @@ const onPoint = (s) => s.points.some((pt) => Math.abs(pt - s.left) <= 2);
 
 // --- the docs preview
 const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-await p.goto('http://localhost:5176/interactivity#scroll-snap', { waitUntil: 'networkidle' });
+await p.goto('http://localhost:5176/scrolling#scroll-snap', { waitUntil: 'networkidle' });
 await p.waitForTimeout(1500);
 const row = p.locator('[data-preview-canvas] [data-drag-scroll]').first();
 await row.scrollIntoViewIfNeeded();
@@ -48,7 +48,7 @@ check(back.left < a.left && onPoint(back), 'docs preview: a drag back settles on
 check(!(await p.evaluate(() => getSelection().toString())), 'docs preview: dragging selects no text');
 
 // --- the script the page prints, as a reader copies it
-const md = readFileSync(new URL('../../content/interactivity.md', import.meta.url), 'utf-8');
+const md = readFileSync(new URL('../../content/scrolling.md', import.meta.url), 'utf-8');
 const script = /```html\r?\n(<script>[\s\S]*?<\/script>)\r?\n```/.exec(md)?.[1];
 check(!!script, 'the page prints the drag script');
 // (the content centered, so the button is in the middle of its card, where a drag from it stays on screen)

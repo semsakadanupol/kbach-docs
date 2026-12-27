@@ -3,17 +3,13 @@ title: React Native API
 description: Everything @kbach/react-native exports: the theme provider, resolveStyle, dynamic tokens, and components for Expo Web.
 ---
 
-This page lists everything you can import from `@kbach/react-native`. To style your app you don't need any of it: once the Babel plugin is set up, `className` works on `View`, `Text` and the rest. Come here for the extras: switching dark mode, reading colors in JavaScript, turning a class string into a style object yourself, or changing values like the font size while the app runs.
+To style your app you need nothing from here: write `className`, and that's all. These are for the rest.
 
-## Shared with the web
+## The same as on the web {#shared-with-the-web}
 
-Setup is on [Installation](/installation?tab=react-native). These exports work the same as in [@kbach/react](/react-api):
+These work as in [@kbach/react](/react-api):
 
 `useTheme`, `useColors`, `clsx`, `applyKbachConfig`, `resolveKbachConfig`, `setTheme`, `getTheme`, `defaultTheme`, `getGlobalDarkMode`, `getGlobalThemeMode`, `setGlobalThemeMode`, `toggleGlobalDarkMode` and `subscribeGlobalDarkMode`.
-
-## Variants and values on native {#variants-on-native}
-
-How variants, bracket values and fonts work on a phone, and which classes do nothing there, is on the [React Native](/react-native) page: see [Variants](/react-native#variants), [Values in brackets](/react-native#values-in-brackets) and [What doesn't work](/react-native#what-doesnt-work).
 
 ## ThemeProvider
 

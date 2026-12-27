@@ -1,124 +1,92 @@
 ---
 title: Group, peer and has
 nav: Group, peer, has
-description: Style an element by the state of its parent (group-), a sibling before it (peer-), what's inside it (has-), its ancestors (in-), or style all its children at once (*:).
+description: Style one element when something happens to another, like its card, the field before it, or what's inside it.
 ---
 
-So far every variant has been about the element itself: `hover:` is "when **I** am hovered". Often you want something else: when a **card** is hovered, move the arrow **inside** it; when a checkbox is checked, color the **label next to it**; when a box **contains** a checked radio, highlight the box. These variants style one element by the state of another.
-
-## From the parent: group {#group}
-
-Two steps: mark the parent with the class `group`, then use `group-hover:` (or any `group-` state) on the children:
-
-```html
-<a class="group …">
-  <span class="group-hover:translate-x-1">→</span>
+```preview mark="group group-hover:translate-x-2"
+<a href="#group" class="group flex max-w-sm items-center justify-between rounded-xl bg-sky-8 p-5 font-semibold text-white">
+  Point anywhere on this card
+  <kb-icon name="arrow-right" class="size-6 transition group-hover:translate-x-2"></kb-icon>
 </a>
 ```
 
-Hover anywhere on this card, not just the arrow:
+The arrow moves when the **card** is pointed at. The card is marked with `group`, and the arrow uses `group-hover:`.
 
-```preview
-<a href="#" class="group flex max-w-sm items-center gap-4 rounded-xl border border-gray-3 bg-white p-4 transition hover:(border-amber-5 shadow-md) dark:(border-gray-9 bg-gray-11)">
-  <span class="grid size-10 place-items-center rounded-lg bg-amber-1 text-amber-8 transition group-hover:(bg-amber-5 text-white) dark:(bg-amber-10 text-amber-3)">→</span>
-  <span>
-    <span class="block font-semibold text-gray-12 dark:text-white">Hover the whole card</span>
-    <span class="block text-sm text-gray-7 transition group-hover:translate-x-1 dark:text-gray-4">The icon and this text react</span>
-  </span>
-</a>
-```
+## Find the variant you need {#i-want-to}
 
-`group` itself adds no style; it only marks "this is the parent to watch". Any state works after `group-`: `group-focus-visible:`, `group-active:`, `group-disabled:`, `group-first:`, `group-data-open:`, `group-aria-expanded:`, `group-has-checked:`.
+| I want to style… | Use |
+| :-- | :-- |
+| An arrow, when the card **around** it is pointed at | `group`, then `group-hover:` |
+| A message, when the field **before** it is wrong | `peer`, then `peer-invalid:` |
+| A card, when something **inside** it is checked | `has-checked:` |
+| Every child, from the parent | `*:` |
 
-### Groups inside groups {#named-groups}
+## The card around it {#group}
 
-When a group is inside another, say which one you mean with a name after a slash: `group/card` on the parent, `group-hover/card:` on the child.
+`group` has no look. It only says "watch this one". Any state can follow `group-`: `group-focus-visible:`, `group-active:`, `group-aria-expanded:`, `group-data-open:`.
 
-```html
-<li class="group/item">
-  <a class="group/link">
-    <span class="group-hover/item:visible group-hover/link:underline">…</span>
-  </a>
-</li>
-```
+### A group in a group {#named-groups}
 
-## From a sibling: peer {#peer}
+An element watches the nearest `group`. To choose another, give it a name: `group/card` on the card, and `group-hover/card:` on the element.
 
-`peer` is the same idea for an element **next to** another one: mark the element with `peer`, then a sibling **after it** uses `peer-checked:`, `peer-focus:`, `peer-invalid:` and the rest. This switch is a hidden checkbox (the peer) and a styled `<span>` after it:
+## The field before it {#peer}
 
-```preview
-<label class="flex cursor-pointer items-center gap-3">
-  <input type="checkbox" class="peer sr-only" />
-  <span class="relative h-6 w-11 rounded-full bg-gray-4 transition-colors peer-checked:(bg-emerald-6 after:translate-x-5) peer-focus-visible:(ring-2 ring-emerald-4) dark:(bg-gray-8 peer-checked:bg-emerald-5) after:(absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform)"></span>
-  <span class="text-sm font-medium text-gray-11 peer-checked:text-emerald-7 dark:(text-gray-3 peer-checked:text-emerald-4)">Click to switch</span>
-</label>
-```
-
-Another common one, a hint that appears only while the field above it is wrong:
-
-```preview
-<div class="max-w-sm">
-  <input type="email" placeholder="Type a wrong email, then click away" class="peer w-full rounded-lg border border-gray-3 px-3 py-2 dark:border-gray-8" />
-  <p class="mt-1 hidden text-sm text-red-6 peer-user-invalid:block">That doesn't look like an email.</p>
+```preview mark="peer peer-user-invalid:block"
+<div class="max-w-xs">
+  <input type="email" aria-label="Email" placeholder="Type half an email" class="peer h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-gray-12 user-invalid:border-rose-6 dark:(border-gray-7 bg-gray-10 text-white)" />
+  <p class="mt-2 hidden text-sm text-rose-7 peer-user-invalid:block dark:text-rose-4">That's not a whole address yet.</p>
 </div>
 ```
 
-The peer must come **before** the element that reacts: CSS can only look back at earlier siblings. Peers take names too: `peer/email`, `peer-invalid/email:`.
+Mark the field with `peer`. What reacts must come **after** it, in the same parent. A peer can have a name too: `peer/email`, `peer-invalid/email:`.
 
-## From what's inside: has {#has}
+### Example: a switch {#switch}
 
-`has-` turns it around: style an element by **what it contains**. `has-checked:` is "when something inside is checked":
+It's a checkbox, hidden from sight, with a drawing after it. A keyboard and a screen reader still work:
 
-```preview
-<label class="flex max-w-sm items-center gap-3 rounded-xl border border-gray-3 p-4 transition has-checked:(border-indigo-6 bg-indigo-1) dark:(border-gray-9 has-checked:bg-indigo-11)">
-  <input type="radio" name="plan-demo" class="size-4 accent-indigo-6" />
-  <span class="text-sm font-medium text-gray-11 dark:text-gray-2">The card highlights when its radio is checked</span>
+```preview mark="peer peer-checked:(bg-emerald-7 after:translate-x-5)"
+<label class="flex cursor-pointer items-center gap-3 font-medium text-gray-12 dark:text-white">
+  <input type="checkbox" class="peer sr-only" />
+  <span class="relative h-7 w-12 rounded-full bg-gray-5 transition-colors after:(absolute top-1 left-1 size-5 rounded-full bg-white transition-transform) peer-checked:(bg-emerald-7 after:translate-x-5) peer-focus-visible:(outline-2 outline-offset-2 outline-emerald-7)"></span>
+  Send me news
 </label>
 ```
 
-Any state works after `has-`: `has-focus-visible:`, `has-invalid:`, `has-disabled:`. For anything else, write a selector in brackets: `has-[img]:p-0` (contains an image), `has-[input:checked]:` (contains a checked input).
+## What's inside it {#has}
 
-## From an ancestor: in {#in}
+```preview mark="has-checked:(border-indigo-6 bg-indigo-2)"
+<div class="grid max-w-sm gap-3 font-medium text-gray-12 dark:text-white">
+  <label class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-gray-3 p-4 has-checked:(border-indigo-6 bg-indigo-2) dark:(border-gray-8 has-checked:(border-indigo-5 bg-indigo-11))"><input type="radio" name="has-plan" checked class="size-4 accent-indigo-6" /> Pick it up</label>
+  <label class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-gray-3 p-4 has-checked:(border-indigo-6 bg-indigo-2) dark:(border-gray-8 has-checked:(border-indigo-5 bg-indigo-11))"><input type="radio" name="has-plan" class="size-4 accent-indigo-6" /> Deliver it</label>
+</div>
+```
 
-`in-` styles an element when **any** ancestor is in a state, without marking it with `group`: `in-focus:opacity-100` applies while anything around it has focus. `group-` is more precise when you need a particular parent.
+Any state can follow `has-`. In brackets it takes any selector: `has-[img]:p-0` is for a box with a picture in it.
 
-## Every child at once: * and ** {#every-child}
+## Every child {#every-child}
 
-`*:` puts a class on every **direct child**, so you write it once on the parent instead of on each child:
+`*:` goes on the parent, and styles each of its children:
 
-```html
-<ul class="*:(rounded-lg bg-gray-1 px-3 py-2)">
-  <li>Each</li><li>child</li><li>is styled</li>
+```preview mark="*:(rounded-full bg-sky-8 px-4 py-2 text-white)"
+<ul class="flex flex-wrap gap-2 text-sm font-medium *:(rounded-full bg-sky-8 px-4 py-2 text-white)">
+  <li>Rice</li>
+  <li>Mango</li>
+  <li>Pepper</li>
 </ul>
 ```
 
-```preview
-<ul class="flex gap-2 *:(rounded-lg bg-gray-2 px-3 py-2 text-sm) dark:*:bg-gray-10">
-  <li>Each</li><li>child</li><li>is styled</li><li>by *:</li>
-</ul>
-```
+`**:` reaches everything inside, not only the children.
 
-`**:` reaches every descendant, however deep. A variant written **after** `*:` is a condition on the children: `*:first:pt-0` is the first child, and `*:hover:bg-gray-2` is whichever child is hovered. Written **before** it, the condition is on the parent: `hover:*:bg-gray-2` styles every child while the parent is hovered. When a child's own class and a `*:` class set the same thing, the `*:` one wins, since `*:` comes later in [Which class wins](/variants#which-class-wins).
+Here the order matters. `*:hover:underline` is for the child you point at. `hover:*:underline` is for every child, when you point at the parent.
+
+> [!NOTE]
+> `*:p-4` wins over `p-2` on the child itself.
+
+## Anything around it {#in}
+
+`in-focus:` applies when **any** element around it has focus. You don't have to mark one with `group`.
 
 ## On React Native {#on-react-native}
 
-A phone app has no CSS selectors, so `group-*`, `peer-*`, `has-*`, `in-*`, `*:` and `**:` do nothing there, with no error. Share the state in code instead, with a `pressed` value or React state, and pick each child's class from it. They work on Expo Web.
-
-## Try it {#try-it}
-
-In the [Playground](/playground), make a card with `group rounded-xl border p-4 hover:bg-gray-1` and an arrow inside it with `transition group-hover:translate-x-2`. Then add a checkbox with `peer` and a label after it with `peer-checked:font-bold`.
-
-## Common mistakes {#common-mistakes}
-
-- **Forgetting `group` or `peer`.** `group-hover:` does nothing until a parent has the class `group`.
-- **The peer after the element.** `peer-checked:` only sees a peer that comes **before** it in the HTML.
-- **`group-hover:` on the parent itself.** The parent uses plain `hover:`; `group-hover:` is for what's inside it.
-- **Nested groups without names.** The inner element reacts to the nearest `group`; name them (`group/card`) to choose.
-
-## Recap {#recap}
-
-- `group` on a parent, `group-hover:` (or any state) on its children.
-- `peer` on an element, `peer-checked:` on a sibling after it.
-- `has-checked:` styles an element by what's inside; `in-focus:` by any ancestor.
-- `*:` styles every direct child, `**:` every descendant.
-- Name nested ones: `group/card` and `group-hover/card:`. Web only.
+None of these work on a phone. Keep the state in your code, and choose the class with it.

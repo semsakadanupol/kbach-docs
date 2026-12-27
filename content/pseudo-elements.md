@@ -1,103 +1,71 @@
 ---
-title: Before, after and pseudo-elements
-nav: Before, after, pseudo-elements
-description: Style parts of an element that aren't in your HTML, a decoration before or after it, its placeholder, its selected text, a list's bullets, with before:, after: and the other pseudo-element variants.
+title: Before, after and placeholder
+nav: Before, after, placeholder
+description: Style parts that aren't in your HTML, like an extra line under a word, the hint in a field, or selected text.
 ---
 
-Some parts of a page aren't elements you wrote: the placeholder text in an empty field, the bullets of a list, the highlight when you select text. And sometimes you want a small decoration, an underline or a badge, without adding an element just for it. **Pseudo-elements** are those parts, and Kbach styles them with variants like `before:`, `after:` and `placeholder:`.
-
-## before: and after: {#before-and-after}
-
-`before:` adds a box at the start of an element, inside it, and `after:` one at the end. They're empty until you style them. Kbach fills in the `content: ""` they need, so a few classes are enough to draw one:
-
-```html
-<p class="relative after:(absolute -bottom-1 left-0 h-1 w-full bg-amber-5)">Title</p>
+```preview mark="after:(absolute -bottom-1 left-0 h-1 w-0 bg-sky-6 transition-all) hover:after:w-full"
+<a href="#before-and-after" class="relative inline-block text-xl font-semibold text-gray-12 after:(absolute -bottom-1 left-0 h-1 w-0 bg-sky-6 transition-all) hover:after:w-full dark:text-white">Point at this link</a>
 ```
 
-`after:(…)` is a [variant group](/variants#variant-groups): every class in the brackets is for the `after:` box, the same as writing `after:absolute after:-bottom-1 after:left-0 …` one by one. Read them in order: `relative` on the paragraph, so the box is placed against it; then the box itself is `absolute`, 4px below the bottom (`-bottom-1`), from the left edge (`left-0`), 4px tall (`h-1`), full width (`w-full`) and amber.
+The line isn't in the HTML. `after:` draws an extra box inside the link, and the classes make it a line that grows.
 
-```preview
-<p class="relative inline-block text-lg font-semibold text-gray-12 after:(absolute -bottom-1 left-0 h-1 w-full rounded-full bg-linear-to-r from-amber-4 to-rose-5) dark:text-white">An underline drawn with after:</p>
+## Find the variant you need {#every-variant}
+
+| Style… | Use |
+| :-- | :-- |
+| An extra box, at the start or the end | `before:` `after:` |
+| The hint in an empty field | `placeholder:` |
+| Text that's selected | `selection:` |
+| The dots or numbers of a list | `marker:` |
+| The button of a file field | `file:` |
+| The first letter, or the first line | `first-letter:` `first-line:` |
+| The dark layer behind a `<dialog>` | `backdrop:` |
+| The part of a `<details>` that opens | `details-content:` |
+
+::support selection: details-content:
+
+## An extra box {#before-and-after}
+
+It's empty, so you see it only when it has a size and a color. To place it, put `relative` on the element and `after:absolute` on the box.
+
+An `<img>` and an `<input>` can't have one. Put a box around them.
+
+### With text in it {#content}
+
+```preview mark="before:content-['★'] after:content-['(new)']"
+<p class="text-gray-12 before:(mr-2 text-amber-6) before:content-['★'] after:(ml-2 text-sm text-gray-7) after:content-['(new)'] dark:(text-white after:text-gray-4)">Kampot pepper</p>
 ```
 
-### Text in before: and after: {#content}
+Use `_` for a space. Keep words that matter in the HTML, because people can't select these.
 
-To put text or a symbol in the box, give it content with `content-['…']`, using underscores for spaces:
+::classes content-none content-['→']
 
-```preview
-<p class="text-gray-11 before:mr-2 before:text-amber-6 before:content-['★'] after:ml-2 after:text-sm after:text-gray-6 after:content-['(new)'] dark:text-gray-2">A starred item</p>
+## The hint in a field {#placeholder}
+
+```preview mark="placeholder:(text-indigo-6 italic)"
+<input aria-label="Name" placeholder="What's your name?" class="h-11 w-full max-w-xs rounded-lg border border-gray-4 bg-white px-3 text-gray-12 placeholder:(text-indigo-6 italic) dark:(border-gray-7 bg-gray-10 text-white placeholder:text-indigo-4)" />
 ```
 
-### Combined with other variants {#combined}
+A hint goes away when you type, so a field still needs a label.
 
-`hover:after:` styles the box while the element is hovered. Here the underline grows in:
+## Selected text and list dots {#selection}
 
-```preview
-<a href="#" class="relative inline-block font-semibold text-indigo-7 after:(absolute -bottom-0.5 left-0 h-0.5 w-0 bg-indigo-6 transition-all) hover:after:w-full dark:text-indigo-4">Hover this link</a>
-```
+Put these on the parent, and everything inside follows:
 
-## Placeholders {#placeholder}
-
-`placeholder:` styles the gray hint text in an empty field:
-
-```preview
-<input class="w-full max-w-sm rounded-lg border border-gray-3 px-3 py-2 placeholder:(italic text-indigo-4) dark:border-gray-8" placeholder="An italic, indigo placeholder" />
-```
-
-## Selected text {#selection}
-
-`selection:` styles text when someone selects it with the mouse. Put it on a parent, and it applies to all the text inside:
-
-```preview
-<p class="max-w-md text-gray-11 selection:(bg-amber-3 text-amber-12) dark:text-gray-2">Select some of this text with your mouse: the highlight is amber instead of the browser's blue.</p>
-```
-
-## List bullets {#marker}
-
-`marker:` styles the bullets or numbers of a list. Like `selection:`, it works from the list itself, for every item:
-
-```preview
-<ul class="list-disc pl-6 marker:text-rose-5">
-  <li>The bullets are rose</li>
-  <li>The text keeps its color</li>
+```preview mark="selection:(bg-amber-4 text-black) marker:text-rose-6"
+<ul class="list-disc pl-6 text-gray-12 selection:(bg-amber-4 text-black) marker:text-rose-6 dark:text-white">
+  <li>The dots are red.</li>
+  <li>Select this text, and it turns yellow.</li>
 </ul>
 ```
 
-## Every pseudo-element variant {#every-variant}
+## A big first letter {#first-letter}
 
-| Variant | Styles |
-| :-- | :-- |
-| `before:` `after:` | A box at the start or the end of the element (content filled in for you) |
-| `placeholder:` | The hint text of an empty `<input>` or `<textarea>` |
-| `selection:` | Selected text, inside the element |
-| `marker:` | The bullets or numbers of list items, inside the element |
-| `first-line:` | The first line of a paragraph |
-| `first-letter:` | The first letter, for a drop cap |
-| `file:` | The button of an `<input type="file">` |
-| `backdrop:` | The dimmed layer behind an open `<dialog>` or a full-screen element |
-| `details-content:` | The part of a `<details>` that opens |
-
-```preview
-<p class="max-w-md text-gray-11 first-letter:(float-left mr-2 text-5xl font-bold text-amber-7) dark:text-gray-2">Once upon a time, a paragraph began with a large first letter, a drop cap, styled with first-letter: and nothing else.</p>
+```preview mark="first-letter:(float-left mr-3 text-6xl font-bold text-sky-8)"
+<p class="max-w-sm text-gray-12 first-letter:(float-left mr-3 text-6xl font-bold text-sky-8) dark:text-white">Rain came early that year, and the river rose to the steps of the market. Nobody minded. There was fish for everyone.</p>
 ```
 
 ## On React Native {#on-react-native}
 
-A phone app has no pseudo-elements, so these variants do nothing there, with no error. For a decoration, add a real `<View>`. They work on Expo Web.
-
-## Try it {#try-it}
-
-In the [Playground](/playground), give a heading `relative inline-block` and an `after:` underline: `after:absolute after:left-0 after:-bottom-1 after:h-1 after:w-full after:bg-pink-5`. Then add `after:w-0 after:transition-all hover:after:w-full` and hover it.
-
-## Common mistakes {#common-mistakes}
-
-- **An `after:` box you can't see.** It's empty: give it a size (`after:(h-1 w-full)`) or text (`after:content-['→']`), and usually `after:absolute` with `relative` on the element.
-- **`before:` on an `<input>` or `<img>`.** These elements can't hold content, so they have no `before:` or `after:`. Wrap them, and decorate the wrapper.
-- **Spaces in `content-[…]`.** Write underscores: `after:content-['read_more']`.
-
-## Recap {#recap}
-
-- `before:` and `after:` draw a box at the start or end of an element, with `content: ""` filled in.
-- `content-['…']` puts text in it; `hover:after:` styles it on hover.
-- `placeholder:`, `selection:`, `marker:`, `first-letter:`, `file:` and `backdrop:` style the parts the browser draws.
-- Web only.
+These do nothing on a phone. For an extra box, add a `<View>`.

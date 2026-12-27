@@ -3,16 +3,16 @@ title: React API
 description: Everything @kbach/react exports, grouped by what you use it for.
 ---
 
-This page lists everything you can import from `@kbach/react`. **You don't need any of it to get started.** With the Vite or Next.js plugin set up, you write classes in `className` and that's all: no imports.
+To style your page you need nothing from here: write `className`, and that's all. These are for the rest.
 
-Come here when you want to do something more:
+| I want… | Use |
+| :-- | :-- |
+| A dark mode button | [`useTheme`](#usetheme) |
+| A color for a chart | [`useColors`](#usecolors) |
+| Classes with conditions | [`clsx`](#clsx) |
+| A class nobody knew before | [`kb`](#kb) |
 
-- a light/dark switch button: [`useTheme`](#usetheme);
-- a color as a JavaScript value, for a chart or a canvas: [`useColors`](#usecolors);
-- classes joined together with conditions: [`clsx`](#clsx);
-- a class built from data while the app runs: [`kb`](#kb).
-
-## At a glance
+## Everything it exports {#at-a-glance}
 
 | Export | Kind | For |
 | :-- | :-- | :-- |

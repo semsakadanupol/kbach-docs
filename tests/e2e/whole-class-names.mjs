@@ -1,6 +1,5 @@
 // Small-screen polish: a class name never breaks across lines on a phone (bg- / blue-6 reads as two
-// classes), in inline code, a page's description and the home page's sentences; the home page's
-// docs list has finger-sized rows on a phone; and the playground's preview toolbar at tablet width
+// classes), in inline code and the home page's sentences; and the playground's preview toolbar at tablet width
 // is two tidy rows, not one row that wraps.
 import { chromium } from 'playwright';
 import { check, finish } from './check.js';
@@ -32,15 +31,12 @@ for (const page of ['/introduction', '/colors', '/variants', '/spacing', '/quick
 }
 await p.goto(U + '/introduction', { waitUntil: 'networkidle' });
 const lead = await split('main h1 ~ p .whitespace-nowrap');
-const leadWords = await p.$$eval('main h1 ~ p .whitespace-nowrap', (s) => s.map((x) => x.textContent));
-check(leadWords.includes('bg-blue-6.') && lead.length === 0, 'the description keeps bg-blue-6 on one line ' + JSON.stringify(leadWords));
+check(lead.length === 0, 'the description keeps its hyphenated words on one line ' + JSON.stringify(lead));
 
 // --- home: the palette sentence's class names are whole
 await p.goto(U + '/', { waitUntil: 'networkidle' });
 const words = await p.$$eval('main code.whitespace-nowrap', (c) => c.map((x) => x.textContent));
 check(words.includes('bg-blue-1') && words.includes('npm run dev') && (await split('main code.whitespace-nowrap')).length === 0, 'the home page’s class names and commands are code, each on one line: ' + words.join(', '));
-const rows = await p.$$eval('[data-part] ul a', (as) => as.filter((a) => a.offsetParent).map((a) => Math.round(a.getBoundingClientRect().height)));
-check(rows.length > 10 && Math.min(...rows) >= 32, 'the docs list’s links are at least 32px tall on a phone (smallest ' + Math.min(...rows) + ')');
 
 // --- the playground at tablet width: the preview toolbar is two rows, Auto-run beside Preview / Console
 await p.setViewportSize({ width: 900, height: 1100 });

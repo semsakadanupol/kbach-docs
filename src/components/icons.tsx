@@ -81,6 +81,10 @@ export const NewFolderIcon = (p: P) => <Icon {...p} name="folder-plus" />;
 export const ListIcon = (p: P) => <Icon {...p} name="list" />;
 export const GridIcon = (p: P) => <Icon {...p} name="grid" />;
 export const FolderIcon = (p: P) => <Icon {...p} name="folder" />;
+export const LayoutIcon = (p: P) => <Icon {...p} name="layout" />;
+export const HelpIcon = (p: P) => <Icon {...p} name="life-buoy" />;
+export const SlidersIcon = (p: P) => <Icon {...p} name="sliders" />;
+export const ToggleIcon = (p: P) => <Icon {...p} name="toggle-on" />;
 export const CollapseIcon = (p: P) => <Icon {...p} name="minus-square" />;
 
 export const GitHubIcon = (p: P) => (

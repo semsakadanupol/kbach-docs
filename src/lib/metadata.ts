@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SITE } from './content';
+import { IS_OLD } from './versions';
 
 // Each page's <title>, description and share tags (Open Graph, Twitter),
 // and, when the site's address is known (KBACH_DOCS_URL), its canonical
@@ -25,7 +26,7 @@ export function pageMetadata({ title, description, path, noindex = false }: { ti
     },
     twitter: { card: 'summary_large_image', title, description, ...(image && { images: [image.url] }) },
     ...(SITE && { alternates: { canonical: SITE + path } }),
-    ...(noindex && { robots: { index: false } }),
+    ...((noindex || IS_OLD) && { robots: { index: false } }),
   };
 }
 

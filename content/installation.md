@@ -1,32 +1,28 @@
 ---
 title: Installation
-description: Set Kbach up for React on the web, Next.js, React Native or a plain HTML page. Pick your setup, and the steps below follow.
+description: Pick what you make, and follow three short steps. Or run one command that does them for you.
 ---
+
+```sh
+npx @kbach/cli init
+```
+
+Run this in your project's folder. It finds out what kind of project it is, shows you its plan, and sets Kbach up. Vite, Next.js and Expo work. To do it by hand, pick a tab below.
+
+> [!TIP] Only want to try it?
+> The [Playground](/playground) needs no setup, and [one line in an HTML page](/plain-html) needs no install.
 
 ## Before you start {#before-you-start}
 
-**Pick the tab for where your code runs:**
+You need [Node.js](https://nodejs.org) 18 or later, and a project. If you have none yet, make one:
 
-| You're building… | Pick |
+| For | Run |
 | :-- | :-- |
-| A website or web app with React | **React (Vite)** |
-| A React app with Next.js | **Next.js** |
-| A phone app with React Native or Expo | **React Native** |
-| A web page without React, or you just want to try Kbach | **Plain HTML**: nothing to install |
+| React with Vite | `npm create vite@latest my-app -- --template react-ts` |
+| Next.js | `npx create-next-app@latest my-app` |
+| A phone app with Expo | `npx create-expo-app@latest my-app` |
 
-If you're not sure, start with **Plain HTML**: it's one line in a web page, so you can try every class in this documentation right away. The [Playground](/playground) needs no setup at all.
-
-**For the other tabs you need Node.js**, the program that runs JavaScript tools on your computer. Install the "LTS" version from [nodejs.org](https://nodejs.org). It comes with `npm`, which installs packages like Kbach. The commands on this page go in a terminal, opened in your project's folder.
-
-**Don't have a project yet?** Create one first, then come back:
-
-| For | Run | Then |
-| :-- | :-- | :-- |
-| React (Vite) | `npm create vite@latest my-app -- --template react-ts` | `cd my-app` and `npm install` |
-| Next.js | `npx create-next-app@latest my-app` | `cd my-app` |
-| React Native (Expo) | `npx create-expo-app@latest my-app` | `cd my-app` |
-
-The tabs below add Kbach to the project. Each one is three or four short steps.
+Then go into its folder: `cd my-app`.
 
 :::tabs
 :::tab React (Vite) {#vite} icon=vite note="Vite plugin"
@@ -49,12 +45,9 @@ yarn add @kbach/react
 bun add @kbach/react
 ```
 
-> [!TIP] Or let the CLI do steps 1 to 3
-> `npx @kbach/cli init` installs the package, adds the plugin and imports the CSS. It keeps your formatting and comments, and running it again on a project that's set up changes nothing.
-
 ## Add the plugin {#vite-plugin}
 
-Vite is the tool that runs your app while you work on it and builds it for the web. A **plugin** adds a job to it. Kbach's plugin reads your files, finds the classes you use, and writes their CSS. Put `kbach()` in the plugin list in `vite.config.ts`, next to the React plugin:
+It finds the classes in your files and writes their CSS.
 
 ```ts title="vite.config.ts" {3,6}
 import { defineConfig } from 'vite';
@@ -81,7 +74,7 @@ createRoot(document.getElementById('root')!).render(
 );
 ```
 
-The plugin creates `src/kbach.css` the first time it runs. Don't edit it by hand: it's rewritten whenever your class names change.
+The plugin makes `src/kbach.css` the first time it runs.
 
 ## Use classes {#vite-use}
 
@@ -91,14 +84,13 @@ export default function App() {
 }
 ```
 
-Start the **dev server** with `npm run dev`. It's the copy of your app that runs while you work on it: open the address it prints (usually `http://localhost:5173`) in your browser. Change a class and save: the page updates straight away, with no reload.
+Run `npm run dev` and open the address it shows. Change a class and save, and the page follows.
 
-> [!IMPORTANT] Write every class out in full
-> The plugin finds classes by reading your files, so it only sees a class that's written out whole. A class glued together while the app runs, like `'bg-' + color + '-6'`, gets no CSS. [Dynamic classes](/dynamic-classes) shows what to do instead, and [Web](/web) explains what the plugin does.
+Next: [what the plugin does](/web), and [one rule about class names](/dynamic-classes).
 
 :::tab Next.js {#nextjs} icon=nextjs note="PostCSS plugin"
 
-Next.js passes every stylesheet through a tool called PostCSS, so Kbach plugs into that. (Any other setup that runs PostCSS works the same way.)
+Kbach is a PostCSS plugin here. Any other project that uses PostCSS is set up the same way.
 
 ## Install the package {#next-install}
 
@@ -118,9 +110,6 @@ yarn add @kbach/react
 bun add @kbach/react
 ```
 
-> [!TIP] Or let the CLI do steps 1 to 3
-> `npx @kbach/cli init` installs the package, adds the PostCSS plugin and puts the markers in `globals.css`.
-
 ## Add the PostCSS plugin {#next-plugin}
 
 ```js title="postcss.config.js"
@@ -131,14 +120,14 @@ module.exports = {
 
 ## Mark where the CSS goes {#next-markers}
 
-Add these two comments to your global stylesheet. The plugin writes the generated CSS between them and leaves the rest of the file alone.
+Add these two comments to your global CSS file. Kbach writes between them, and leaves the rest alone.
 
 ```css title="app/globals.css"
 /* kbach:start */
 /* kbach:end */
 ```
 
-Then import `globals.css` once, as Next.js projects normally do, in `app/layout.tsx` or `pages/_app.tsx`.
+`app/layout.tsx` imports this file already in a new Next.js project.
 
 ## Use classes {#next-use}
 
@@ -148,12 +137,9 @@ export default function Page() {
 }
 ```
 
-> [!NOTE]
-> The PostCSS plugin looks for `kbach.config.js` in the folder Node was started from. If `postcss.config.js` isn't at the root of your project, pass the root yourself: `{ '@kbach/react/postcss': { root: __dirname } }`.
+## If you use variant groups {#next-groups}
 
-## For variant groups: withKbach {#next-groups}
-
-[Variant groups](/variants#variant-groups), such as `hover:(bg-blue-7 shadow-lg)`, need one more step on Next.js. Wrap your config with `withKbach()` so the groups are turned into the classes they stand for as your app builds:
+[Groups](/variants#variant-groups) like `hover:(bg-blue-7 shadow-lg)` need `withKbach()` around your Next.js config:
 
 ```ts title="next.config.ts"
 import type { NextConfig } from 'next';
@@ -166,14 +152,13 @@ const nextConfig: NextConfig = {
 export default withKbach(nextConfig);
 ```
 
-It works with Turbopack and with webpack, and keeps your own Turbopack rules and webpack function. Without groups you don't need it.
+It works with Turbopack and with webpack.
 
-> [!TIP] Using a light/dark switch?
-> With `darkMode: 'class'` or `'attribute'`, add `<KbachThemeScript />` to the `<head>` in `app/layout.tsx` and `suppressHydrationWarning` to `<html>`, so a visitor who chose dark mode never sees a flash of light. See [Dark mode with server rendering](/dark-mode#server-rendering).
+If your site gets a dark mode button, it needs [one small script](/dark-mode#server-rendering) too.
 
 :::tab React Native {#react-native} icon=react note="Babel plugin"
 
-The same class names, turned into React Native styles when each element renders. Made for Expo: it works in Expo Go, in development and release builds on Android and iOS, and on Expo Web. It's plain JavaScript, so there's no native code to build. Some classes only make sense in a browser and do nothing on a phone: [React Native](/react-native) says which.
+For Expo: Expo Go, your own builds on Android and iOS, and Expo Web. There's no native code, so you don't need a new build.
 
 ## Install the package {#rn-install}
 
@@ -193,15 +178,11 @@ yarn add @kbach/react-native
 bun add @kbach/react-native
 ```
 
-> [!TIP] Or let the CLI do it
-> `npx @kbach/cli init` installs the package and adds the Babel plugin.
-
-> [!NOTE] A React Native app without Expo
-> Add Expo to it first with `npx install-expo-modules@latest`, then follow the steps below.
+A React Native app without Expo needs it first: `npx install-expo-modules@latest`.
 
 ## Add the Babel plugin {#rn-babel}
 
-React Native has no CSS, so `className` means nothing to it on its own. Babel is the tool that turns your code into what the phone runs, and Kbach's Babel plugin teaches it about `className`. Add one entry to `plugins` in `babel.config.js` and keep the rest of your config as it is. (A new Expo project may not have this file yet: create it with the content below.)
+Add one line to `plugins`. If your project has no `babel.config.js`, create it:
 
 ```js title="babel.config.js" {5}
 module.exports = function (api) {
@@ -213,14 +194,12 @@ module.exports = function (api) {
 };
 ```
 
-> [!WARNING] The Babel plugin is required everywhere
-> Without it, `className` does nothing at all, with no error and no warning. That includes Expo Go. It's the most common setup mistake.
-
-The plugin adds two things to each of your source files: a JSX pragma that sends `className` through Kbach, and, if `kbach.config.js` exists, a line that applies it before the first render. Your app code doesn't import or call anything.
+> [!WARNING] Without it, nothing is styled
+> `className` does nothing then, and there's no error.
 
 ## Restart with the cache cleared {#rn-restart}
 
-Do this after changing the Babel config or `kbach.config.js`:
+Do it now, and each time you change `babel.config.js` or `kbach.config.js`:
 
 ```sh
 npx expo start --clear
@@ -243,20 +222,9 @@ export default function App() {
 }
 ```
 
-## Build for your target {#rn-targets}
-
-| Target | Setup | Engine |
-| :-- | :-- | :-- |
-| Expo Go, development builds, EAS release builds | Babel plugin | Kbach's engine in JavaScript, the same on Android and iOS |
-| Expo Web | Babel plugin | The same WASM engine as `@kbach/react`, writing real CSS |
-
-There's no native code, so installing Kbach never needs a new development build.
-
-Which classes and variants work on a phone is on [React Native](/react-native).
+Next: [what's different on a phone](/react-native).
 
 :::tab Plain HTML {#html} icon=html5 note="One script tag"
-
-No bundler, no npm install and no React: one script tag from a CDN.
 
 ## Add the script {#html-script}
 
@@ -273,79 +241,30 @@ No bundler, no npm install and no React: one script tag from a CDN.
 </html>
 ```
 
-That's all. The script loads the engine (about 8 KB of JavaScript and 195 KB of WebAssembly, gzipped), styles every class on the page, and keeps watching: elements you add later, and classes you change from JavaScript, are styled too.
+That's all. Open the file in a browser.
 
-The same file is on unpkg: `https://unpkg.com/@kbach/browser`.
-
-> [!TIP] Pin a version in production
-> The short URL always serves the newest release. To stay on one version, put it in the URL, for example `https://cdn.jsdelivr.net/npm/@kbach/browser@1.1.1`. After a release, the CDN can keep serving the old file under the short URL for a while.
-
-## Configure it {#html-config}
-
-Set `window.kbachConfig` in a script **before** the Kbach script tag. It has the same shape as [kbach.config.js](/configuration):
-
-```html
-<script>
-  window.kbachConfig = {
-    darkMode: 'class',
-    extend: {
-      colors: {
-        brand: '#ff6b35',
-        card: { light: '#ffffff', dark: '#11131b' },
-      },
-    },
-  };
-</script>
-<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
-```
-
-> [!WARNING] Settings after the Kbach script are never read
-> The script reads `window.kbachConfig` once, as it loads. Put it after the script and your colors don't exist and `Kbach.toggle()` does nothing, with no error. See [Common mistakes](/common-mistakes).
-
-Mode-aware colors like `card` switch with the theme, and opacity works on them too: `bg-card/80`.
-
-## Add a theme toggle {#html-toggle}
-
-```html
-<button class="rounded-lg border px-3 py-1.5" onclick="Kbach.toggle()">Toggle theme</button>
-```
-
-`Kbach.toggle()` and `Kbach.setMode()` need `darkMode: 'class'` or `'attribute'`. The rest of the `Kbach` object is in the [CDN script API](/browser-api).
-
-## Host the files yourself {#html-self-host}
-
-Copy `kbach.js` and `kbach_core_engine_bg.wasm` from the package's `dist/` folder and keep them side by side. If the `.wasm` lives somewhere else, say where:
-
-```html
-<script src="/js/kbach.js" data-wasm="/wasm/kbach_core_engine_bg.wasm"></script>
-```
-
-Open the page through a web server, not straight from disk: a `file://` page can't load a local `.wasm` file.
+Your own colors, a dark mode button, and choosing a version: [Plain HTML](/plain-html).
 
 :::
 
-## Requirements
-
-| Setup | Needs |
-| :-- | :-- |
-| React (Vite) | React 18 or later, Vite 4 or later |
-| Next.js | React 18 or later, and the PostCSS 8 that Next.js comes with |
-| React Native and Expo | React 18 or later, React Native 0.70 or later |
-| Plain HTML | Any current browser: the script runs on WebAssembly |
-| CLI | Node.js 18 or later |
-
-`@kbach/react` and `@kbach/react-native` ship ES module and CommonJS builds with TypeScript types. The engine comes with every package (`@kbach/react` installs `@kbach/core-engine`, the others have it built in), so there's nothing else to install.
-
-## Check your setup
+## Did it work? {#check-your-setup}
 
 ```sh
 npx @kbach/cli doctor
 ```
 
-`doctor` changes nothing. It checks that the package is installed, the plugin is wired up and `kbach.config.js` loads, and exits with code 1 if something is wrong, so you can run it in CI. It works for Vite, Next.js and React Native projects.
+It checks your setup and says what's missing. It changes nothing.
 
-## Next steps
+## What you need {#requirements}
 
-- [Utility classes](/utility-classes): how class names are built.
-- [Dark mode](/dark-mode): follow the system setting, or add a toggle.
-- [Editor setup](/editor-setup): completion and hover in VS Code.
+| For | Versions |
+| :-- | :-- |
+| React with Vite | React 18 or later, Vite 4 or later |
+| Next.js | React 18 or later |
+| React Native | React 18 or later, React Native 0.70 or later |
+| Plain HTML | Any browser of today |
+
+## Next {#next-steps}
+
+- [Quick start](/quick-start): build a card in ten minutes.
+- [Editor setup](/editor-setup): VS Code finishes the class names for you.
