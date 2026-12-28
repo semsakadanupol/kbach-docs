@@ -2,6 +2,7 @@
 import { chromium } from 'playwright';
 import { cdnPage, openExample } from './example-link.js';
 import { check, finish, pageErrors } from './check.js';
+import { openFile } from './studio.js';
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1920, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -19,19 +20,18 @@ const shown = '.cm-editor:visible';
 // CodeMirror only draws the lines in view: read the whole document through its view
 const docText = () => p.$eval(shown + ' .cm-content', (el) => el.cmView?.view?.state.doc.toString() ?? [...el.querySelectorAll('.cm-line')].map((l) => l.textContent).join('\n'));
 const setFiles = async (html, script) => {
-  await tab('script').click();
+  await openFile(p, 'script');
   await p.fill(shown + ' .cm-content', script);
-  await tab('index.html').click();
+  await openFile(p, 'index.html');
   // a whole page, as HTML mode has one: it loads kbach.config.js (the landing page's, darkMode: 'class'), then the CDN script
   await p.fill(shown + ' .cm-content', cdnPage(html));
   await p.waitForTimeout(900);
 };
 
-check(!(await p.$('section[aria-label="Output"] button:has-text("CSS")')), 'the output has no CSS tab any more (Preview and Console)');
-check((await tab('kbach.css').count()) === 1, 'the editor has a kbach.css file tab');
+check((await tab('kbach.css').count()) === 0, 'kbach.css has no tab until it’s opened: the page’s own files come first');
 
 await setFiles('<div class="p-4 md:flex hover:bg-sky-7">x</div>', '');
-await tab('kbach.css').click();
+await openFile(p, 'kbach.css');
 await p.waitForTimeout(300);
 // the whole file, through Copy (the editor only draws the lines in view)
 const cssFile = async () => {
@@ -60,23 +60,22 @@ await p.keyboard.press('Shift+Alt+F');
 await p.waitForTimeout(400);
 check((await docText()) === css, 'typing (and Format) can\'t change it');
 const bar = await p.locator('section[aria-label="Code"] > div:last-of-type').first().innerText();
-check(/CSS · \d+ rules · read-only/.test(bar) && !bar.includes('Format'), 'the status bar counts the rules, says read-only, and has no Format button: ' + bar.replace(/\s+/g, ' '));
+check(/The CSS Kbach makes from your classes/.test(bar) && !bar.includes('Format'), 'the line under it says what it is, with no Format button: ' + bar.replace(/\s+/g, ' '));
 
 // live, while it's open
-await tab('index.html').click();
+await openFile(p, 'index.html');
 await p.click(shown + ' .cm-content');
 await p.keyboard.press('Control+A');
 await p.keyboard.type('<div class="p-4 rounded-lg">x</div>', { delay: 5 });
 await p.waitForTimeout(700);
-await tab('kbach.css').click();
+await openFile(p, 'kbach.css');
 await p.waitForTimeout(200);
 css = await cssFile();
 check(css.includes('.rounded-lg {\n  border-radius: 0.5rem;\n}') && !css.includes('md\\:flex'), 'it follows the HTML as you edit');
 check(css.trimEnd().endsWith('/* kbach:end */'), 'Copy copies the whole file');
-check((await p.$('section[aria-label="Output"] button:has-text("rules")')) === null, 'the preview has no rules link under it any more (the tab is the one place)');
 
 // scroll past the last line, as VS Code does
-await tab('index.html').click();
+await openFile(p, 'index.html');
 await p.fill(shown + ' .cm-content', Array.from({ length: 60 }, (_, i) => `<p class="p-1">Line ${i + 1}</p>`).join('\n'));
 await p.waitForTimeout(400);
 const past = await p.$eval(shown + ' .cm-scroller', (s) => {

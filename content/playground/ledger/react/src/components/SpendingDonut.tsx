@@ -34,9 +34,8 @@ export function SpendingDonut({ categories }: { categories: Category[] }) {
               fill="none"
               stroke="currentColor"
               strokeWidth={active === a.name ? 22 : 16}
-              strokeDasharray={`${Math.max(0, a.length - 4)} ${CIRCLE}`}
+              strokeDasharray={`${Math.max(0, a.length - 3)} ${CIRCLE}`}
               strokeDashoffset={-a.offset}
-              strokeLinecap="round"
               className={clsx(
                 'transition-all duration-300',
                 toneText(a.tone),
@@ -58,7 +57,7 @@ export function SpendingDonut({ categories }: { categories: Category[] }) {
             key={c.name}
             onPointerEnter={() => setActive(c.name)}
             onPointerLeave={() => setActive(null)}
-            className="flex cursor-default items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition hover:bg-raised"
+            className="flex cursor-default items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition hover:bg-raised pointer-coarse:py-3"
           >
             <span className={clsx('size-2.5 rounded-full bg-current', toneText(c.tone))} />
             <span className="flex-1">{c.name}</span>

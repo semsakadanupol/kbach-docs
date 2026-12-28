@@ -7,16 +7,18 @@ import { strFromU8, unzipSync } from 'fflate';
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
 import { openExample } from './example-link.js';
+import { menu, withAllFiles } from './studio.js';
 
 const BASE = 'http://localhost:5176';
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, permissions: ['clipboard-read', 'clipboard-write'] });
+await withAllFiles(ctx);
 const p = await ctx.newPage();
 const errors = pageErrors(p);
 const canvas = p.frameLocator('iframe[title="Playground canvas"]');
-const kind = (name) => p.locator('[role="group"][aria-label="Kind of page"] button[aria-label="' + name + '"]');
-/** The files' tabs, by their full names (the span a wide tab bar shows). */
-const tabNames = () => p.locator('[role="tablist"][aria-label="Files"] [role="tab"]').evaluateAll((els) => els.map((e) => e.querySelector('span[class*="sr-only"]')?.textContent));
+const kind = (name) => p.locator('[role="group"][aria-label="Kind of page"] button:text-is("' + name + '")');
+/** The files' tabs, by their paths. */
+const tabNames = () => p.locator('[role="tablist"][aria-label="Files"] [role="tab"]').evaluateAll((els) => els.map((e) => e.dataset.path));
 const openTab = (name) => p.click(`[role="tablist"][aria-label="Files"] [role="tab"]:has-text("${name}")`);
 const editorText = () => p.$$eval('.cm-editor:visible .cm-line', (ls) => ls.map((l) => l.textContent).join('\n'));
 /** The style the phone gave the element whose own text is `text`. */
@@ -34,14 +36,14 @@ const styleOf = (text, props) =>
 const screenBg = () => canvas.locator('#root').evaluate((r) => [...r.querySelectorAll('div')].map((d) => getComputedStyle(d).backgroundColor).find((c) => c !== 'rgba(0, 0, 0, 0)'));
 
 // --- a React Native example ---
-await p.goto(BASE + '/playground#example=stride', { waitUntil: 'networkidle' });
-await canvas.getByText('Morning, Ana').waitFor({ timeout: 40000 });
+await p.goto(BASE + '/playground#example=ledger&mode=native', { waitUntil: 'networkidle' });
+await canvas.getByText('Good morning, Sam').waitFor({ timeout: 40000 });
 check((await kind('React Native').getAttribute('aria-pressed')) === 'true', 'a link to a React Native example opens it, and the header says so');
-check((await p.locator('button[aria-label="Phone"]').getAttribute('aria-pressed')) === 'true', 'on a phone’s screen');
+check((await p.locator('[aria-label="Size"] button:text-is("Phone")').getAttribute('aria-pressed')) === 'true', 'on a phone’s screen');
 const names = await tabNames();
 check(
-  JSON.stringify(names) === JSON.stringify(['App.jsx', 'kbach.config.js', 'native-styles.js']),
-  'its tabs: App.jsx and kbach.config.js, then native-styles.js apart (no index.html or kbach.css; the setup files open from the Explorer) ' + JSON.stringify(names),
+  JSON.stringify(names) === JSON.stringify(['App.jsx']),
+  'it opens on App.jsx alone (everything else is under All files) ' + JSON.stringify(names),
 );
 const tree = await p.locator('nav[aria-label="Explorer"] button[data-path]').evaluateAll((els) => els.map((e) => e.dataset.path));
 check(['App.jsx', 'app.json', 'index.js', 'kbach.config.js', 'babel.config.js', 'package.json', '.gitignore', 'README.md', 'components/', 'lib/'].every((x) => tree.includes(x)) && !tree.includes('index.html') && !tree.includes('native-styles.js'), 'the Explorer has an Expo app’s files, and the example’s folders ' + JSON.stringify(tree));
@@ -52,21 +54,18 @@ const appJson = await p.$$eval('.cm-editor:visible .cm-line', (ls) => ls.map((l)
 check(/"userInterfaceStyle": "automatic"/.test(appJson) && /"slug": "[a-z-]+"/.test(appJson), 'app.json: the app’s name, and "userInterfaceStyle": "automatic" ' + JSON.stringify(appJson.slice(0, 160)));
 await p.locator('nav[aria-label="Explorer"] button[data-path="App.jsx"]').click();
 await p.waitForTimeout(300);
-const title = await styleOf('Morning, Ana', ['fontSize', 'fontFamily']);
-check(title?.fontSize === '30px' && title?.fontFamily.includes('Outfit_800ExtraBold'), 'className becomes the phone’s style: text-3xl, and font-sans-heavy the font file’s name ' + JSON.stringify(title));
+const title = await styleOf('Good morning, Sam', ['fontSize', 'fontFamily']);
+check(title?.fontSize === '20px' && title?.fontFamily.includes('Geist_600SemiBold'), 'className becomes the phone’s style: text-xl, and font-sans-semibold the font file’s name ' + JSON.stringify(title));
 const classes = await canvas.locator('body').evaluate(() => ({ classes: document.querySelectorAll('#root [class*="text-"], #root [class*="bg-"]').length, kbachCss: !!document.querySelector('style#kb-first') }));
 check(classes.classes === 0 && !classes.kbachCss, 'there are no Kbach classes or Kbach CSS in the preview: style objects only, as on a phone ' + JSON.stringify(classes));
 const light = await screenBg();
-await p.click('button[aria-label="Preview in dark mode"]');
+await menu(p, 'dark');
 await p.waitForTimeout(600);
 const dark = await screenBg();
-check(light === 'rgb(242, 242, 238)' && dark === 'rgb(11, 12, 13)', 'the moon button switches the app to dark: bg-screen, a { light, dark } color in kbach.config.js, follows (' + light + ' → ' + dark + ')');
-await p.click('button[aria-label="Preview in light mode"]');
+check(light === 'rgb(246, 246, 243)' && dark === 'rgb(13, 14, 16)', 'the menu switches the app to dark: bg-canvas, a { light, dark } color in kbach.config.js, follows (' + light + ' → ' + dark + ')');
+await menu(p, 'dark');
 await p.waitForTimeout(600);
 check((await screenBg()) === light, 'and back to light');
-const apart = await p.locator('[role="tablist"][aria-label="Files"] [role="tab"]').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e.parentElement).marginLeft)));
-check(apart.filter((m) => m > 0).length === 1 && apart[apart.length - 1] > 0, 'Kbach’s output (native-styles.js) is set apart from the project’s files ' + JSON.stringify(apart));
-check(await p.locator('button[aria-label="Inspect"]').isDisabled(), 'Inspect is off: the elements have style objects, not classes');
 
 // --- the setup files: each opens from the Explorer, in a tab of its own ---
 const fromExplorer = async (path) => {
@@ -102,15 +101,14 @@ const box = await canvas.getByText('Box').evaluate((e) => {
 check(box.display === 'flex' && box.filter === 'none' && box.bg === 'rgb(16, 185, 129)', 'grid and blur do nothing either; bg-emerald-6 does ' + JSON.stringify(box));
 
 // --- Share: the link keeps the kind ---
-await p.click('button[aria-label="Share"]');
+await p.click('button:text-is("Share")');
 await p.waitForURL(/mode=native/, { timeout: 10000 });
 await canvas.getByText('Phone only').waitFor({ timeout: 40000 });
 check((await kind('React Native').getAttribute('aria-pressed')) === 'true', 'Share’s link has mode=native, and opens the app again');
 
 // --- download: an Expo app ---
-await p.click('button[aria-label="More"]');
 const dl = p.waitForEvent('download');
-await p.click('[role="menuitem"]:has-text("Download")');
+await menu(p, 'download');
 const file = await dl;
 const zip = Object.fromEntries(Object.entries(unzipSync(readFileSync(await file.path()))).map(([k, v]) => [k, strFromU8(v)]));
 const inZip = (name) => zip['kbach-playground/' + name] ?? '';
@@ -129,33 +127,57 @@ await kind('React').click();
 await p.waitForTimeout(2000);
 const reactNames = await tabNames();
 check(
-  JSON.stringify(reactNames) === JSON.stringify(['src/App.jsx', 'index.html', 'kbach.config.js', 'src/kbach.css', 'native-styles.js']),
-  'React’s tabs are the files written in, by their paths in a Vite project (src/App.jsx …), Kbach’s outputs last ' + JSON.stringify(reactNames),
+  JSON.stringify(reactNames) === JSON.stringify(['src/App.jsx']),
+  'React opens on src/App.jsx, by its path in a Vite project ' + JSON.stringify(reactNames),
 );
-await p.goto(BASE + '/playground?k=2#example=aurora', { waitUntil: 'networkidle' });
+await p.goto(BASE + '/playground?k=2#example=tempo', { waitUntil: 'networkidle' });
 await kind('React Native').click();
-await canvas.getByText('Notes that').first().waitFor({ timeout: 40000 });
-check((await p.locator('button[aria-haspopup="dialog"]').textContent()).includes('Aurora'), 'on an example, React Native opens the same design made for a phone');
-// its Expo packages (the preview has stand-ins): a font file by its name, a gradient, a blur
+await canvas.getByText('Updated every Friday').first().waitFor({ timeout: 40000 });
+check((await p.locator('button[title="Open another design"]').textContent()).includes('Tempo'), 'on an example, React Native opens the same design made for a phone');
+// Expo packages (the preview has stand-ins): the design's font files and gradients, then a page of
+// its own for the blur and the mask, which no design uses
+const EXPO = `import { Text, View } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import MaskedView from '@react-native-masked-view/masked-view';
+
+export default function App() {
+  return (
+    <View className="flex-1 gap-4 p-6 pt-20">
+      <BlurView intensity={40} className="h-20" />
+      <MaskedView style={{ height: 60 }} maskElement={<LinearGradient colors={['black', 'transparent']} style={{ flex: 1 }} />}>
+        <Text>Fades away</Text>
+      </MaskedView>
+    </View>
+  );
+}
+`;
 const expoWorks = () => canvas.locator('body').evaluate(() => {
-  // (its bar blurs what scrolls under it, once something does)
-  for (const e of document.querySelectorAll('#root div')) if (e.scrollHeight > e.clientHeight + 500 && getComputedStyle(e).overflowY === 'auto') e.scrollTop = 300;
   const all = [...document.querySelectorAll('#root *')].map((e) => getComputedStyle(e));
   return { fonts: [...document.fonts].filter((f) => f.status === 'loaded').length, gradient: all.some((c) => c.backgroundImage.startsWith('linear-gradient')), blur: all.some((c) => c.backdropFilter?.includes('blur')), mask: all.some((c) => (c.maskImage || c.webkitMaskImage || '').includes('gradient')) };
 });
-let expo;
-for (let i = 0; i < 40 && !expo?.blur; i++) {
-  await p.waitForTimeout(250);
-  expo = await expoWorks().catch(() => null); // (the page before it may still be there)
-}
-check(expo.fonts > 1 && expo.gradient && expo.blur && expo.mask, 'its Expo packages work: fonts, gradients, blur and masks ' + JSON.stringify(expo));
+/** The page's look once `done` says so (the page before it may still be there). */
+const expoOnce = async (done) => {
+  let v = null;
+  for (let i = 0; i < 60 && !(v && done(v)); i++) {
+    await p.waitForTimeout(250);
+    v = await expoWorks().catch(() => null);
+  }
+  return v;
+};
+const own = await expoOnce((v) => v.fonts > 1 && v.gradient);
+check(own?.fonts > 1 && own.gradient, 'its Expo packages work: fonts and gradients ' + JSON.stringify(own));
+await openTab('App.jsx');
+await p.fill('.cm-editor:visible .cm-content', EXPO);
+const extra = await expoOnce((v) => v.blur && v.mask);
+check(extra?.blur && extra.mask, 'and a page’s own: blur and masks ' + JSON.stringify(extra));
 
 // --- the gallery ---
-await p.click('button[title^="Examples"]');
-await p.click('[role="group"][aria-label="Examples for"] button[aria-label="React Native"]');
-const cards = await p.locator('[role="dialog"][aria-label="Examples"] ul li').count();
-const pics = await p.locator('[role="dialog"][aria-label="Examples"] ul img').evaluateAll((imgs) => imgs.filter((i) => i.offsetParent).map((i) => i.getAttribute('src')));
-check(cards === 10 && ['aurora', 'flow', 'ledger', 'stride', 'mint', 'basil'].every((id) => pics.some((s) => s.startsWith('/playground/' + id))), 'the gallery’s React Native list: the blank card and the 9 React Native examples, with their pictures (' + cards + ' cards, ' + pics.join(', ') + ')');
+await p.click('button[aria-haspopup="dialog"]:visible');
+await p.click('[role="group"][aria-label="Designs for"] button:text-is("React Native")');
+const cards = await p.locator('[role="dialog"][aria-label="Designs"] ul li').count();
+const pics = await p.locator('[role="dialog"][aria-label="Designs"] ul img').evaluateAll((imgs) => imgs.filter((i) => i.offsetParent).map((i) => i.getAttribute('src')));
+check(cards === 4 && ['atelier', 'ledger', 'tempo'].every((id) => pics.some((s) => s.startsWith('/playground/' + id))), 'the gallery’s React Native list: the blank card and the 3 React Native examples, with their pictures (' + cards + ' cards, ' + pics.join(', ') + ')');
 
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();

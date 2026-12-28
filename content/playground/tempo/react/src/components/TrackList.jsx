@@ -1,12 +1,13 @@
+import { memo } from 'react';
 import { Icon } from '@kbach/icons/react';
 
 import { TrackRow } from './TrackRow';
 
 /** The songs, with a header row; a song starts on a click on its number or a double click. */
-export function TrackList({ tracks, player }) {
+export const TrackList = memo(function TrackList({ tracks, player }) {
   return (
     <section className="px-3 pb-8 sm:px-5">
-      <div className="grid grid-cols-[2rem_1fr_auto] gap-4 border-b border-hairline px-3 pb-2 text-xs font-semibold tracking-wider text-faint uppercase sm:grid-cols-[2rem_1.4fr_1fr_auto]">
+      <div className="grid grid-cols-[2rem_1fr_4.5rem] gap-4 border-b border-hairline px-3 pb-2 text-xs font-semibold tracking-wider text-faint uppercase sm:grid-cols-[2rem_1.4fr_1fr_4.5rem]">
         <span className="text-center">#</span>
         <span>Title</span>
         <span className="max-sm:hidden">Plays</span>
@@ -28,4 +29,4 @@ export function TrackList({ tracks, player }) {
       </ol>
     </section>
   );
-}
+});

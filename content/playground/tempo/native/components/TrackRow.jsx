@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { clsx } from '@kbach/react-native';
 import { Icon } from '@kbach/icons/react-native';
 
-import { clock } from '../lib/time';
+import { clock, count } from '../lib/time';
 import { Cover } from './Cover';
 import { Equalizer } from './Equalizer';
 
@@ -34,7 +34,7 @@ export function TrackRow({ track, n, current, playing, onPlay }) {
           </Text>
         )}
       </View>
-      <View className="flex-1 flex-row items-center gap-3">
+      <View className="flex-[1.4] flex-row items-center gap-3">
         <Cover art={track.art} size={40} className="rounded-md" />
         <View className="flex-1">
           <Text
@@ -51,7 +51,13 @@ export function TrackRow({ track, n, current, playing, onPlay }) {
           </Text>
         </View>
       </View>
-      <View className="flex-row items-center gap-3">
+      <Text
+        numberOfLines={1}
+        className="flex-1 font-sans text-sm leading-5 text-faint max-sm:hidden"
+      >
+        {count(track.plays)}
+      </Text>
+      <View className="flex-row items-center justify-end gap-3 min-[360px]:w-[72px]">
         <Pressable
           onPress={() => setLiked((l) => !l)}
           aria-label={liked ? 'Unlike' : 'Like'}

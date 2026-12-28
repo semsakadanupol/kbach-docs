@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { clsx } from '@kbach/react';
-import { PHONE_MAX, SIDE_BY_SIDE_MIN } from '../playground/panes';
+import { ONE_VIEW_MAX } from '../playground/panes';
 import { Logo } from './Logo';
 
 // What shows while the playground's code loads: its outline, in the reader's saved layout and
@@ -21,17 +21,15 @@ function read(key: string): string | null {
   }
 }
 
-/** `phone`: the preview alone, with the Code / Preview bar under it. `auto`: the built page, which doesn't know the window: CSS picks (below). */
+/** `phone`: the result alone, with the Result / Code / Inspect bar under it. `auto`: the built page, which doesn't know the window: CSS picks (below). */
 type Layout = { code: 'left' | 'right' | 'top' | 'bottom' | 'phone' | 'auto'; split: number };
 
 /** Where the code sits and how much room it takes, as the playground will lay it out. */
 function layout(): Layout {
   const saved = read(LAYOUT_KEY);
   let code: Layout['code'] = saved === 'right' || saved === 'top' || saved === 'bottom' ? saved : 'left';
-  // the playground's content width: the window less its padding (p-2, md:p-3)
-  const width = window.innerWidth - (window.innerWidth >= 768 ? 24 : 16);
-  if (width < PHONE_MAX) code = 'phone';
-  else if (width < SIDE_BY_SIDE_MIN) code = code === 'left' ? 'top' : code === 'right' ? 'bottom' : code;
+  const width = window.innerWidth;
+  if (width < ONE_VIEW_MAX || window.matchMedia('(pointer: coarse)').matches) code = 'phone';
   const split = Math.min(75, Math.max(25, Number(read(SPLIT_KEY)) || 45));
   return { code, split };
 }
@@ -67,7 +65,7 @@ export function PlaygroundLoadingText() {
       style={code === 'auto' || code === 'phone' ? undefined : { [code]: split + '%' }}
       className={clsx(
         'pointer-events-none fixed inset-0 z-[51] grid place-items-center px-6 text-center text-lg font-medium text-muted',
-        code === 'auto' && 'left-[45%] max-[783px]:top-[45%] max-[783px]:left-0 max-[655px]:top-0',
+        code === 'auto' && 'left-[45%] max-[1023px]:left-0 pointer-coarse:left-0',
       )}
     >
       Loading the playground…
@@ -77,92 +75,72 @@ export function PlaygroundLoadingText() {
 
 export function PlaygroundLoading() {
   // The built page has no window or storage: it shows the default layout, the browser the reader's.
-  // A phone and a narrow window get theirs from CSS there, so nothing jumps when the page starts
-  // (655px and 783px: PHONE_MAX and SIDE_BY_SIDE_MIN, plus the padding).
+  // A phone and a tablet get theirs from CSS there, so nothing jumps when the page starts (1023px:
+  // under ONE_VIEW_MAX).
   const { code, split } = JSON.parse(useSyncExternalStore(noSubscription, savedLayout, () => DEFAULT)) as Layout;
   const horizontal = code === 'left' || code === 'right';
   const phone = code === 'phone';
   const auto = code === 'auto';
   return (
-    <div role="status" aria-label="Loading the playground" className="fixed inset-0 z-50 flex flex-col bg-page p-2 md:p-3">
-      {/* the site's bar with the project's things in it: the menu (under lg), the brand, the
-          example, the kind of page; then the site's links, Layout, ⋯, the theme, GitHub and Share */}
-      <div className="relative -mx-2 -mt-2 mb-2 shrink-0 border-b border-line md:-mx-3 md:-mt-3 md:mb-3">
-        <div className="px-4 sm:px-6">
-          <div className="@container flex h-14 items-center gap-1 sm:gap-2">
-            <span className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="size-5 shrink-0 animate-pulse rounded bg-raised lg:hidden" />
+    <div role="status" aria-label="Loading the playground" className="fixed inset-0 z-50 flex flex-col bg-page">
+      {/* the header: the site's menu (under lg), the brand, the design, its kind; the site's links;
+          the theme, GitHub, Menu and Share */}
+      <div className="relative shrink-0 border-b border-line">
+        <div className="@container flex h-14 items-center gap-2 px-4">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="size-5 shrink-0 animate-pulse rounded bg-raised lg:hidden" />
+            <span className="hidden @min-[26rem]:block">
               <Logo source={64} shown={28} className="size-7 rounded-md ring-1 ring-gold/30" />
-              <span className="ml-3 h-5 w-20 animate-pulse rounded-full bg-raised" />
-              <span className="ml-2 hidden h-7 w-44 animate-pulse rounded-lg bg-raised @min-[44rem]:block" />
             </span>
-            <span className="hidden shrink-0 animate-pulse gap-6 px-3 lg:flex">
-              <span className="h-3 w-9 rounded-full bg-raised" />
-              <span className="h-3 w-9 rounded-full bg-raised" />
-              <span className="h-3 w-20 rounded-full bg-raised" />
-            </span>
-            <span className="flex shrink-0 animate-pulse items-center justify-end gap-3 xl:flex-1">
-              <span className="hidden size-5 rounded-full bg-raised @min-[30rem]:block" />
-              <span className="size-5 rounded-full bg-raised" />
-              <span className="hidden size-5 rounded-full bg-raised @min-[20rem]:block" />
-              <span className="hidden size-5 rounded-full bg-raised @min-[48rem]:block" />
-              <span className="ml-1 size-9 rounded-lg bg-accent/30 pointer-coarse:size-11" />
-            </span>
-          </div>
+            <span className="ml-2 h-5 w-20 animate-pulse rounded-full bg-raised" />
+            <span className="ml-3 hidden h-9 w-56 animate-pulse rounded-lg bg-raised min-[1024px]:block pointer-coarse:hidden" />
+          </span>
+          <span className="hidden shrink-0 animate-pulse gap-6 px-3 lg:flex">
+            <span className="h-3 w-9 rounded-full bg-raised" />
+            <span className="h-3 w-9 rounded-full bg-raised" />
+            <span className="h-3 w-20 rounded-full bg-raised" />
+          </span>
+          <span className="flex shrink-0 animate-pulse items-center justify-end gap-3 xl:flex-1">
+            <span className="hidden size-5 rounded-full bg-raised @min-[20rem]:block" />
+            <span className="hidden size-5 rounded-full bg-raised @min-[36rem]:block" />
+            <span className="h-3 w-10 rounded-full bg-raised" />
+            <span className="ml-1 h-9 w-16 rounded-lg bg-accent/30 pointer-coarse:h-11" />
+          </span>
         </div>
       </div>
 
-      <div
-        className={clsx(
-          'flex min-h-0 flex-1',
-          auto ? 'flex-row max-[783px]:flex-col' : horizontal ? (code === 'right' ? 'flex-row-reverse' : 'flex-row') : code === 'bottom' ? 'flex-col-reverse' : 'flex-col',
-        )}
-      >
-        {/* the editor: its tabs, lines and gold status bar (a phone opens on the preview) */}
+      <div className={clsx('flex min-h-0 flex-1', auto ? 'flex-row' : horizontal ? (code === 'right' ? 'flex-row-reverse' : 'flex-row') : code === 'bottom' ? 'flex-col-reverse' : 'flex-col')}>
+        {/* the code: its files, lines, and the line under them (a phone or a tablet opens on the result) */}
         <div
           data-pane="code"
           style={auto ? undefined : horizontal ? { width: split + '%' } : { height: split + '%' }}
-          className={clsx('min-h-0 shrink-0 flex-col overflow-hidden rounded-md border border-(--ed-border) bg-(--ed-bg)', phone ? 'hidden' : 'flex', auto && 'w-[45%] max-[783px]:h-[45%] max-[783px]:w-auto max-[655px]:hidden')}
+          className={clsx('min-h-0 shrink-0 flex-col overflow-hidden bg-(--ed-bg)', phone ? 'hidden' : 'flex', auto && 'w-[45%] max-[1023px]:hidden pointer-coarse:hidden')}
         >
-          <div className="flex h-[35px] shrink-0 items-center bg-(--ed-tabs) px-3">
-            <span className="flex animate-pulse items-center gap-5">
-              <span className="h-2 w-16 rounded-full bg-(--ed-skeleton)" />
-              <span className="h-2 w-10 rounded-full bg-(--ed-skeleton)" />
-              <span className="h-2 w-14 rounded-full bg-(--ed-skeleton)" />
-              <span className="h-2 w-10 rounded-full bg-(--ed-skeleton)" />
+          <div className="flex h-12 shrink-0 items-center border-b border-line bg-page px-4">
+            <span className="flex flex-1 animate-pulse items-center gap-6">
+              <span className="h-2.5 w-16 rounded-full bg-raised" />
+              <span className="h-2.5 w-12 rounded-full bg-raised" />
+              <span className="ml-auto h-2.5 w-16 rounded-full bg-raised" />
             </span>
           </div>
           <EditorLines />
-          <div className="h-6 shrink-0 bg-gold" />
+          <div className="h-9 shrink-0 border-t border-line bg-page pointer-coarse:h-11" />
         </div>
 
-        {/* the drag bar's room (as PlaygroundParts' Splitter: w-3 beside, h-4 between) */}
-        {!phone && <span className={clsx('shrink-0', auto ? 'w-3 max-[783px]:h-4 max-[783px]:w-auto max-[655px]:hidden' : horizontal ? 'w-3' : 'h-4')} />}
-
-        {/* the preview: its toolbar, and the page area */}
-        <div data-pane="output" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-card">
-          <div className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-2 py-1.5">
-            <span className="h-7 w-20 animate-pulse rounded-md bg-card" />
-            <span className="h-4 w-14 animate-pulse rounded-full bg-raised" />
-            <span className="ml-2 flex animate-pulse gap-2">
-              <span className="size-5 rounded-full bg-raised" />
-              <span className="size-5 rounded-full bg-raised" />
-              <span className="size-5 rounded-full bg-raised" />
-            </span>
-            {/* Auto-run and Reload, at the end */}
-            <span className="ml-auto flex animate-pulse items-center gap-2">
-              <span className="h-5 w-20 rounded-full bg-raised" />
-              <span className="size-5 rounded-full bg-raised" />
-            </span>
+        {/* the result: its bar, and the page */}
+        <div data-pane="output" className={clsx('flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden', horizontal || auto ? 'border-l border-line max-[1023px]:border-l-0 pointer-coarse:border-l-0' : !phone && 'border-t border-line')}>
+          <div className="flex h-12 shrink-0 items-center border-b border-line bg-page px-2">
+            <span className="h-9 w-60 animate-pulse rounded-lg bg-raised" />
+            <span className="ml-auto hidden h-2.5 w-12 animate-pulse rounded-full bg-raised sm:block" />
           </div>
-          <div className="min-h-0 flex-1 bg-panel [background-image:radial-gradient(circle,rgb(127_127_127/0.16)_1px,transparent_1px)] [background-size:16px_16px]" />
+          <div className="min-h-0 flex-1 bg-panel" />
         </div>
       </div>
 
-      {/* a phone's Code / Preview bar (as PlaygroundParts' PhoneBar: pt-2, an h-11 button in p-1) */}
+      {/* a phone's Result / Code / Inspect bar (as PlaygroundParts' PhoneBar) */}
       {(phone || auto) && (
-        <div data-pane="phone-bar" className={clsx('shrink-0 pt-2', auto && 'min-[656px]:hidden')}>
-          <div className="h-[52px] animate-pulse rounded-2xl bg-raised" />
+        <div data-pane="phone-bar" className={clsx('shrink-0 border-t border-line bg-page px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]', auto && 'min-[1024px]:pointer-fine:hidden')}>
+          <div className="h-[52px] animate-pulse rounded-xl bg-raised" />
         </div>
       )}
     </div>

@@ -1,5 +1,6 @@
 // cover(art, classes): an album cover with no picture: gradients and a few shapes, one design per
-// art. A function that gives its HTML: every component with a cover puts it in its own.
+// art. A function that gives its HTML: every component with a cover puts it in its own, with its size
+// and how round it is.
 const BACK = {
   sunset: 'bg-linear-to-b from-amber-4 via-orange-5 to-rose-7',
   ocean: 'bg-linear-to-br from-cyan-3 via-sky-6 to-indigo-9',
@@ -28,7 +29,7 @@ const HORIZON = {
 };
 
 export const cover = (art, classes) => `
-  <div class="relative isolate shrink-0 overflow-hidden rounded-md ${BACK[art]} ${classes}">
+  <div class="relative isolate shrink-0 overflow-hidden ${BACK[art]} ${classes}">
     <span class="absolute rounded-full ${SUN[art]}"></span>
     <span class="absolute inset-x-0 bottom-0 ${HORIZON[art]}"></span>
     <span class="absolute inset-0 bg-linear-to-t from-black/20 to-transparent mix-blend-multiply"></span>

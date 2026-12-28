@@ -26,7 +26,7 @@ class PlaylistHero extends HTMLElement {
           <kb-icon name="play" variant="solid" class="size-6"></kb-icon>
         </button>
         <button aria-label="Shuffle" class="ctrl-btn"><kb-icon name="shuffle" class="size-5"></kb-icon></button>
-        <button aria-label="More" class="ctrl-btn text-xl tracking-widest">···</button>
+        <button aria-label="More" class="ctrl-btn"><kb-icon name="more-horizontal" class="size-5"></kb-icon></button>
       </div>`;
     const button = this.querySelector('[data-toggle]');
     button.addEventListener('click', () => player.toggle());

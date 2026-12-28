@@ -31,7 +31,7 @@ export function Field({
   const wrong = problem !== '' && !focused && (left || !!show);
   return (
     <View>
-      <Text className="font-sans-semibold text-sm leading-5 text-ink">{label}</Text>
+      <Text className="font-sans-semibold text-sm leading-[22px] text-ink">{label}</Text>
       <TextInput
         value={value}
         onChangeText={onChange}

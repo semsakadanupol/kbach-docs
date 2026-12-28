@@ -49,32 +49,33 @@ async function compare(viewport, saved) {
   await p.waitForSelector('section[aria-label="Code"]', { state: 'attached', timeout: 15000 });
   await p.waitForTimeout(800);
   const [code] = await boxes('section[aria-label="Code"]');
-  const [output] = await boxes('section[aria-label="Output"]');
+  const [output] = await boxes('section[aria-label="Result"]');
   const [bar] = await boxes('nav[aria-label="Playground view"]');
+  const status = await p.$eval('section[aria-label="Code"] > div:last-of-type', (e) => getComputedStyle(e).backgroundColor);
   await ctx.close();
-  return { loading, code, output, bar };
+  return { loading, code, output, bar, status };
 }
 const near = (a, b, px = 1) => Math.abs(a.x - b.x) <= px && Math.abs(a.y - b.y) <= px && Math.abs(a.w - b.w) <= px && Math.abs(a.h - b.h) <= px;
 
 for (const [name, viewport, saved] of [
   ['wide, the default (code left)', { width: 1440, height: 900 }, {}],
   ['wide, code right at 60%', { width: 1440, height: 900 }, { 'kbach-playground-panes': 'right', 'kbach-playground-split': '60' }],
-  ['narrow (stacked)', { width: 720, height: 900 }, {}],
-  ['phone (the preview alone, the Code / Preview bar under it)', { width: 390, height: 844 }, {}],
+  ['a tablet (as a phone)', { width: 820, height: 1180 }, {}],
+  ['phone (the preview alone, the Result / Code / Inspect bar under it)', { width: 390, height: 844 }, {}],
 ]) {
   const r = await compare(viewport, saved);
   // a phone opens on the preview: no editor in either, and the bar where the real one lands
-  const phone = viewport.width < 640;
+  const phone = viewport.width < 1024;
   const hiddenBox = { x: 0, y: 0, w: 0, h: 0 };
   check(
-    (phone ? near(r.loading.code, hiddenBox) && near(r.code, hiddenBox) && r.loading.bar && r.bar && Math.abs(r.loading.bar.y + 8 - r.bar.y) <= 1 && Math.abs(r.loading.bar.h - 8 - r.bar.h) <= 1 : near(r.loading.code, r.code)) && near(r.loading.output, r.output),
+    (phone ? near(r.loading.code, hiddenBox) && near(r.code, hiddenBox) && r.loading.bar && r.bar && Math.abs(r.loading.bar.y + 7 - r.bar.y) <= 1 && Math.abs(r.loading.bar.h - 13 - r.bar.h) <= 1 : near(r.loading.code, r.code)) && near(r.loading.output, r.output),
     name + ': the placeholder’s editor and preview sit where the real ones land ' + JSON.stringify(r),
   );
 }
 
-// and it looks like the playground: the gold status bar, on the page's background
+// and it looks like the playground: the line under the code on the page's own background
 const r = await compare({ width: 1280, height: 800 }, {});
-check(r.loading.status === 'rgb(199, 162, 93)', 'the placeholder’s editor has the gold status bar (' + r.loading.status + ')');
+check(r.loading.status === r.status, 'the line under the placeholder’s code has the real one’s color (' + r.loading.status + ')');
 // lines sized by w-2/5-style classes kept in a plain array get their CSS too
 check(r.loading.lines.length === 10 && r.loading.lines.every((w) => w > 20), 'every code line in the placeholder is drawn (' + r.loading.lines.join(', ') + ')');
 

@@ -15,12 +15,22 @@ const NAV: { label: string; icon: IconName; count?: number }[] = [
 ];
 const WIDTH = 256;
 
+/** The menu on the left of a wide screen: always there. */
+export function Sidebar() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ width: WIDTH + insets.left }} className="border-r border-line bg-surface">
+      <Menu />
+    </View>
+  );
+}
+
 /**
- * The menu, a drawer from the left. It closes with its ✕, a tap beside it, Android's back button or
+ * The same menu on a narrow screen, a drawer from the left. It closes with its ✕, a tap beside it, Android's back button or
  * a link picked, and slides away before its Modal goes. It runs the screen's full height, so it
  * keeps clear of the status bar and the home bar (the insets).
  */
-export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SidebarDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const [at] = useState(() => new Animated.Value(0));
   // on the screen: from the moment it opens until it has slid away
@@ -56,67 +66,75 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         }}
         className="absolute inset-y-0 left-0 border-r border-line bg-surface"
       >
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-          <View
-            style={{
-              paddingTop: Math.max(16, insets.top),
-              paddingBottom: Math.max(16, insets.bottom),
-              paddingLeft: Math.max(16, insets.left),
-            }}
-            className="flex-1 pr-4"
-          >
-            <View className="flex-row items-center gap-2.5 px-2">
-              <View className="size-8 items-center justify-center rounded-xl bg-brand">
-                <Text className="font-mono-medium text-sm leading-5 text-white dark:text-black">
-                  L
-                </Text>
-              </View>
-              <Text className="flex-1 font-sans-semibold text-[17px] leading-6 tracking-[-0.4px] text-ink">
-                Ledger
-              </Text>
-              <Pressable onPress={onClose} aria-label="Close menu" className="icon-btn -mr-2">
-                <Icon name="close" className="size-5 text-muted" />
-              </Pressable>
-            </View>
-
-            <View className="mt-8 gap-1">
-              {NAV.map((item, i) => (
-                <Pressable
-                  key={item.label}
-                  onPress={onClose}
-                  className={clsx(
-                    'h-11 flex-row items-center gap-3 rounded-xl px-3 active:bg-raised',
-                    i === 0 && 'bg-raised',
-                  )}
-                >
-                  <Icon
-                    name={item.icon}
-                    className={clsx('size-[18px]', i === 0 ? 'text-brand' : 'text-muted')}
-                  />
-                  <Text
-                    className={clsx(
-                      'flex-1 font-sans-medium text-sm leading-5',
-                      i === 0 ? 'text-ink' : 'text-muted',
-                    )}
-                  >
-                    {item.label}
-                  </Text>
-                  {item.count && (
-                    <View className="rounded-full bg-brand/15 px-2">
-                      <Text className="font-sans-semibold text-xs leading-4 text-brand">
-                        {item.count}
-                      </Text>
-                    </View>
-                  )}
-                </Pressable>
-              ))}
-            </View>
-
-            <Upgrade />
-          </View>
-        </ScrollView>
+        <Menu onClose={onClose} />
       </Animated.View>
     </Modal>
+  );
+}
+
+/** What's in the menu, down the screen's full height. onClose: it's a drawer, with a ✕. */
+function Menu({ onClose }: { onClose?: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+      <View
+        style={{
+          paddingTop: Math.max(16, insets.top),
+          paddingBottom: Math.max(16, insets.bottom),
+          paddingLeft: Math.max(16, insets.left),
+        }}
+        className="flex-1 pr-4"
+      >
+        <View className="flex-row items-center gap-2.5 px-2 py-1.5">
+          <View className="size-8 items-center justify-center rounded-xl bg-brand">
+            <Text className="font-mono-medium text-sm leading-5 text-white dark:text-black">L</Text>
+          </View>
+          <Text className="flex-1 font-sans-semibold text-[17px] leading-6 tracking-[-0.4px] text-ink">
+            Ledger
+          </Text>
+          {onClose && (
+            <Pressable onPress={onClose} aria-label="Close menu" className="icon-btn -mr-2">
+              <Icon name="close" className="size-5 text-muted" />
+            </Pressable>
+          )}
+        </View>
+
+        <View className="mt-8 gap-1">
+          {NAV.map((item, i) => (
+            <Pressable
+              key={item.label}
+              onPress={onClose}
+              className={clsx(
+                'h-11 flex-row items-center gap-3 rounded-xl px-3 active:bg-raised',
+                i === 0 && 'bg-raised',
+              )}
+            >
+              <Icon
+                name={item.icon}
+                className={clsx('size-[18px]', i === 0 ? 'text-brand' : 'text-muted')}
+              />
+              <Text
+                className={clsx(
+                  'flex-1 font-sans-medium text-sm leading-5',
+                  i === 0 ? 'text-ink' : 'text-muted',
+                )}
+              >
+                {item.label}
+              </Text>
+              {item.count && (
+                <View className="rounded-full bg-brand/15 px-2">
+                  <Text className="font-sans-semibold text-xs leading-4 text-brand">
+                    {item.count}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+          ))}
+        </View>
+
+        <Upgrade />
+      </View>
+    </ScrollView>
   );
 }
 

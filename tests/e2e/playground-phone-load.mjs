@@ -9,7 +9,7 @@ const b = await chromium.launch();
 
 // the built page itself, its scripts off: a phone's layout on a phone, side by side on a wide window
 const plain = await b.newContext({ javaScriptEnabled: false });
-for (const [width, code, bar] of [[390, false, true], [720, true, false], [1200, true, false]]) {
+for (const [width, code, bar] of [[390, false, true], [720, false, true], [1200, true, false]]) {
   const p = await plain.newPage();
   await p.setViewportSize({ width, height: 800 });
   await p.goto(URL);
@@ -53,24 +53,24 @@ await p.getByRole('button', { name: /^Code/ }).tap();
 await p.waitForSelector('.cm-content:visible', { timeout: 20000 });
 check((await p.locator('.cm-content:visible').innerText()).includes('<!doctype html>'), 'Code opens index.html in the editor');
 await p.locator('.cm-content:visible').evaluate((el) => el.focus());
-await p.getByRole('button', { name: 'Preview' }).last().tap();
-check(await p.locator('iframe[title="Playground canvas"]').isVisible(), 'Preview shows the page again');
+await p.locator('nav[aria-label="Playground view"]').getByRole('button', { name: 'Result' }).tap();
+check(await p.locator('iframe[title="Playground canvas"]').isVisible(), 'Result shows the page again');
 check((await p.locator('.cm-editor').count()) > 0, 'and the editor stays (its undo history too)');
 
-// from the inspector straight to the code, the first time the editor is needed
+// from Edit straight to the code, the first time the editor is needed
 const q = await ctx.newPage();
 q.on('pageerror', (e) => errors.push(String(e)));
 await q.goto(URL, { waitUntil: 'networkidle' });
 await q.frameLocator('iframe[title="Playground canvas"]').locator('h1').waitFor({ timeout: 30000 });
-await q.getByRole('button', { name: 'Inspect' }).tap();
+await q.locator('nav[aria-label="Playground view"]').getByRole('button', { name: 'Inspect' }).tap();
 // (its corner: the middle of the first example's heading is a <span> in it)
 await q.frameLocator('iframe[title="Playground canvas"]').locator('h1').tap({ position: { x: 4, y: 4 } });
-// (the inspector's own button, in the preview's pane: the bar under it has a Code button too)
-await q.locator('section[aria-label="Output"]').getByRole('button', { name: 'Code', exact: true }).tap();
+// (Inspect's own button)
+await q.locator('section[aria-label="Result"]').getByRole('button', { name: 'Show in code' }).tap();
 await q.waitForSelector('.cm-content:visible', { timeout: 20000 });
 await q.waitForFunction(() => (window.getSelection()?.toString() ?? '').includes('<h1'), null, { timeout: 10000 }).catch(() => {});
 const picked = await q.evaluate(() => window.getSelection()?.toString() ?? '');
-check(picked.includes('<h1'), 'Go to code waits for the editor, then selects the element (' + picked.slice(0, 30) + ')');
+check(picked.includes('<h1'), 'Show in code waits for the editor, then selects the element (' + picked.slice(0, 30) + ')');
 
 // Code opened before the preview is ready: the loading words don't sit over the code
 const s = await ctx.newPage();

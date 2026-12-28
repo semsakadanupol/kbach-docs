@@ -7,7 +7,7 @@ const sparkline = (values, tone) => {
   const points = toPoints(values, 100, 32, Math.max(...values), Math.min(...values));
   const last = points[points.length - 1];
   return `
-    <svg viewBox="-2 -4 104 40" aria-hidden="true" class="h-9 w-24 min-w-0 shrink transition group-hover:scale-110 ${tone}">
+    <svg viewBox="-2 -4 104 40" aria-hidden="true" class="h-9 w-24 shrink-0 transition sm:w-14 2xl:w-24 group-hover:scale-110 ${tone}">
       <path d="${smoothPath(points)}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
       <circle cx="${last.x}" cy="${last.y}" r="3" fill="currentColor" />
     </svg>`;
@@ -28,7 +28,7 @@ class StatCard extends HTMLElement {
         </span>
       </div>
       <div class="mt-4 flex items-end justify-between gap-3">
-        <p class="font-mono text-2xl font-medium tracking-tight tabular-nums">${stat.kind === 'money' ? formatMoney(stat.value) : formatCount(stat.value)}</p>
+        <p class="font-mono text-2xl font-medium tracking-tight tabular-nums xl:text-xl 2xl:text-2xl">${stat.kind === 'money' ? formatMoney(stat.value) : formatCount(stat.value)}</p>
         ${sparkline(stat.series, good ? 'text-gain' : 'text-loss')}
       </div>`;
   }

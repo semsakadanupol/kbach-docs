@@ -4,6 +4,7 @@
 // whole.
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
+import { openFile } from './studio.js';
 
 const URL = 'http://localhost:5176/playground';
 const b = await chromium.launch();
@@ -17,7 +18,7 @@ const open = async (route) => {
   return p;
 };
 const ED = '.cm-editor:visible .cm-content';
-const tab = (p, name) => p.click('button[role="tab"]:has-text("' + name + '")');
+const tab = (p, name) => openFile(p, '' + name + '');
 const warned = (p) => p.$$eval('.cm-editor', (eds) => [...eds.find((e) => e.offsetParent).querySelectorAll('.cm-lintRange-warning')].map((e) => e.textContent));
 const swatches = (p) => p.$$eval('.cm-editor', (eds) => [...eds.find((e) => e.offsetParent).querySelectorAll('.cm-kb-swatch')].map((e) => e.style.background));
 /** Waits until `read` gives what `want` accepts (or 5s), then returns the last value read. */

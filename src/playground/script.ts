@@ -8,15 +8,21 @@ export type ScriptLang = 'js' | 'ts';
 export interface Compiled {
   /** The JavaScript to run, or null when it didn't compile. */
   code: string | null;
-  error?: { message: string; line: number | null };
+  error?: { message: string; line: number | null; column?: number | null };
 }
 
 /**
  * TypeScript → JavaScript, and JSX → JavaScript in React mode (react.ts; the automatic
- * runtime, imports from react/jsx-runtime), line numbers unchanged, then loop guards.
+ * runtime, imports from react/jsx-runtime), line numbers unchanged, then loop guards. `check`: read
+ * by Babel's parser first. Sucrase is quick but lets mistakes through (<div>…</p>, a name declared
+ * twice), and Babel's messages are the ones a React project shows.
  */
-export async function compileScript(source: string, lang: ScriptLang, opts: { guard?: boolean; jsx?: boolean; jsxImportSource?: string } = {}): Promise<Compiled> {
+export async function compileScript(source: string, lang: ScriptLang, opts: { guard?: boolean; jsx?: boolean; jsxImportSource?: string; check?: boolean } = {}): Promise<Compiled> {
   let js = source;
+  if (opts.check && opts.jsx) {
+    const error = await syntaxError(source, lang);
+    if (error) return { code: null, error };
+  }
   if (lang === 'ts' || opts.jsx) {
     try {
       const { transform } = await import('sucrase');
@@ -30,12 +36,26 @@ export async function compileScript(source: string, lang: ScriptLang, opts: { gu
       }).code;
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      const at = /\((\d+):\d+\)/.exec(message);
-      return { code: null, error: { message: message.replace(/\s*\(\d+:\d+\)\s*$/, ''), line: at ? Number(at[1]) : null } };
+      const at = /\((\d+):(\d+)\)/.exec(message);
+      return { code: null, error: { message: message.replace(/\s*\(\d+:\d+\)\s*$/, ''), line: at ? Number(at[1]) : null, column: at ? Number(at[2]) : null } };
     }
   }
   // the guard calls a helper only the playground's canvas has: an exported file goes without
   return { code: opts.guard === false ? js : guardLoops(js) };
+}
+
+/** What Babel's parser says is wrong with JSX or TSX, if anything. */
+async function syntaxError(source: string, lang: ScriptLang): Promise<Compiled['error']> {
+  // (not loaded, offline: Sucrase still finds most mistakes)
+  const babel = await import('@babel/parser').catch(() => null);
+  if (!babel) return undefined;
+  try {
+    babel.parse(source, { sourceType: 'module', plugins: lang === 'ts' ? ['jsx', 'typescript'] : ['jsx'] });
+  } catch (e) {
+    const { message, loc } = e as Error & { loc?: { line: number; column: number } };
+    return { message: message.replace(/\s*\(\d+:\d+\)\s*$/, ''), line: loc?.line ?? null, column: loc ? loc.column + 1 : null };
+  }
+  return undefined;
 }
 
 /**

@@ -51,11 +51,28 @@
     }
   }
 
+  /** What was logged as text, its %s, %d, %o and %c filled in as a browser does. */
+  function format(args) {
+    var rest = args.slice(1);
+    var first = args[0];
+    if (typeof first === 'string') {
+      first = first.replace(/%([sdifoOc%])/g, function (all, kind) {
+        if (kind === '%') return '%';
+        if (!rest.length) return all;
+        var value = rest.shift();
+        return kind === 'c' ? '' : kind === 'd' || kind === 'i' ? String(parseInt(value, 10)) : kind === 'f' ? String(parseFloat(value)) : show(value, kind === 's' ? 0 : 1);
+      });
+    }
+    return (args.length ? [first] : []).concat(rest).map(function (a) { return show(a, 0); }).join(' ');
+  }
+
   ['log', 'info', 'warn', 'error', 'debug'].forEach(function (level) {
     var original = console[level];
     console[level] = function () {
       var args = Array.prototype.slice.call(arguments);
-      post({ type: 'console', level: level === 'debug' ? 'log' : level, text: args.map(function (a) { return show(a, 0); }).join(' ') });
+      // (React's own advert for its browser extension: nothing to do with the page)
+      if (/Download the React DevTools/.test(args[0])) return;
+      post({ type: 'console', level: level === 'debug' ? 'log' : level, text: format(args) });
       return original.apply(console, args);
     };
   });
@@ -71,14 +88,98 @@
     return OFFSET > 0 && line >= 1 ? line : null;
   }
 
+  // --- errors: the console's line, and the whole error for the screen over the result ------------
+  // (errors.ts reads these; ErrorScreen.tsx draws it)
+  try {
+    Error.stackTraceLimit = 50;
+  } catch (e) {
+    // only Chrome's has it
+  }
+
+  // the project's files are data: URLs in the import map, named @play/<path>; the rest are libraries
+  var names = null;
+  function nameOf(url) {
+    if (!names) {
+      names = new Map();
+      try {
+        var imports = JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports;
+        for (var key in imports) names.set(imports[key], key);
+      } catch (e) {
+        // a page with no import map has no files of its own
+      }
+    }
+    return names.get(url) || null;
+  }
+
+  /** Where a URL and a line are: a file of the project (true: its main script), or a library. */
+  function placeOf(url, line) {
+    if (/^about:srcdoc/.test(url)) {
+      var own = line ? scriptLine(line) : null;
+      return own ? { file: true, line: own } : { lib: 'the preview' };
+    }
+    var name = nameOf(url);
+    if (name && name.indexOf('@play/') === 0) return { file: name.slice(6), line: line };
+    if (name) return { lib: name.replace(/\/(?:__phone|jsx-(?:dev-)?runtime)$/, '') };
+    var lib = /^https?:\/\/[^/]+\/(?:\*)?((?:@[^/@]+\/)?[^/@]+)@/.exec(url);
+    return { lib: lib ? lib[1] : null };
+  }
+
+  /** A stack as { name, file, lib, line } steps: Chrome's "at name (url:1:2)", others' "name@url:1:2". */
+  function framesOf(stack) {
+    var out = [];
+    String(stack || '').split('\n').forEach(function (row) {
+      var at = row.search(/(?:data:|https?:|about:|blob:)/);
+      var name = (at < 0 ? row : row.slice(0, at)).replace(/^\s*at\s+/, '').replace(/[@(\s]+$/, '').replace(/^(?:async|new)\s+/, '').replace(/^(?:Object|Module|exports)\./, '');
+      // (React has no place for a component that uses no hooks, only its name)
+      if (at < 0) {
+        if (/^[A-Z]\w*$/.test(name.replace(/[\s(<].*$/, ''))) out.push({ name: name.replace(/[\s(<].*$/, ''), file: null, lib: null, line: null });
+        return;
+      }
+      var end = /:(\d+):(\d+)\)?\s*$/.exec(row);
+      var url = end ? row.slice(at, end.index) : row.slice(at);
+      var place = placeOf(url, end ? Number(end[1]) : null);
+      out.push({ name: name === '<anonymous>' || name === 'module code' ? '' : name, file: place.file || null, lib: place.lib || null, line: place.line || null });
+    });
+    return out;
+  }
+
+  var seen = new WeakSet();
+  /** Tells the playground: `where` is what the browser says of an error with no stack (a typo). */
+  function report(error, where, componentStack) {
+    if (error && typeof error === 'object') {
+      if (seen.has(error)) return;
+      seen.add(error);
+    }
+    where = where || {};
+    var is = error instanceof Error || (error && typeof error.message === 'string');
+    var name = is ? error.name || 'Error' : /^(?:Uncaught )?(\w*Error): /.test(where.message || '') ? RegExp.$1 : '';
+    var message = is ? error.message : where.message ? where.message.replace(/^(?:Uncaught )?(?:\w*Error: )?/, '') : show(error, 0);
+    var stack = is ? framesOf(error.stack).filter(function (f) { return f.file || f.lib; }) : [];
+    var place = where.url && !stack.some(function (f) { return f.file; }) ? placeOf(where.url, where.line) : {};
+    var components = framesOf(componentStack).filter(function (f) { return !f.lib; });
+    var top = stack.filter(function (f) { return f.file; })[0] || place;
+    var says = (where.promise ? 'Unhandled promise rejection: ' : 'Uncaught ') + (name && !where.promise ? name + ': ' : '') + message;
+    post({ type: 'console', level: 'error', text: says, line: top.line || null, file: typeof top.file === 'string' ? top.file : null });
+    post({ type: 'problem', name: name, message: message, file: place.file || null, line: place.line || null, column: place.file ? where.column : null, stack: stack, components: components });
+  }
+
   window.addEventListener('error', function (e) {
-    var line = e.error && typeof e.error.kbLine === 'number' ? e.error.kbLine : e.lineno ? scriptLine(e.lineno) : null;
-    post({ type: 'console', level: 'error', text: e.message || 'Error', line: line });
-  });
+    // (capture: a script that couldn't be fetched says so on its own element, with no message)
+    if (e.target && e.target !== window) {
+      if (e.target.tagName === 'SCRIPT' && e.target.type === 'module') report(null, { message: 'A package the page imports didn’t load. Check your connection, then run it again.' });
+      return;
+    }
+    // (a browser's own notice, not an error in the page)
+    if (/^ResizeObserver loop/.test(e.message)) return;
+    report(e.error, { message: e.message, url: e.filename, line: e.lineno, column: e.colno });
+  }, true);
   window.addEventListener('unhandledrejection', function (e) {
-    var r = e.reason;
-    post({ type: 'console', level: 'error', text: 'Unhandled promise rejection: ' + (r && r.message ? r.message : show(r, 0)) });
+    report(e.reason, { promise: true });
   });
+  // React's: what a component throws while it's drawn, with the components around it (withMount)
+  window.__kbRoot = {
+    onUncaughtError: function (error, info) { report(error, null, info && info.componentStack); },
+  };
 
   // dialogs can't open in the sandbox; say what they would have shown
   window.alert = function (m) {
@@ -102,9 +203,7 @@
     loopLast = now;
     if (now - loopStart > 2000) {
       loopLast = 0;
-      var err = new RangeError('Stopped the loop on line ' + line + ': it ran for over 2 seconds without a break (an infinite loop?)');
-      err.kbLine = line; // thrown from here, but it's the script's line that matters
-      throw err;
+      throw new RangeError('Stopped the loop on line ' + line + ': it ran for over 2 seconds without a break (an infinite loop?)');
     }
   };
 
@@ -160,6 +259,8 @@
   }
   function schedule() {
     flattenGroups();
+    var own = document.querySelectorAll('[style*="safe-area-inset-"]');
+    for (var i = 0; i < own.length; i++) safeRule(own[i]);
     if (pending) return;
     pending = true;
     Promise.resolve().then(collect);
@@ -264,6 +365,11 @@
     }
     return q;
   }
+  var safeEnv = /env\(\s*safe-area-inset-(top|right|bottom|left)/g;
+  function safeRule(el) {
+    var css = el.style.cssText;
+    if (css.indexOf('safe-area-inset-') >= 0) el.style.cssText = css.replace(safeEnv, 'var(--kb-safe-$1');
+  }
   var emulated = /prefers-color-scheme|hover|pointer/i;
   function schemeRules(rules, dark) {
     for (var j = 0; j < rules.length; j++) {
@@ -276,6 +382,10 @@
           if (rule.media.mediaText !== next) rule.media.mediaText = next;
         }
       }
+      if (rule.style && !rule.__kbSafe) {
+        rule.__kbSafe = true;
+        safeRule(rule);
+      }
       if (rule.cssRules) schemeRules(rule.cssRules, dark);
     }
   }
@@ -287,7 +397,8 @@
   //   - a drag scrolls the page or the box under it, with a flick, and doesn't click or select
   //   - screen.width/height, screen.orientation, navigator.maxTouchPoints and ontouchstart are the
   //     device's, and a rotation fires orientationchange
-  //   - a React Native app's safe area: window.__kbSafeArea, with a 'kb-safe-area' event when it
+  //   - the safe area of a page that runs under the bars: env(safe-area-inset-*) in its CSS becomes
+  //     var(--kb-safe-*) (safeRule), as nothing can set env() itself; and window.__kbSafeArea, with a 'kb-safe-area' event when it
   //     changes (the react-native-safe-area-context the preview loads reads them)
   // The page sets the device when it builds the canvas (data-device: touch,landscape,width,height
   // and the safe area's top,right,bottom,left) and sends changes as messages, so switching doesn't
@@ -298,11 +409,15 @@
     if (d.length >= 4) device = { touch: d[0] === '1', landscape: d[1] === '1', w: Number(d[2]), h: Number(d[3]) };
     if (device && d.length === 8) device.safe = { t: Number(d[4]), r: Number(d[5]), b: Number(d[6]), l: Number(d[7]) };
   })();
+  var safeStyle = document.createElement('style');
+  safeStyle.id = 'kb-safe';
   function safeArea() {
     var s = device && device.safe;
     var next = { top: s ? s.t : 0, right: s ? s.r : 0, bottom: s ? s.b : 0, left: s ? s.l : 0 };
     var was = window.__kbSafeArea;
     window.__kbSafeArea = next;
+    safeStyle.textContent = ':root { --kb-safe-top: ' + next.top + 'px; --kb-safe-right: ' + next.right + 'px; --kb-safe-bottom: ' + next.bottom + 'px; --kb-safe-left: ' + next.left + 'px; }';
+    if (!safeStyle.isConnected) (document.head || document.documentElement).appendChild(safeStyle);
     if (was && (was.top !== next.top || was.right !== next.right || was.bottom !== next.bottom || was.left !== next.left))
       window.dispatchEvent(new Event('kb-safe-area'));
   }
@@ -400,6 +515,10 @@
     touchGlobals();
     touchLook();
     applyScheme();
+    // the bars take the colors of the new layout at once, not at the next look
+    requestAnimationFrame(function () {
+      requestAnimationFrame(reportPage);
+    });
     if (turned) {
       // after the canvas has its new size (the page resizes the iframe in the same moment)
       requestAnimationFrame(function () {
@@ -411,25 +530,67 @@
   touchGlobals();
   touchLook();
 
-  // dragging pans, as a finger does: the box under the pointer that can scroll that way, else
-  // the page; a flick carries on and slows down. Fields keep the mouse (text, sliders).
+  // dragging pans, as a finger does: the box under the pointer that can still scroll that way, else
+  // the page; a flick carries on and slows down. What a finger can't scroll, a drag can't either: a
+  // page locked behind a menu (overflow: hidden), or an element's touch-action. A slider, a list and
+  // the field being typed in keep the mouse.
   var drag = null;
+  var lastDown = -1000;
   var fling = 0;
   var swallowClick = false;
-  function canScroll(el, dx, dy) {
-    var s = getComputedStyle(el);
-    var y = /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1;
-    var x = /(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1;
-    return Math.abs(dy) >= Math.abs(dx) ? y : x;
-  }
-  function scrollerFor(el, dx, dy) {
-    for (var n = el; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentElement) {
-      if (canScroll(n, dx, dy)) return n;
-    }
+  // no text is selected while a finger is down (Firefox would also scroll the page to select more)
+  var noSelect = document.createElement('style');
+  noSelect.id = 'kb-pan';
+  noSelect.media = 'not all'; // (off; its place in the page never changes, so nothing is looked at again)
+  noSelect.textContent = 'html, html * { -webkit-user-select: none !important; user-select: none !important; }';
+  function rootScroller() {
     return document.scrollingElement || document.documentElement;
   }
-  function panBy(el, dx, dy) {
-    el.scrollBy({ left: dx, top: dy, behavior: 'instant' });
+  /** What the box's CSS lets a finger do along x or y. The page's own comes from <html>, else from <body>. */
+  function overflowOf(el, across) {
+    var s = getComputedStyle(el);
+    var v = across ? s.overflowX : s.overflowY;
+    if (el !== rootScroller()) return /auto|scroll/.test(v);
+    if (s.overflowX === 'visible' && s.overflowY === 'visible' && document.body) {
+      s = getComputedStyle(document.body);
+      v = across ? s.overflowX : s.overflowY;
+    }
+    return !/hidden|clip/.test(v);
+  }
+  /** Whether it scrolls along x or y; with `way`, whether there's any left that way. */
+  function canScroll(el, across, way) {
+    var max = across ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+    if (max <= 1 || !overflowOf(el, across)) return false;
+    var now = across ? el.scrollLeft : el.scrollTop;
+    return !way || (way > 0 ? now < max - 1 : now > 1);
+  }
+  /** The box a finger moving this way scrolls, or null. */
+  function scrollerFor(el, across, way) {
+    var root = rootScroller();
+    for (var n = el; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      var s = getComputedStyle(n);
+      if (!/^(auto|manipulation)$/.test(s.touchAction || 'auto') && s.touchAction.indexOf(across ? 'pan-x' : 'pan-y') < 0) return null;
+      if (!canScroll(n, across, 0)) continue;
+      // (at its end, the one around it goes on, unless it keeps the scroll to itself)
+      if (canScroll(n, across, way) || (across ? s.overscrollBehaviorX : s.overscrollBehaviorY) !== 'auto') return n;
+    }
+    return canScroll(root, across, 0) ? root : null;
+  }
+  /** The browser's own scrollTo: a React Native ScrollView has another by that name, for { x, y }. */
+  function scrollBox(el, to) {
+    Element.prototype.scrollTo.call(el, to);
+  }
+  /** Moves the pan by this much. It keeps the exact spot: a scroll position rounds, and a slow drag would fall behind. */
+  function panBy(pan, by) {
+    var el = pan.el;
+    var now = pan.across ? el.scrollLeft : el.scrollTop;
+    if (pan.at === undefined || Math.abs(pan.at - now) > 2) pan.at = now;
+    var max = pan.across ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+    var next = Math.max(0, Math.min(max, pan.at + by));
+    var moved = next !== pan.at;
+    pan.at = next;
+    scrollBox(el, pan.across ? { left: next, behavior: 'instant' } : { top: next, behavior: 'instant' });
+    return moved;
   }
   function startPan(el) {
     // scroll snapping would snap every step of the drag back: off while the finger is down
@@ -474,7 +635,7 @@
       return Math.abs(b - now) < Math.abs(a - now) ? b : a;
     });
     if (Math.abs(target - now) < 1) return snapOn(el);
-    el.scrollTo(across ? { left: target, behavior: 'smooth' } : { top: target, behavior: 'smooth' });
+    scrollBox(el, across ? { left: target, behavior: 'smooth' } : { top: target, behavior: 'smooth' });
     var done = false;
     function finish() {
       if (done) return;
@@ -485,79 +646,109 @@
     el.addEventListener('scrollend', finish);
     setTimeout(finish, 900);
   }
-  document.addEventListener(
-    'pointerdown',
-    function (e) {
-      cancelAnimationFrame(fling);
-      if (!device || !device.touch || inspecting || e.button !== 0 || e.pointerType !== 'mouse') return;
-      if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
-      drag = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0, el: null, target: e.target };
-    },
-    true,
-  );
+  function keepsMouse(el) {
+    if (!el.closest) return false;
+    if (el.closest('select, input[type="range"], input[type="color"]')) return true;
+    var field = el.closest('input, textarea, [contenteditable=""], [contenteditable="true"]');
+    return !!field && field === document.activeElement;
+  }
+  /** A press that may become a drag. The inspector calls it too: it keeps the page's own presses to itself. */
+  function press(e) {
+    cancelAnimationFrame(fling);
+    if (!device || !device.touch || e.button !== 0 || e.pointerType !== 'mouse') return;
+    if (!inspecting && keepsMouse(e.target)) return;
+    // (a double click still selects a word)
+    var again = performance.now() - lastDown < 400;
+    lastDown = performance.now();
+    if (!again) {
+      if (!noSelect.isConnected) (document.head || document.documentElement).appendChild(noSelect);
+      noSelect.media = 'all';
+      var sel = window.getSelection && window.getSelection();
+      if (sel) sel.removeAllRanges();
+    }
+    drag = { x0: e.clientX, y0: e.clientY, last: 0, moved: false, across: false, el: null, at: undefined, target: e.target, trail: [] };
+  }
+  document.addEventListener('pointerdown', press, true);
   document.addEventListener(
     'pointermove',
     function (e) {
       if (!drag) return;
       if (!(e.buttons & 1)) {
-        drag = null;
+        letGo(false);
         return;
       }
-      if (!drag.el) {
-        if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 6) return;
-        drag.el = scrollerFor(drag.target, drag.x0 - e.clientX, drag.y0 - e.clientY);
-        startPan(drag.el);
-        var sel = window.getSelection && window.getSelection();
-        if (sel) sel.removeAllRanges();
-      }
-      var dx = drag.x - e.clientX;
-      var dy = drag.y - e.clientY;
-      panBy(drag.el, dx, dy);
       var now = performance.now();
-      var dt = Math.max(8, now - drag.t);
-      drag.vx = dx / dt;
-      drag.vy = dy / dt;
-      drag.t = now;
-      drag.x = e.clientX;
-      drag.y = e.clientY;
+      if (!drag.moved) {
+        var dx = drag.x0 - e.clientX;
+        var dy = drag.y0 - e.clientY;
+        if (Math.abs(dx) + Math.abs(dy) < 6) return;
+        drag.moved = true;
+        // the way it starts is the way it scrolls, as on a phone: no sideways drift
+        drag.across = Math.abs(dx) > Math.abs(dy);
+        drag.last = drag.across ? drag.x0 : drag.y0;
+        drag.el = scrollerFor(drag.target, drag.across, drag.across ? dx : dy);
+        if (drag.el) startPan(drag.el);
+      }
+      if (!drag.el) return;
+      var at = drag.across ? e.clientX : e.clientY;
+      panBy(drag, drag.last - at);
+      drag.last = at;
+      drag.trail.push({ t: now, at: at });
+      while (drag.trail.length > 2 && now - drag.trail[0].t > 100) drag.trail.shift();
       e.preventDefault();
     },
     true,
   );
+  /** The finger is up (or the browser took the pointer away: no flick then). */
+  function letGo(flick) {
+    var d = drag;
+    drag = null;
+    noSelect.media = 'not all';
+    if (!d || !d.moved) return;
+    // a pan isn't a tap: the click that follows the release doesn't happen
+    swallowClick = true;
+    setTimeout(function () {
+      swallowClick = false;
+    }, 0);
+    if (!d.el) return;
+    // the flick's speed: over the last tenth of a second, 0 when held still before letting go
+    var first = d.trail[0];
+    var end = d.trail[d.trail.length - 1];
+    var v = flick && end !== first && performance.now() - end.t < 80 ? (first.at - end.at) / Math.max(16, end.t - first.t) : 0;
+    if (d.el.__kbSnap !== undefined) {
+      // a snapping box: a flick goes on to the next item that way, a slow release to the nearest
+      settle(d.el, d.across, Math.abs(v) > 0.2 ? (v > 0 ? 1 : -1) : 0);
+      return;
+    }
+    var last = performance.now();
+    (function step(now) {
+      var dt = Math.max(0, Math.min(32, now - last));
+      last = now;
+      v *= Math.pow(0.95, dt / 16);
+      if (Math.abs(v) < 0.02 || (dt && !panBy(d, v * dt))) return;
+      fling = requestAnimationFrame(step);
+    })(last);
+  }
   document.addEventListener(
     'pointerup',
     function () {
-      if (!drag) return;
-      var d = drag;
-      drag = null;
-      if (!d.el) return;
-      // a pan isn't a tap: the click that follows the release doesn't happen
-      swallowClick = true;
-      setTimeout(function () {
-        swallowClick = false;
-      }, 0);
-      if (d.el.__kbSnap !== undefined) {
-        // a snapping box: a flick goes on to the next item that way, a slow release to the nearest
-        var across = Math.abs(d.vx) >= Math.abs(d.vy);
-        var v = across ? d.vx : d.vy;
-        settle(d.el, across, Math.abs(v) > 0.2 && performance.now() - d.t < 80 ? (v > 0 ? 1 : -1) : 0);
-        return;
-      }
-      var vx = d.vx;
-      var vy = d.vy;
-      if (performance.now() - d.t > 80) return; // held still before letting go: no flick
-      var last = performance.now();
-      (function step(now) {
-        var dt = Math.min(32, now - last || 16);
-        last = now;
-        vx *= Math.pow(0.95, dt / 16);
-        vy *= Math.pow(0.95, dt / 16);
-        if (Math.abs(vx) < 0.02 && Math.abs(vy) < 0.02) return;
-        panBy(d.el, vx * dt, vy * dt);
-        fling = requestAnimationFrame(step);
-      })(last);
+      if (drag) letGo(true);
     },
     true,
+  );
+  document.addEventListener(
+    'pointercancel',
+    function () {
+      if (drag) letGo(false);
+    },
+    true,
+  );
+  document.addEventListener(
+    'wheel',
+    function () {
+      cancelAnimationFrame(fling);
+    },
+    { capture: true, passive: true },
   );
   document.addEventListener(
     'click',
@@ -630,9 +821,14 @@
     };
     return { margin: side('margin', ''), border: side('border', 'Width'), padding: side('padding', '') };
   }
+  // A React Native element is drawn as a <div> with styles; nativeModule.ts leaves its name (View,
+  // Text) and its className on it as data, so it can be picked and edited like any other.
+  function tagOf(el) {
+    return el.getAttribute('data-kbname') || el.tagName.toLowerCase();
+  }
   function describe(el) {
-    var cls = (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean);
-    return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (cls.length ? '.' + cls.slice(0, 3).join('.') + (cls.length > 3 ? '…' : '') : '');
+    var cls = classList(el);
+    return tagOf(el) + (el.id ? '#' + el.id : '') + (cls.length ? '.' + cls.slice(0, 3).join('.') + (cls.length > 3 ? '…' : '') : '');
   }
   function drawHover(el) {
     var m = boxes[0], bd = boxes[1], p = boxes[2], c = boxes[3];
@@ -702,7 +898,11 @@
   })();
 
   function classList(el) {
-    return (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean);
+    // (a React Native className is kept as it's written: its groups, sm:(text-xl leading-7), as their classes)
+    var text = el.getAttribute(el.hasAttribute('data-kbclass') ? 'data-kbclass' : 'class') || '';
+    // (react-native-web's own names, css-g5y9jx and r-flex-13awgt0, are nobody's classes)
+    var web = document.getElementById('react-native-stylesheet');
+    return __kbFlatClasses(text).trim().split(/\s+/).filter(function (c) { return c && !(web && /^(css|r)-[\w-]+$/.test(c)); });
   }
   /** The element's classes in written order, the switched-off ones in their place. */
   function classesOf(el) {
@@ -766,6 +966,9 @@
     'grid-template-columns', 'color', 'background-color', 'background-image', 'font-family', 'font-size', 'font-weight', 'line-height',
     'letter-spacing', 'text-align', 'border-radius', 'border-width', 'border-color', 'box-shadow', 'opacity', 'transform', 'filter', 'z-index', 'overflow', 'transition'];
 
+  function textOf(el) {
+    return (el.textContent || '').trim().slice(0, 80);
+  }
   function info(el) {
     var s = getComputedStyle(el);
     var r = el.getBoundingClientRect();
@@ -778,7 +981,8 @@
     var cls = classesOf(el);
     return {
       trail: trailOf(el),
-      tag: el.tagName.toLowerCase(),
+      tag: tagOf(el),
+      native: el.hasAttribute('data-kbclass'),
       id: el.id || '',
       classes: cls.classes,
       off: cls.off,
@@ -788,7 +992,7 @@
       styles: styles,
       ancestors: ancestors,
       children: el.children.length,
-      text: (el.textContent || '').trim().slice(0, 80),
+      text: textOf(el),
     };
   }
   function select(el) {
@@ -799,22 +1003,31 @@
 
   function targetOf(e) {
     var t = e.target;
-    return t && t.nodeType === 1 && t !== document.documentElement && t !== host ? t : null;
+    if (!t || t.nodeType !== 1 || t === document.documentElement || t === host) return null;
+    return t.closest('[data-kbclass]') || t;
   }
-  // while inspecting, the page itself gets no clicks: they select instead
+  // while inspecting, the page itself gets no clicks: they select instead. A drag still scrolls a
+  // phone or a tablet, and selects nothing
   ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu'].forEach(function (type) {
     window.addEventListener(type, function (e) {
       if (!inspecting) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (type === 'click') {
+      if (type === 'pointerdown') press(e);
+      else if (type === 'pointerup' && drag) letGo(true);
+      else if (type === 'click') {
+        if (swallowClick) {
+          swallowClick = false;
+          return;
+        }
         var t = targetOf(e);
         if (t && t !== document.body) select(t);
       }
     }, true);
   });
   window.addEventListener('pointermove', function (e) {
-    if (inspecting) hovered = targetOf(e) === document.body ? null : targetOf(e);
+    // (nothing is lit while the page moves under a drag)
+    if (inspecting) hovered = (drag && drag.moved) || targetOf(e) === document.body ? null : targetOf(e);
   }, true);
   document.addEventListener('pointerleave', function () {
     hovered = null;
@@ -887,6 +1100,30 @@
       var el = d.trail ? byTrail(d.trail) : null;
       if (d.trail && !el) post({ type: 'inspect-lost' });
       else select(el);
+    } else if (d.type === 'set-classes' && selected && selected.hasAttribute('data-kbclass')) {
+      // a React Native element: its classes became styles, so it's drawn again with the new ones
+      // (nativeModule.ts, __Live)
+      var had = selected.getAttribute('data-kbclass');
+      var ids = Array.from(document.querySelectorAll('[data-kbid]'))
+        .filter(function (el) { return el.getAttribute('data-kbclass') === had && (!d.text || textOf(el) === d.text); })
+        .map(function (el) { return el.getAttribute('data-kbid'); });
+      window.dispatchEvent(new CustomEvent('kbach-live-classes', { detail: { ids: ids, from: had, to: d.to, every: !d.text } }));
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (selected && selected.isConnected) select(selected);
+        });
+      });
+    } else if (d.type === 'set-classes' && selected) {
+      // the Inspect panel changed the element's classes in the code: here too, without running the
+      // page again. `all`: a component's className, so every element it drew (with `text`: only
+      // those that say this, as the same classes are written for others too).
+      var same = selected.getAttribute('class') || '';
+      (d.all && same ? Array.from(document.querySelectorAll('[class]')).filter(function (el) { return el.getAttribute('class') === same && (!d.text || textOf(el) === d.text); }) : [selected]).forEach(function (el) {
+        d.remove.forEach(function (c) { el.classList.remove(c); });
+        d.add.forEach(function (c) { el.classList.add(c); });
+      });
+      reapplyToggles();
+      select(selected);
     } else if (d.type === 'highlight-trail') {
       highlighted = d.trail ? byTrail(d.trail) : null;
       if (highlighted && d.scroll) highlighted.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -958,34 +1195,201 @@
     applyScheme();
     post({ type: 'ready' });
     reportPage();
-    // (often: a color can change with a class, a stylesheet, a transition, a scroll)
+    // (lookFor below follows a scroll or a fade; this one is for the rest)
     setInterval(reportPage, 400);
   });
 
-  // --- for the device drawn around the canvas: the page's title, and the color at its top and its
-  // bottom edge, which a phone's status bar and home bar take on, as Safari does ------------------
+  // --- for the device drawn around the canvas: the page's title, and the color along each of its
+  // edges, which the phone's status bar, home bar and sides take on ------------------------------
+  // The color is what's seen there: see-through layers (a blurred header, a menu's backdrop) mixed
+  // over what's under them, and a linear gradient's color at that spot. A picture isn't read.
   var lastPage = '';
-  function colorAt(y) {
-    var el = document.elementFromPoint(window.innerWidth / 2, y);
-    for (; el && el.nodeType === 1; el = el.parentElement) {
-      var c = getComputedStyle(el).backgroundColor;
-      if (!c || c === 'transparent') continue;
-      // (a see-through color shows what's under it: look further down)
-      var a = /^rgba?\(([^)]*)\)/.exec(c);
-      var parts = a ? a[1].split(/[\s,\/]+/).filter(Boolean) : [];
-      if (parts.length > 3 && Number(parts[3]) < 0.5) continue;
-      return c;
+  var paint = null;
+  var colors = {};
+  /** Any CSS color (rgb, oklch, color-mix…) as [r, g, b, alpha], alpha 0 to 1. */
+  function rgbaOf(color) {
+    if (colors[color]) return colors[color];
+    var m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+)(%?))?\s*\)$/.exec(color);
+    if (m) return (colors[color] = [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : m[5] ? m[4] / 100 : +m[4]]);
+    if (!paint) {
+      var c = document.createElement('canvas');
+      c.width = c.height = 1;
+      paint = c.getContext('2d', { willReadFrequently: true });
     }
-    return getComputedStyle(document.documentElement).backgroundColor || '';
+    if (!paint) return [0, 0, 0, 0];
+    paint.clearRect(0, 0, 1, 1);
+    paint.fillStyle = 'rgba(0,0,0,0)';
+    paint.fillStyle = color;
+    paint.fillRect(0, 0, 1, 1);
+    var d = paint.getImageData(0, 0, 1, 1).data;
+    return (colors[color] = [d[0], d[1], d[2], d[3] / 255]);
   }
+  function splitCommas(text) {
+    var out = [];
+    var depth = 0;
+    var from = 0;
+    for (var i = 0; i < text.length; i++) {
+      if (text[i] === '(') depth++;
+      else if (text[i] === ')') depth--;
+      else if (text[i] === ',' && !depth) {
+        out.push(text.slice(from, i).trim());
+        from = i + 1;
+      }
+    }
+    out.push(text.slice(from).trim());
+    return out;
+  }
+  /** A linear-gradient()'s color at x, y in its box; null for anything else. */
+  function gradientAt(image, box, x, y) {
+    var m = /^linear-gradient\((.*)\)$/.exec(image);
+    if (!m || splitCommas(image).length > 1) return null;
+    var parts = splitCommas(m[1]);
+    var angle = Math.PI;
+    var way = parts[0].replace(/\s*\bin [a-z0-9-]+( (shorter|longer|increasing|decreasing) hue)?/, '').trim();
+    if (/^-?[\d.]+(deg|rad|turn)$/.test(way)) {
+      angle = parseFloat(way) * (/deg$/.test(way) ? Math.PI / 180 : /turn$/.test(way) ? 2 * Math.PI : 1);
+      parts.shift();
+    } else if (/^to /.test(way)) {
+      var sx = /right/.test(way) ? 1 : /left/.test(way) ? -1 : 0;
+      var sy = /top/.test(way) ? 1 : /bottom/.test(way) ? -1 : 0;
+      // (to a corner: the middle line runs through the other two)
+      angle = sx && sy ? Math.atan2(sx * box.height, sy * box.width) : Math.atan2(sx, sy);
+      parts.shift();
+    } else if (way !== parts[0]) parts.shift();
+    var ux = Math.sin(angle);
+    var uy = -Math.cos(angle);
+    var length = Math.abs(box.width * ux) + Math.abs(box.height * uy);
+    if (!length) return null;
+    var at = 0.5 + ((x - box.left - box.width / 2) * ux + (y - box.top - box.height / 2) * uy) / length;
+    var stops = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = /^(.*?)((?:\s+-?[\d.]+(?:%|px))*)$/.exec(parts[i]);
+      if (!p[1]) return null; // (a hint between two colors, or calc(): not read)
+      var places = p[2].trim() ? p[2].trim().split(/\s+/) : [''];
+      for (var j = 0; j < places.length; j++) {
+        var n = parseFloat(places[j]);
+        stops.push({ c: rgbaOf(p[1]), at: places[j] ? (/%$/.test(places[j]) ? n / 100 : n / length) : i === 0 ? 0 : i === parts.length - 1 ? 1 : null });
+      }
+    }
+    for (var a = 1; a < stops.length; a++) {
+      if (stops[a].at !== null) continue;
+      var b = a;
+      while (stops[b].at === null) b++;
+      stops[a].at = stops[a - 1].at + (stops[b].at - stops[a - 1].at) / (b - a + 1);
+    }
+    if (at <= stops[0].at) return stops[0].c;
+    for (var k = 1; k < stops.length; k++) {
+      if (at > stops[k].at) continue;
+      var t = (at - stops[k - 1].at) / (stops[k].at - stops[k - 1].at || 1);
+      var from = stops[k - 1].c;
+      var to = stops[k].c;
+      var alpha = from[3] + (to[3] - from[3]) * t;
+      return [0, 1, 2].map(function (q) {
+        return alpha ? (from[q] * from[3] * (1 - t) + to[q] * to[3] * t) / alpha : 0;
+      }).concat(alpha);
+    }
+    return stops[stops.length - 1].c;
+  }
+  /** `top` over `under` (both [r, g, b, alpha]). */
+  function over(top, under) {
+    var a = top[3] + under[3] * (1 - top[3]);
+    return a ? [0, 1, 2].map(function (q) {
+      return (top[q] * top[3] + under[q] * under[3] * (1 - top[3])) / a;
+    }).concat(a) : [0, 0, 0, 0];
+  }
+  function layerOf(el, x, y) {
+    var s = getComputedStyle(el);
+    var c = rgbaOf(s.backgroundColor);
+    if (s.backgroundImage !== 'none' && s.backgroundClip !== 'text') {
+      var g = gradientAt(s.backgroundImage, el.getBoundingClientRect(), x, y);
+      if (g) c = over(g, c);
+    }
+    return c;
+  }
+  function colorAt(x, y) {
+    var seen = [0, 0, 0, 0];
+    var list = document.elementsFromPoint(x, y);
+    for (var i = 0; i < list.length && seen[3] < 0.99; i++) {
+      var c = layerOf(list[i], x, y);
+      if (!c[3]) continue;
+      // (fading in or out, itself or something around it)
+      var shown = c[3];
+      for (var n = list[i]; n && n.nodeType === 1; n = n.parentElement) shown *= Number(getComputedStyle(n).opacity);
+      seen = over(seen, [c[0], c[1], c[2], shown]);
+    }
+    if (seen[3] < 0.99) {
+      // the page's own background: <html>'s, else <body>'s, else the browser's
+      var root = getComputedStyle(document.documentElement);
+      var own = rgbaOf(root.backgroundColor);
+      if (!own[3]) own = rgbaOf(getComputedStyle(document.body).backgroundColor);
+      seen = over(over(seen, own), /dark/.test(root.colorScheme) && !/light/.test(root.colorScheme) ? [18, 18, 18, 1] : [255, 255, 255, 1]);
+    }
+    return 'rgb(' + Math.round(seen[0]) + ', ' + Math.round(seen[1]) + ', ' + Math.round(seen[2]) + ')';
+  }
+  /**
+   * The color along the page's top or bottom: the one at both its ends, so a header or a section
+   * that runs the full width counts and a card crossing the edge doesn't.
+   */
+  function across(y) {
+    var w = window.innerWidth;
+    var start = colorAt(1, y);
+    if (start === colorAt(w - 2, y)) return start;
+    return edge(function (f) { return colorAt(w * f, y); });
+  }
+  /** The color most of an edge has: a button or a word in the middle of it doesn't count. */
+  function edge(place) {
+    var count = {};
+    var best = '';
+    [0.5, 0.3, 0.7, 0.1, 0.9].forEach(function (f) {
+      var c = place(f);
+      count[c] = (count[c] || 0) + 1;
+      if (!best || count[c] > count[best]) best = c;
+    });
+    return best;
+  }
+  var lastLook = 0;
   function reportPage() {
     if (!document.body) return;
-    var page = { type: 'page', title: document.title, top: colorAt(1), bottom: colorAt(window.innerHeight - 2) };
-    var key = page.title + '|' + page.top + '|' + page.bottom;
+    lastLook = performance.now();
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var page = {
+      type: 'page',
+      title: document.title,
+      top: across(1),
+      bottom: across(h - 2),
+      left: edge(function (f) { return colorAt(1, h * f); }),
+      right: edge(function (f) { return colorAt(w - 2, h * f); }),
+      side: colorAt(w - 4, 40),
+      clock: colorAt(w * 0.13, 1),
+      icons: colorAt(w * 0.86, 1),
+    };
+    var key = [page.title, page.top, page.bottom, page.left, page.right, page.side, page.clock, page.icons].join('|');
     if (key === lastPage) return;
     lastPage = key;
     post(page);
   }
+  // looks again while something moves: a scroll, a menu opening, a fade
+  var lookUntil = 0;
+  var looking = false;
+  function lookFor(ms) {
+    if (!device) return;
+    lookUntil = Math.max(lookUntil, performance.now() + ms);
+    if (looking) return;
+    looking = true;
+    requestAnimationFrame(function look(now) {
+      if (now - lastLook > 60) reportPage();
+      if (now < lookUntil) requestAnimationFrame(look);
+      else {
+        looking = false;
+        reportPage();
+      }
+    });
+  }
+  document.addEventListener('scroll', function () { lookFor(120); }, { capture: true, passive: true });
+  ['click', 'transitionrun', 'transitionend', 'animationstart', 'animationend'].forEach(function (name) {
+    document.addEventListener(name, function () { lookFor(400); }, true);
+  });
   window.addEventListener('load', grown);
 
   // --- an HTML page's first CSS (canvas.ts, `first`): the CDN script's own rules take over ------

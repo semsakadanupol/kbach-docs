@@ -162,7 +162,7 @@ export function engineLoaded(): boolean {
 }
 
 /** Classes with no CSS of their own that still mean something: group and peer (named ones too), and dark (the mode, with darkMode: 'class'). */
-const MARKER = /^(?:(?:group|peer)(?:\/[\w-]+)?|dark)$/;
+const MARKER = /^(?:(?:group|peer)(?:\/[\w-]+)?|dark|light)$/;
 
 /** The CSS one class compiles to, laid out one declaration per line; '' when it has none. */
 export function cssForClass(cls: string): string {

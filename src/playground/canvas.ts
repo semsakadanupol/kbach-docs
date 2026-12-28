@@ -74,7 +74,7 @@ export function canvasDocument(opts: {
     '<script>' + storage + '</script>' +
     // the variant-group expander, for the runtime: classes React or a script writes (canvas-groups.js)
     '<script>' + groups + '</script>' +
-    (opts.react || opts.imports ? importMap(opts.imports) : '') +
+    (opts.react || opts.imports ? importMap(opts.imports, true) : '') +
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<link rel="stylesheet" href="' +
     FONTS +
@@ -190,6 +190,9 @@ export function sandboxedTab(doc: string): string {
   );
 }
 
+/** The class names a stylesheet has rules for. */
+export const classesInCss = (css: string): string[] => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
+
 /**
  * What index.html carries besides its markup, parsed inert: the code of its
  * inline <script>s (their class names get CSS up front, like the script
@@ -200,8 +203,8 @@ export function sandboxedTab(doc: string): string {
 export function inlineParts(html: string): { scripts: string; styleClasses: Set<string>; tags: Set<string> } {
   const doc = parseInert(html);
   const scripts = [...doc.querySelectorAll('script')].map((s) => s.textContent ?? '').join('\n');
-  const css = [...doc.querySelectorAll('style')].map((s) => s.textContent ?? '').join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-  const styleClasses = new Set([...css.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]));
+  const css = [...doc.querySelectorAll('style')].map((s) => s.textContent ?? '').join('\n');
+  const styleClasses = new Set(classesInCss(css));
   const tags = new Set([...doc.body.querySelectorAll('*')].map((el) => el.tagName.toLowerCase()));
   return { scripts, styleClasses, tags };
 }

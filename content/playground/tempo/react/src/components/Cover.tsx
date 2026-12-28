@@ -2,14 +2,14 @@ import { clsx } from '@kbach/react';
 import type { Art } from '../lib/tracks';
 
 /**
- * An album cover with no picture: gradients and a few shapes, one design per art. size is the
- * classes that size it; big covers get a softer glow inside.
+ * An album cover with no picture: gradients and a few shapes, one design per art. className is
+ * the classes that size and round it.
  */
 export function Cover({ art, className }: { art: Art; className?: string }) {
   return (
     <div
       className={clsx(
-        'relative isolate shrink-0 overflow-hidden rounded-md',
+        'relative isolate shrink-0 overflow-hidden',
         art === 'sunset' && 'bg-linear-to-b from-amber-4 via-orange-5 to-rose-7',
         art === 'ocean' && 'bg-linear-to-br from-cyan-3 via-sky-6 to-indigo-9',
         art === 'forest' && 'bg-linear-to-t from-emerald-11 via-emerald-7 to-lime-4',

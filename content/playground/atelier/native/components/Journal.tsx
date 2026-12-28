@@ -1,12 +1,20 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { clsx } from '@kbach/react-native';
+import { Icon } from '@kbach/icons/react-native';
 import { JOURNAL } from '../data/studio';
 
 /** The journal, in a row to swipe: it stops at each card (320 wide, 24 apart). */
 export function Journal() {
+  const phone = useWindowDimensions().width < 640;
   return (
     <View className="py-24">
-      <Text className="title px-6">{'From the\njournal'}</Text>
+      <View className="flex-row items-end justify-between px-6">
+        <Text className="title">{phone ? 'From the\njournal' : 'From the journal'}</Text>
+        <View className="flex-row items-center gap-2 max-sm:hidden">
+          <Text className="small">Scroll sideways</Text>
+          <Icon name="arrow-right" className="size-4 text-ash" />
+        </View>
+      </View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

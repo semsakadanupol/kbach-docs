@@ -41,7 +41,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       />
       <aside
         className={clsx(
-          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-y-auto overscroll-contain border-r border-line bg-surface pt-safe-or-4 pr-4 pb-safe-or-4 pl-safe-or-4 transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 flex w-[calc(16rem+env(safe-area-inset-left))] flex-col overflow-y-auto overscroll-contain border-r border-line bg-surface pt-safe-or-4 pr-4 pb-safe-or-4 pl-safe-or-4 transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >

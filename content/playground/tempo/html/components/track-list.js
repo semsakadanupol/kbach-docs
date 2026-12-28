@@ -10,21 +10,21 @@ import { cover } from './cover.js';
 import { equalizer } from './equalizer.js';
 
 const row = (t, i) => `
-  <li data-row class="group group/player relative grid grid-cols-[2rem_1fr_auto] items-center gap-4 rounded-xl px-3 py-2 transition hover:bg-ink/5 data-current:bg-ink/5 sm:grid-cols-[2rem_1.4fr_1fr_auto]">
+  <li data-row class="group group/player relative grid grid-cols-[2rem_1fr_4.5rem] items-center gap-4 rounded-xl px-3 py-2 transition hover:bg-ink/5 data-current:bg-ink/5 sm:grid-cols-[2rem_1.4fr_1fr_4.5rem]">
     <button data-play class="grid h-8 place-items-center text-faint pointer-coarse:after:absolute pointer-coarse:after:inset-0">
       <span class="tabular-nums group-hover:hidden group-data-current:text-pulse group-data-playing:hidden">${i + 1}</span>
       <span class="hidden group-hover:hidden! group-data-playing:block">${equalizer('h-3.5 text-pulse')}</span>
       <kb-icon name="play" variant="solid" class="hidden size-4 text-ink group-hover:block"></kb-icon>
     </button>
     <div class="flex min-w-0 items-center gap-3">
-      ${cover(t.art, 'size-10')}
+      ${cover(t.art, 'size-10 rounded-md')}
       <div class="min-w-0">
         <p class="truncate font-medium group-data-current:text-pulse">${t.title}</p>
         <p class="truncate text-sm text-faint">${t.artist}</p>
       </div>
     </div>
-    <p class="truncate text-sm text-faint max-sm:hidden">${count(t.plays)} plays</p>
-    <div class="flex items-center gap-3">
+    <p class="truncate text-sm text-faint tabular-nums max-sm:hidden">${count(t.plays)}</p>
+    <div class="flex items-center justify-end gap-3">
       <button data-like aria-pressed="${t.id % 3 === 0}" class="relative z-10 text-faint opacity-0 transition group-hover:opacity-100 after:absolute after:-inset-[13px] hover:scale-110 aria-pressed:(text-pulse opacity-100) active:scale-75 pointer-coarse:opacity-100"></button>
       <span class="w-10 text-right text-sm text-faint tabular-nums">${clock(t.length)}</span>
     </div>
@@ -40,7 +40,7 @@ const heart = (button, liked) => {
 class TrackList extends HTMLElement {
   connectedCallback() {
     this.innerHTML = `
-      <div class="grid grid-cols-[2rem_1fr_auto] gap-4 border-b border-hairline px-3 pb-2 text-xs font-semibold tracking-wider text-faint uppercase sm:grid-cols-[2rem_1.4fr_1fr_auto]">
+      <div class="grid grid-cols-[2rem_1fr_4.5rem] gap-4 border-b border-hairline px-3 pb-2 text-xs font-semibold tracking-wider text-faint uppercase sm:grid-cols-[2rem_1.4fr_1fr_4.5rem]">
         <span class="text-center">#</span>
         <span>Title</span>
         <span class="max-sm:hidden">Plays</span>

@@ -47,6 +47,33 @@ A class a phone can't show does nothing, with no error. Every table in these doc
 | `group-hover:`, `before:` | State in your code, or one more `View` |
 | `ring-2`, `blur-sm` | A border, or `expo-blur` |
 
+## Foldable phones {#foldables}
+
+Opening a foldable makes the app's window wider, and the classes follow on their own:
+
+```tsx
+<View className="gap-4 md:flex-row">
+  <View className="md:flex-1">…</View>
+  <View className="md:w-72">…</View>
+</View>
+```
+
+One column while it's closed, two side by side once it's open.
+
+| Phone | Closed | Open |
+| :-- | :-- | :-- |
+| iPhone Duo | 466 × 678 | 951 × 669 |
+| Galaxy Z Fold8 | 416 × 657 | 816 × 616 |
+| Galaxy Z Fold8 Ultra | 411 × 960 | about 752 × 835 |
+| Pixel 10 Pro Fold | 411 × 901 | 852 × 883 |
+
+- `md:` starts at 768. For every open foldable, turned or not, use `min-[600px]:`.
+- Keep clear of **all four** sides with `SafeAreaView`. An iPhone Duo has its clock and camera on the right, not at the top.
+- In `app.json`, set `"orientation": "default"`. An iPhone Duo and a Galaxy Z Fold8 open wider than they are tall.
+- With `useWindowDimensions()`, read the size inside the component. One read once, outside it, stays the closed size.
+
+Try them in [the playground](/playground): choose **React Native**, pick a phone under the result, then **Unfold**.
+
 ## Sizes in brackets {#values-in-brackets}
 
 Use `px` or `rem`: `w-[300px]`, `p-[1.5rem]`. `em`, `vw` and `vh` don't work, and you get a warning in the terminal.

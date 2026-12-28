@@ -6,6 +6,8 @@
 // canvas's module script, so error lines map as in HTML mode; a few lines at its end mount the
 // default export into #root.
 
+import { flatClasses } from './groups';
+
 export const REACT_VERSION = '19.2.0';
 
 const IMPORTS = {
@@ -14,14 +16,22 @@ const IMPORTS = {
   'react-dom': `https://esm.sh/react-dom@${REACT_VERSION}`,
   'react-dom/': `https://esm.sh/react-dom@${REACT_VERSION}/`,
 };
+// React's development build, for the preview: its errors and warnings are whole sentences, as in a
+// project's dev server. The other build only gives a number to look up.
+const DEV_IMPORTS = {
+  react: `https://esm.sh/react@${REACT_VERSION}?dev`,
+  'react/': `https://esm.sh/react@${REACT_VERSION}&dev/`,
+  'react-dom': `https://esm.sh/react-dom@${REACT_VERSION}?dev`,
+  'react-dom/': `https://esm.sh/react-dom@${REACT_VERSION}&dev/`,
+};
 
 /**
  * The import map that lets `import { useState } from 'react'` work in the canvas (and in an
  * exported file), with `extra` entries: '@kbach/react' (kbachModule.ts's data: URL), or a React
- * Native page's 'react-native' and '@kbach/react-native' (nativeModule.ts).
+ * Native page's 'react-native' and '@kbach/react-native' (nativeModule.ts). `dev`: the preview.
  */
-export function importMap(extra: Record<string, string> = {}): string {
-  return '<script type="importmap">' + JSON.stringify({ imports: { ...IMPORTS, ...extra } }) + '</script>';
+export function importMap(extra: Record<string, string> = {}, dev = false): string {
+  return '<script type="importmap">' + JSON.stringify({ imports: { ...(dev ? DEV_IMPORTS : IMPORTS), ...extra } }) + '</script>';
 }
 
 /** index.html for a React page: the element the App is mounted in. */
@@ -63,8 +73,10 @@ export function reactIndexFor(html: string): string {
  * The compiled App, with the lines that mount it. The component is what the file exports by
  * default: a named one (export default function App) keeps its name; an unnamed default
  * export (an arrow function) is given one. Added on the last line, so line numbers don't move.
+ * `report`: in the preview, what App throws goes to the runtime with the components it was in
+ * (canvas-runtime.js, __kbRoot).
  */
-export function withMount(code: string): { code: string; error?: string } {
+export function withMount(code: string, report = false): { code: string; error?: string } {
   let name: string | null = null;
   const named = /\bexport\s+default\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/.exec(code) ?? /\bexport\s+default\s+class\s+([A-Za-z_$][\w$]*)/.exec(code);
   if (named) name = named[1];
@@ -79,15 +91,16 @@ export function withMount(code: string): { code: string; error?: string } {
   if (!name) return { code, error: 'App.jsx needs a component to show: export default function App() { … }' };
   const mount =
     "import { createRoot as __kbCreateRoot } from 'react-dom/client'; import { jsx as __kbJsx } from 'react/jsx-runtime'; " +
-    "__kbCreateRoot(document.getElementById('root') ?? document.body.appendChild(document.createElement('div'))).render(__kbJsx(" + name + ', {}));';
+    "__kbCreateRoot(document.getElementById('root') ?? document.body.appendChild(document.createElement('div'))" + (report ? ', window.__kbRoot' : '') + ").render(__kbJsx(" + name + ', {}));';
   return { code: code.replace(/\s*$/, '') + '\n' + mount + '\n' };
 }
 
-/** Every className="…" (or className={'…'}) value in `source` with exactly these classes. */
+/** Every className="…" (or className={'…'}, or class="…" in markup a script writes) value in `source` with exactly these classes, in groups or not. */
 function classLiterals(source: string, want: string): { from: number; to: number }[] {
   const found: { from: number; to: number }[] = [];
-  for (const m of source.matchAll(/\bclassName\s*=\s*(?:\{\s*)?(["'`])((?:(?!\1)[^\\$])*)\1/g)) {
-    if (m[2].split(/\s+/).filter(Boolean).sort().join(' ') !== want) continue;
+  for (const m of source.matchAll(/\bclass(?:Name)?\s*=\s*(?:\{\s*)?(["'`])((?:(?!\1)[^\\$])*)\1/g)) {
+    // (the page has a group's classes: hover:(a b) is hover:a hover:b there)
+    if (flatClasses(m[2]).split(/\s+/).filter(Boolean).sort().join(' ') !== want) continue;
     const from = m.index! + m[0].length - 1 - m[2].length;
     found.push({ from, to: from + m[2].length });
   }
@@ -95,17 +108,28 @@ function classLiterals(source: string, want: string): { from: number; to: number
 }
 
 /**
- * Where exactly these classes are written as one className="…" value, in App.jsx or one of the
- * reader's files (a component): the Inspector's way to change a React element's classes in the
- * code. `files` is each file's key (whatever names it to the caller) and text. Null when no
- * literal has them (classes built with clsx(), a variable or state) or more than one does (it
- * can't tell which element is which).
+ * Where exactly these classes are written as one className="…" (or class="…") value, in App.jsx or
+ * one of the reader's files (a component): the Inspect panel's way to change the classes of an
+ * element that isn't in index.html. `files` is each file's key (whatever names it to the caller)
+ * and text. Written the same in several places, it's the one followed by the element's own `text`
+ * (byText). Null when no literal has them (classes built with clsx(), a variable or state), or
+ * when it still can't tell which element is which.
  */
-export function classLiteralIn<K extends string>(files: [K, string][], classes: string[]): { file: K; from: number; to: number } | null {
+export function classLiteralIn<K extends string>(files: [K, string][], classes: string[], text = ''): { file: K; from: number; to: number; byText: boolean } | null {
   const want = [...classes].sort().join(' ');
   if (!want) return null;
-  const found = files.flatMap(([file, text]) => classLiterals(text, want).map((at) => ({ file, ...at })));
-  return found.length === 1 ? found[0] : null;
+  const found = files.flatMap(([file, source]) => classLiterals(source, want).map((at) => ({ file, source, ...at })));
+  const pick = ({ file, from, to }: (typeof found)[number], byText: boolean) => ({ file, from, to, byText });
+  if (found.length === 1) return pick(found[0], false);
+  // the page runs its words together (an icon's label, the next element's): compared without spaces
+  const start = text.replace(/\s+/g, '').slice(0, 24);
+  if (!start) return null;
+  const says = found.filter(({ source, to }) => {
+    const after = source.slice(to, to + 1500).replace(/=>/g, '');
+    const inside = after.slice(after.indexOf('>') + 1).replace(/<[^>]*>/g, '').replace(/\s+/g, '');
+    return inside.startsWith(start);
+  });
+  return says.length === 1 ? pick(says[0], true) : null;
 }
 
 /**

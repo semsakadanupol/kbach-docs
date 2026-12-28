@@ -15,7 +15,7 @@ export function ContactForm() {
     setName(String(new FormData(form).get('name')).split(' ')[0]);
   };
   return (
-    <section id="contact" className="mx-auto max-w-7xl scroll-mt-8 px-6 pb-24">
+    <section id="contact" className="mx-auto max-w-7xl scroll-mt-8 px-safe-offset-6 pb-24">
       <form
         noValidate
         onSubmit={send}
@@ -24,7 +24,7 @@ export function ContactForm() {
         <div>
           <p className="kicker">Contact</p>
           <h2 className="mt-3 font-serif text-5xl font-light text-balance">
-            Tell us about the place.
+            Tell us about the&nbsp;place.
           </h2>
           <p className="mt-4 max-w-sm text-pretty text-ash">
             A site, a sketch, a feeling about light. We answer every letter within a week.

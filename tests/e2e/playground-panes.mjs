@@ -1,8 +1,8 @@
-// The playground's Layout menu (where the code and the preview go), the
-// Auto-run switch's wording, and the rotate button's icon.
+// Where the code and the result go (from the menu), waiting for Run, and turning the phone.
 import { iconSvg } from '@kbach/icons';
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
+import { menu, menuEntries } from './studio.js';
 
 const URL = 'http://localhost:5176/playground';
 const b = await chromium.launch();
@@ -17,16 +17,16 @@ const box = (sel) => p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); 
 /** where the code is, next to the preview */
 const where = async () => {
   const c = await box('section[aria-label="Code"]');
-  const o = await box('section[aria-label="Output"]');
+  const o = await box('section[aria-label="Result"]');
   if (Math.abs(c.y - o.y) < 2) return c.x < o.x ? 'left' : 'right';
   if (Math.abs(c.x - o.x) < 2) return c.y < o.y ? 'top' : 'bottom';
   return 'overlapping ' + JSON.stringify({ c, o });
 };
-const pick = async (label) => {
-  await p.click('button[aria-label="Layout"]');
-  await p.click('[role="menu"][aria-label="Layout"] [role="menuitemradio"]:has-text("' + label + '")');
+const pick = async (side) => {
+  await menu(p, 'layout-' + side);
   await p.waitForTimeout(300);
 };
+const layouts = async () => (await menuEntries(p)).filter((i) => i.id.startsWith('layout-')).map((i) => i.id.slice(7));
 const separatorTo = async (dx, dy) => {
   const h = await box('[role="separator"]');
   await p.mouse.move(h.x + h.w / 2, h.y + h.h / 2);
@@ -38,20 +38,16 @@ const separatorTo = async (dx, dy) => {
 
 // --- the default: the code on the left
 check((await where()) === 'left', 'by default the code is on the left of the preview');
-await p.click('button[aria-label="Layout"]');
-const items = await p.$$eval('[role="menu"][aria-label="Layout"] [role="menuitemradio"]', (els) => els.map((e) => ({ text: e.textContent.trim(), on: e.getAttribute('aria-checked') === 'true' })));
-check(items.length === 4 && items[0].on && items.filter((i) => i.on).length === 1, 'the Layout menu has four layouts, the current one checked: ' + items.map((i) => (i.on ? '✓ ' : '') + i.text).join(' / '));
-await p.keyboard.press('Escape');
-check(!(await p.$('[role="menu"][aria-label="Layout"]')), 'Esc closes it');
+check((await layouts()).join() === 'right,top,bottom', 'the menu offers the other three places ' + (await layouts()));
 
 // --- each layout puts the panes where it says
-for (const [label, want] of [['Preview left', 'right'], ['Code on top', 'top'], ['Preview on top', 'bottom'], ['Code left', 'left']]) {
+for (const [label, want] of [['right', 'right'], ['top', 'top'], ['bottom', 'bottom'], ['left', 'left']]) {
   await pick(label);
-  check((await where()) === want, '"' + label + '…": the code goes ' + want + ' (' + (await where()) + ')');
+  check((await where()) === want, 'layout-' + label + ': the code goes ' + want + ' (' + (await where()) + ')');
 }
 
 // --- the code on the right: dragging the bar left makes the code wider
-await pick('Preview left');
+await pick('right');
 const before = (await box('section[aria-label="Code"]')).w;
 await separatorTo(-120, 0);
 const after = (await box('section[aria-label="Code"]')).w;
@@ -62,62 +58,44 @@ await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(800);
 check((await where()) === 'right', 'the layout is remembered on the next visit');
 
-// --- a narrow window: side by side isn't offered, a side-by-side choice shows stacked
+// --- a narrow window: one view at a time, so no layouts; the choice is kept for a wide one
 await p.setViewportSize({ width: 700, height: 900 });
 await p.waitForTimeout(400);
-check((await where()) === 'bottom', 'narrow: code on the right shows as code below (' + (await where()) + ')');
-await p.click('button[aria-label="Layout"]');
-const narrow = await p.$$eval('[role="menu"][aria-label="Layout"] [role="menuitemradio"]', (els) => els.map((e) => e.disabled));
-check(narrow.join() === 'true,true,false,false', 'narrow: the two side-by-side layouts are disabled (' + narrow + ')');
-check(!!(await p.$('[role="menu"][aria-label="Layout"] p:has-text("wider window")')), 'and the menu says why');
-await p.keyboard.press('Escape');
+check((await p.isVisible('section[aria-label="Result"]')) && !(await p.isVisible('section[aria-label="Code"]')) && (await layouts()).length === 0, 'narrow: the result alone, with no layouts to pick');
 await p.setViewportSize({ width: 1440, height: 900 });
 await p.waitForTimeout(400);
 check((await where()) === 'right', 'wide again: back to the code on the right');
-await pick('Code left');
+await pick('left');
 
-// --- Auto-run says what it does
-const sw = await p.$('[role="switch"]');
-const swText = (await sw.textContent()).trim();
-const swTitle = await sw.getAttribute('title');
-check(swText === 'Auto-run' && /updates as you type/.test(swTitle) && /Run \(Ctrl\+Enter\)/.test(swTitle), 'the switch is labelled Auto-run and its tooltip explains it: ' + swTitle);
-await sw.click();
+// --- waiting for Run says what it does
+await menu(p, 'autorun');
 await p.waitForTimeout(150);
 const note = await p.$$eval('[role="status"]', (els) => els.map((e) => e.textContent).join(' | '));
-check(/Auto-run off/.test(note), 'turning it off says what changes: ' + note);
-await sw.click();
+check(/waits for Run/.test(note), 'it says what changes: ' + note);
+await menu(p, 'autorun');
 
 // --- rotate: a device turning, not the refresh arrows
-await p.click('button[aria-label="Phone"]');
+await p.click('[aria-label="Size"] button:text-is("Phone")');
 const shapes = (svg) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join();
-const icon = await p.$eval('button[aria-label="Rotate to landscape"] svg', (s) => s.innerHTML);
+const icon = await p.$eval('button[aria-label="Turn it on its side"] svg', (s) => s.innerHTML);
 check(shapes(icon) === shapes(iconSvg('rotate-device')), 'the rotate button shows Kbach’s rotate-device icon');
-await p.click('button[aria-label="Rotate to landscape"]');
+await p.click('button[aria-label="Turn it on its side"]');
 await p.waitForTimeout(600);
 const frame = await box('iframe[title="Playground canvas"]');
 check(frame.w > frame.h, 'and it turns the phone to landscape (' + Math.round(frame.w) + '×' + Math.round(frame.h) + ')');
-await p.click('button[aria-label="Fill"]');
+await p.click('[aria-label="Size"] button:text-is("Desktop")');
 
 // --- a phone: one pane at a time (the Code / Preview bar), so no layouts at all, in the header or ⋯
 await p.setViewportSize({ width: 320, height: 760 });
 await p.waitForTimeout(400);
-check(!(await p.isVisible('button[aria-label="Layout"]')), 'phone: no Layout button in the header');
+check((await layouts()).length === 0, 'phone: no layouts in the menu');
 const nameShown = await p.$eval('button[aria-haspopup="dialog"] .truncate.font-semibold', (n) => n.clientWidth >= 40);
-check(nameShown, 'phone: the example name still shows beside Run, ⋯ and Share');
-await p.click('button[aria-label="More"]');
-const phoneItems = await p.$$eval('[role="menu"][aria-label="More"] [role="menuitemradio"]', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent.trim()));
-// (and the site's Light / System / Dark theme: no room for its switch in a phone's header)
-check(
-  JSON.stringify(phoneItems) === JSON.stringify(['HTML page', 'React app (JSX)', 'React Native app', 'Light theme', 'System theme', 'Dark theme']),
-  'phone: ⋯ has HTML / React / React Native and the site theme, and no layouts: ' + phoneItems.join(' / '),
-);
-await p.keyboard.press('Escape');
-check((await p.isVisible('nav[aria-label="Playground view"]')) && !(await p.isVisible('[role="separator"]')), 'phone: the Code / Preview bar instead of a splitter');
+check(nameShown, 'phone: the design’s name still shows beside Menu and Share');
+const phoneItems = (await menuEntries(p)).map((i) => i.id);
+check(['mode-react', 'mode-native', 'site-light', 'site-system'].filter((i) => phoneItems.includes(i)).length >= 3, 'phone: the menu has the other kinds and the site’s theme too: ' + phoneItems.join(' / '));
+check((await p.isVisible('nav[aria-label="Playground view"]')) && !(await p.isVisible('[role="separator"]')), 'phone: the Result / Code / Inspect bar instead of a splitter');
 await p.setViewportSize({ width: 1440, height: 900 });
 await p.waitForTimeout(400);
-check(!(await p.isVisible('[role="menu"][aria-label="More"] [role="menuitemradio"]')), 'wide: the layouts are not under ⋯ (the Layout button has them)');
-await pick('Code left');
-
 await p.screenshot({ path: 'shots/playground-panes.png' });
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await b.close();

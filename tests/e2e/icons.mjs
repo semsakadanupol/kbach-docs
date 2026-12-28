@@ -93,7 +93,9 @@ const icons = (paths) =>
       .map((svg) => {
         const r = svg.getBoundingClientRect();
         const host = svg.parentElement.tagName === 'KB-ICON' ? svg.parentElement : svg;
-        return { w: Math.round(r.width), h: Math.round(r.height), color: getComputedStyle(svg).stroke, kb: host !== svg, shown: r.width > 0 };
+        // (its own size: a design may tilt or scale what it draws)
+        const { width, height } = getComputedStyle(svg);
+        return { w: Math.round(parseFloat(width)), h: Math.round(parseFloat(height)), color: getComputedStyle(svg).stroke, kb: host !== svg, shown: r.width > 0 };
       });
   }, paths);
 // the set itself, from the CDN script this site serves (still on the Icons page)
@@ -110,14 +112,13 @@ const PATHS = await p.evaluate(async () => {
 });
 check(PATHS.length >= 100, 'the CDN script this site serves lists the set (' + PATHS.length + ')');
 
-// (three designs in each kind: playground-examples-work.mjs opens every one)
-const EXAMPLES = { aurora: 'html', lumen: 'html', atelier: 'html', ledger: 'react', tempo: 'react', flow: 'react', stride: 'native', mint: 'native', basil: 'native' };
+// (one design in each kind: playground-examples-work.mjs opens every one)
+const EXAMPLES = { atelier: 'html', ledger: 'react', tempo: 'native' };
 for (const [id, kind] of Object.entries(EXAMPLES)) {
   await open(id, kind);
   const drawn = (await icons(PATHS)) ?? [];
   const shown = drawn.filter((i) => i.shown);
-  // (Lumen's badge is md: and up, so one shows at this width)
-  check(shown.length >= (id === 'lumen' ? 1 : 3), id + ': draws its icons (' + shown.length + ')');
+  check(shown.length >= 3, id + ': draws its icons (' + shown.length + ')');
   check(shown.every((i) => i.w >= 10 && i.w <= 40 && i.w === i.h), id + ': its classes size them, square (' + [...new Set(shown.map((i) => i.w + '×' + i.h))].join(' ') + ')');
   check(shown.every((i) => i.color !== 'none' && i.color !== ''), id + ': each one has a stroke color');
   if (kind === 'html') check(drawn.every((i) => i.kb), id + ': they are <kb-icon> elements');

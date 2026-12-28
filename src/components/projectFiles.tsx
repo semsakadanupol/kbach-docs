@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { ScriptLang } from '../playground/script';
 import type { SetupFile, SetupId } from '../playground/setupFiles';
 import type { PlaygroundMode } from '../playground/share';
-import { editorModeFor, extensionOf, type UserFiles } from '../playground/userFiles';
+import { extensionOf, type UserFiles } from '../playground/userFiles';
 
 /** Each kind of page by name, for buttons, menus and notices. */
 export const KIND_NAMES: Record<PlaygroundMode, string> = { html: 'HTML', react: 'React', native: 'React Native' };
@@ -14,7 +14,7 @@ export const KIND_NAMES: Record<PlaygroundMode, string> = { html: 'HTML', react:
  * setupFiles.ts), Kbach's two outputs, and the reader's own files (file:<path>, userFiles.ts).
  * 'none': every tab closed.
  */
-export type FileId = 'html' | 'script' | 'config' | 'css' | 'native' | `setup-${SetupId}` | `file:${string}` | 'none';
+export type FileId = 'html' | 'script' | 'config' | 'style' | 'css' | 'native' | `setup-${SetupId}` | `file:${string}` | 'none';
 
 /** A tab that's only there once opened (from the Explorer, Ctrl+P): a setup file, or one of the reader's. */
 export const opensOnDemand = (id: FileId) => id.startsWith('file:') || id.startsWith('setup-');
@@ -24,18 +24,6 @@ export const mainFile = (mode: PlaygroundMode): FileId => (mode === 'html' ? 'ht
 
 /** The main script's name: script.js or .ts for a page, App.jsx or .tsx for an app. */
 export const scriptName = (mode: PlaygroundMode, lang: ScriptLang) => (mode === 'html' ? 'script.' + lang : 'App.' + (lang === 'ts' ? 'tsx' : 'jsx'));
-
-/** The status bar's name for the language of one of the reader's files. */
-export const LANGUAGE_NAMES: Record<ReturnType<typeof editorModeFor>, string> = {
-  html: 'HTML',
-  js: 'JavaScript',
-  ts: 'TypeScript',
-  jsx: 'JavaScript JSX',
-  tsx: 'TypeScript JSX',
-  style: 'CSS',
-  json: 'JSON',
-  text: 'Plain text',
-};
 
 /** A file in the tabs and the Explorer. */
 export interface ProjectFile {
@@ -51,13 +39,21 @@ export interface ProjectFile {
   output?: boolean;
 }
 
+// (made once each: the playground asks for every file's icon at every keystroke)
+const icons = new Map<string, ReactNode>();
+
 /** A file's icon, as VS Code draws them: a few letters in the language's color. */
 export function fileIcon(text: string, color: string): ReactNode {
-  return (
+  const key = text + color;
+  const made = icons.get(key);
+  if (made) return made;
+  const icon = (
     <span className="w-4 shrink-0 text-center font-mono text-[10px] font-bold" style={{ color }} aria-hidden="true">
       {text}
     </span>
   );
+  icons.set(key, icon);
+  return icon;
 }
 
 /** A file's icon, by its name and extension, as VS Code draws it. */
@@ -115,6 +111,7 @@ export function kindFiles(o: { mode: PlaygroundMode; lang: ScriptLang; setup: Se
         : 'kbach.config.js: colors, breakpoints, dark mode (window.kbachConfig: index.html loads it before Kbach’s CDN script)',
     error: o.configError,
   };
+  const style: ProjectFile = { id: 'style', name: 'style.css', icon: pathIcon('style.css'), title: 'style.css: your own CSS, already on the page' };
   // the rest of a real project of this kind (package.json, vite.config.js, app.json, README.md, …): read-only
   const setup = (...ids: SetupId[]): ProjectFile[] =>
     ids.flatMap((id) => {
@@ -131,14 +128,21 @@ export function kindFiles(o: { mode: PlaygroundMode; lang: ScriptLang; setup: Se
       ? [script, html, ...setup('main'), config, ...setup('vite', 'tsconfig', 'pkg', 'gitignore', 'readme')]
       : native
         ? [script, ...setup('entry', 'app'), config, ...setup('babel', 'tsconfig', 'pkg', 'gitignore', 'readme')]
-        : [html, script, config, ...setup('style', 'readme')]),
+        : [html, script, style, config, ...setup('readme')]),
     ...generated.map((f) => ({ ...f, generated: true })),
   ];
 }
 
 /**
- * The tabs, as VS Code's open editors: the kind's own files until closed, then the setup and the
- * reader's files in the order they were opened, then Kbach's outputs.
+ * The kind's files that start closed: its setup (kbach.config.js, a page's style.css, a React page's index.html) and
+ * what Kbach makes from the code. The tabs start with only what the design is written in; the rest
+ * opens from All files.
+ */
+export const startClosed = (mode: PlaygroundMode): ReadonlySet<FileId> => new Set<FileId>(mode === 'html' ? ['style', 'config', 'css', 'native'] : ['html', 'config', 'css', 'native']);
+
+/**
+ * The tabs: the kind's own files that aren't closed, then the setup and the reader's files in the
+ * order they were opened, then Kbach's outputs.
  */
 export function openTabs(project: ProjectFile[], opened: FileId[], closed: ReadonlySet<FileId>, extra: UserFiles, hasError: (path: string) => boolean): ProjectFile[] {
   return [

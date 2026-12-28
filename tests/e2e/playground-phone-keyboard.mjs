@@ -58,7 +58,7 @@ async function phone(width, height) {
 for (const [width, height] of [[360, 740], [390, 844], [412, 915]]) {
   const { ctx, p, errors, look, until, keyboard } = await phone(width, height);
   const before = await look();
-  check(before.nav && before.keys.length === 17, width + 'px: no keyboard: the keys, with Code / Preview under them');
+  check(before.nav && before.keys.length === 17, width + 'px: no keyboard: the keys, with Result / Code / Inspect under them');
 
   // the cursor on the lowest line on screen: right where the keyboard will come up
   await p.touchscreen.tap(width / 2, before.scroller.bottom - 30);
@@ -69,18 +69,23 @@ for (const [width, height] of [[360, 740], [390, 844], [412, 915]]) {
   check(last <= visible && last > visible - 24, width + 'px: keyboard up: the keys are right above it (' + Math.round(last) + ' of ' + visible + ')');
   const off = up.keys.slice(0, 1 + KEYS.length).filter((k) => k.left < 0 || k.right > width);
   check(KEYS.every((k, i) => up.keys[i + 1].name === k) && off.length === 0, width + 'px: Tab and ' + KEYS.join(' ') + ' all on screen' + (off.length ? ', not ' + off.map((k) => k.name).join(' ') : ''));
-  check(!up.nav, width + 'px: Code / Preview make room for the code');
+  check(!up.nav, width + 'px: Result / Code / Inspect make room for the code');
   check(up.focused && up.cursor.top >= up.scroller.top - 1 && up.cursor.bottom <= up.scroller.bottom + 1 && up.scroller.bottom <= visible, width + 'px: the cursor is still in view ' + JSON.stringify([up.cursor.top, up.cursor.bottom, up.scroller.bottom].map(Math.round)));
   if (width === 390) await p.screenshot({ path: 'shots/phone-keyboard.png', clip: { x: 0, y: 0, width, height: visible } });
 
   // each key types itself, the keyboard (the editor's focus) staying
-  const line = p.locator('.cm-editor:visible .cm-line', { hasText: '<meta charset' });
-  if (!(await line.count())) await p.locator('.cm-scroller:visible').evaluate((el) => el.scrollTo(0, 0));
+  const line = p.locator('.cm-editor:visible .cm-line', { hasText: /^\s*<nav$/ });
+  // (a short line of the page's own: the ones around <head> and <body> can't be typed in)
+  for (let y = 0; y < 3000 && !(await line.count()); y += 150) {
+    await p.locator('.cm-scroller:visible').evaluate((el, top) => el.scrollTo(0, top), y);
+    await p.waitForTimeout(100);
+  }
   await line.first().tap();
   await p.keyboard.press('End');
-  const text = await line.first().textContent();
+  const typedIn = p.locator('.cm-editor:visible .cm-activeLine').first();
+  const text = await typedIn.textContent();
   for (const k of KEYS) await p.getByRole('button', { name: 'Type ' + k, exact: true }).tap();
-  const typed = (await line.first().textContent()).slice(text.length);
+  const typed = (await typedIn.textContent()).slice(text.length);
   check(typed === KEYS.join('') && (await look()).focused, width + 'px: tapped in turn they type ' + typed + ', the editor keeping focus');
 
   // an iPhone zooms in on the text and moves the page up: still the part that's seen

@@ -4,10 +4,13 @@
 // own files stay where they are.
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
+import { withAllFiles } from './studio.js';
 
 const BASE = 'http://localhost:5176';
 const b = await chromium.launch();
-const p = await (await b.newContext({ viewport: { width: 1500, height: 950 } })).newPage();
+const ctx = await b.newContext({ viewport: { width: 1500, height: 950 } });
+await withAllFiles(ctx);
+const p = await ctx.newPage();
 const errors = pageErrors(p);
 const canvas = p.frameLocator('iframe[title="Playground canvas"]');
 const explorer = 'nav[aria-label="Explorer"]';

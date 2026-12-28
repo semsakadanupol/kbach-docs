@@ -1,6 +1,6 @@
 ---
 title: Icons
-description: More than 330 icons and 350 brand logos. One tag draws them, and classes give them their size and color.
+description: More than 550 icons and 350 brand logos. One tag draws them, and classes give them their size and color.
 ---
 
 ```preview
@@ -58,6 +58,8 @@ One more script, after Kbach's:
 
 <kb-icon name="home" class="size-5 text-gray-7"></kb-icon>
 ```
+
+With the [VS Code extension](/editor-setup), every name is suggested as you type inside `name=""`.
 
 ## Three looks {#three-looks}
 

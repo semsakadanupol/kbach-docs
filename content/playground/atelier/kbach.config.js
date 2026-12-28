@@ -8,6 +8,8 @@ module.exports = {
       ash: { light: 'stone-7', dark: 'stone-5' },
       seam: { light: '#e2dbd0', dark: '#2a2622' },
       clay: { light: '#b4532a', dark: '#e07a4f' },
+      // clay where the page turns to its opposite color (bg-ink)
+      ember: { light: '#e07a4f', dark: '#b4532a' },
     },
     fontFamily: {
       serif: 'Fraunces, Georgia, serif',
@@ -25,7 +27,7 @@ module.exports = {
       'placeholder:text-ash/50 focus:border-clay user-invalid:border-rose-6',
     ],
     chip: [
-      'rounded-full border border-seam px-4 py-1.5 text-sm transition pointer-coarse:min-h-11',
+      'shrink-0 rounded-full border border-seam px-4 py-1.5 text-sm transition pointer-coarse:min-h-11',
       'hover:border-ink aria-pressed:(border-ink bg-ink text-bone)',
     ],
   },

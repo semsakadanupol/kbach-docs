@@ -12,7 +12,7 @@
 // their paths; an empty folder keeps a .gitkeep, as git can't hold an empty one.
 import { strToU8, zipSync } from 'fflate';
 import { renameScriptTag } from './cdn';
-import { nativePackages, setupFiles, usesIcons, usesSafeArea, usesSvg } from './setupFiles';
+import { nativePackages, setupFiles, STYLE_FILE, usesIcons, usesSafeArea, usesSvg } from './setupFiles';
 
 export interface ProjectInput {
   mode: 'html' | 'react' | 'native';
@@ -26,8 +26,8 @@ export interface ProjectInput {
   compiled: string | null;
   /** kbach.css: the CSS Kbach generated for the page's classes (the kbach.css tab) */
   kbachCss: string;
-  /** an HTML page: the preview's page basics (style.css) */
-  basics: string;
+  /** an HTML page's style.css: the reader's CSS, or what it starts as */
+  style: string;
   /** Kbach's version, for package.json */
   kbachVersion: string;
   /** the reader's own files, by path (a path ending in / is an empty folder) */
@@ -57,7 +57,7 @@ export function projectFiles(p: ProjectInput): Record<string, string> {
 /** The kind's setup files (setupFiles.ts), by path. */
 function setup(p: ProjectInput): Record<string, string> {
   const code = [p.script, ...Object.values(p.extra ?? {})];
-  const opts = { hasScript: !!p.script.trim(), basics: p.basics, safeArea: code.some(usesSafeArea), icons: p.mode !== 'html' && code.some(usesIcons), svg: code.some(usesSvg), packages: nativePackages(code) };
+  const opts = { hasScript: !!p.script.trim(), safeArea: code.some(usesSafeArea), icons: p.mode !== 'html' && code.some(usesIcons), svg: code.some(usesSvg), packages: nativePackages(code) };
   return Object.fromEntries(setupFiles(p.mode, p.lang, p.name, p.kbachVersion, opts).map((f) => [f.path, f.text]));
 }
 
@@ -66,11 +66,13 @@ function htmlProject(p: ProjectInput): Record<string, string> {
   // a browser loads script.js: the TypeScript page's tag points at what script.ts compiles to
   let html = ts ? renameScriptTag(p.html, 'js') : p.html;
   html = insertBefore(html, /<\/head>/, '<link rel="stylesheet" href="kbach.css" />');
-  html = insertBefore(html, /<\/head>/, '<link rel="stylesheet" href="style.css" />');
+  // (unless the reader linked it)
+  if (!/<link\b[^>]*\bhref\s*=\s*["']?(?:\.?\/)?style\.css\b/i.test(html)) html = insertBefore(html, /<\/head>/, '<link rel="stylesheet" href="style.css" />');
   const files: Record<string, string> = {
     'index.html': html,
     'kbach.config.js': withNewline(p.config),
     'kbach.css': withNewline(p.kbachCss),
+    [STYLE_FILE]: withNewline(p.style),
   };
   if (p.script.trim()) {
     if (ts) {

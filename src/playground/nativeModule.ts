@@ -68,6 +68,94 @@ const STYLED: Record<string, string[]> = {
   Switch: [],
 };
 
+/**
+ * Animated.View, Text and Image that write each frame to the element itself, as a phone's native
+ * driver does. react-native-web's own draw the component again through React at every frame, and a
+ * few moving bars then keep the whole playground busy. What can't be written this way (another
+ * style, a prop) still goes through React; the other animated components are react-native-web's.
+ */
+const FAST_ANIMATED = `
+const __isNode = (v) => !!v && typeof v === 'object' && typeof v.__getValue === 'function' && typeof v.__addChild === 'function';
+const __now = (v) => (__isNode(v) ? v.__getValue() : v);
+const __transformNow = (list) => list.map((t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, __now(v)])));
+const __px = (v) => (typeof v === 'number' ? v + 'px' : v);
+const __same = (v) => String(v);
+const __WRITE = {
+  opacity: __same, color: __same, backgroundColor: __same,
+  width: __px, height: __px, top: __px, right: __px, bottom: __px, left: __px, borderRadius: __px,
+  transform: (list) => list.map((t) => {
+    const [k] = Object.keys(t);
+    const v = t[k];
+    return k + '(' + (Array.isArray(v) ? v.join(',') : k.startsWith('scale') ? v : __px(v)) + ')';
+  }).join(' '),
+};
+/** A style's animated keys, and every node in them. */
+function __moving(flat) {
+  const keys = [];
+  const nodes = new Set();
+  for (const key in flat) {
+    const v = flat[key];
+    const found = key === 'transform' && Array.isArray(v) ? v.flatMap((t) => Object.values(t)).filter(__isNode) : __isNode(v) ? [v] : [];
+    if (found.length) keys.push(key);
+    found.forEach((n) => nodes.add(n));
+  }
+  return { keys, nodes };
+}
+const __styleNow = (flat, key) => (key === 'transform' && Array.isArray(flat[key]) ? __transformNow(flat[key]) : __now(flat[key]));
+function __fast(Base, Slow, name) {
+  const Direct = __react.forwardRef(function (props, ref) {
+    const [, redraw] = __react.useReducer((n) => n + 1, 0);
+    const own = __react.useRef({ el: null, flat: {}, keys: [], nodes: new Set(), watcher: null }).current;
+    const flat = __rnw.StyleSheet.flatten(props.style) || {};
+    const { keys, nodes } = __moving(flat);
+    const setEl = __react.useCallback((el) => {
+      own.el = el;
+      if (typeof ref === 'function') return ref(el);
+      if (ref) ref.current = el;
+    }, [ref]);
+    // (Animated calls update() on what its values end in, once a frame)
+    own.watcher ||= {
+      update() {
+        if (!own.el || !own.el.style || own.keys.some((key) => !__WRITE[key])) return redraw();
+        for (const key of own.keys) own.el.style[key] = __WRITE[key](__styleNow(own.flat, key));
+      },
+      __getChildren: () => [],
+    };
+    __react.useLayoutEffect(() => {
+      const was = own.nodes;
+      const gone = own.keys.filter((key) => !keys.includes(key) && __WRITE[key]);
+      Object.assign(own, { flat, keys, nodes });
+      // (the new ones first: a value nothing listens to stops its animation)
+      nodes.forEach((n) => was.has(n) || n.__addChild(own.watcher));
+      was.forEach((n) => nodes.has(n) || n.__removeChild(own.watcher));
+      // React only writes what differs from its own last drawing, which a frame has changed since
+      if (own.el && own.el.style) {
+        for (const key of gone) own.el.style[key] = flat[key] == null ? '' : __WRITE[key](flat[key]);
+        for (const key of keys) if (__WRITE[key]) own.el.style[key] = __WRITE[key](__styleNow(flat, key));
+      }
+    });
+    __react.useLayoutEffect(() => () => {
+      own.nodes.forEach((n) => n.__removeChild(own.watcher));
+      own.nodes = new Set();
+    }, []);
+    const style = { ...flat };
+    for (const key of keys) style[key] = __styleNow(flat, key);
+    return __react.createElement(Base, { ...props, style, ref: setEl });
+  });
+  const Either = __react.forwardRef((props, ref) => {
+    for (const key in props) if (key !== 'style' && __isNode(props[key])) return __react.createElement(Slow, { ...props, ref });
+    return __react.createElement(Direct, { ...props, ref });
+  });
+  Either.displayName = 'Animated.' + name;
+  return Either;
+}
+export const Animated = {
+  ...__rnw.Animated,
+  View: __fast(__rnw.View, __rnw.Animated.View, 'View'),
+  Text: __fast(__rnw.Text, __rnw.Animated.Text, 'Text'),
+  Image: __fast(__rnw.Image, __rnw.Animated.Image, 'Image'),
+};`;
+
 /** 'react-native': react-native-web, its styled components keeping only what a phone uses. */
 function phoneReactNative(): string {
   return [
@@ -85,10 +173,12 @@ function phoneReactNative(): string {
     "  if (out.overflow === 'hidden') out.overflow = 'clip';",
     '  return out;',
     '}',
-    'function __wrap(Component, keys) {',
+    'function __wrap(name, Component, keys) {',
     '  if (!Component) return Component;',
     '  const Phone = __react.forwardRef(function (props, ref) {',
     '    const next = { ...props, ref };',
+    // what the Inspect panel reads: the element's name and its className (canvas-runtime.js: tagOf, classList)
+    "    if (typeof props.className === 'string') next.dataSet = { ...props.dataSet, kbname: name, kbclass: props.className };",
     '    for (const key of keys) {',
     '      const style = props[key];',
     "      if (style != null) next[key] = typeof style === 'function' ? (state) => __phone(style(state)) : __phone(style);",
@@ -97,10 +187,12 @@ function phoneReactNative(): string {
     "    if (keys.includes('contentContainerStyle') && !props.horizontal) next.contentContainerStyle = [next.contentContainerStyle, { overflowX: 'clip' }];",
     '    return __react.createElement(Component, next);',
     '  });',
+    '  Phone.__kbPhone = true;',
     '  Phone.displayName = Component.displayName || Component.name;',
     '  return Phone;',
     '}',
-    ...Object.entries(STYLED).map(([name, extra]) => 'export const ' + name + ' = __wrap(__rnw.' + name + ', ' + JSON.stringify(['style', ...extra]) + ');'),
+    ...Object.entries(STYLED).map(([name, extra]) => 'export const ' + name + ' = __wrap(' + JSON.stringify(name) + ', __rnw.' + name + ', ' + JSON.stringify(['style', ...extra]) + ');'),
+    FAST_ANIMATED,
   ].join('\n');
 }
 
@@ -128,7 +220,42 @@ function phoneCore(files: Record<string, string>, config: object): string {
     '  return __loaded[key].exports;',
     '}',
     "export const index = __require('./index');",
-    "export const jsxRuntime = __require('./jsx-runtime');",
+    "const __made = __require('./jsx-runtime');",
+    // The Inspect panel changes an element's classes without running the app again (canvas-runtime.js,
+    // set-classes): className becomes style as an element is made, so each of react-native's own is
+    // made inside one that knows the classes it has now, and redraws alone when they change.
+    'const __live = { byId: new Map(), byClass: new Map(), version: 0, all: new Set() };',
+    'const __subscribe = (f) => (__live.all.add(f), () => __live.all.delete(f));',
+    'const __version = () => __live.version;',
+    "addEventListener('kbach-live-classes', (e) => {",
+    '  const { ids, from, to } = e.detail;',
+    '  const follow = (map, key) => {',
+    '    for (const [k, v] of map) if (v.to === from && (key === undefined || k === key)) v.to = to;',
+    '  };',
+    '  for (const id of ids) {',
+    '    follow(__live.byId, id);',
+    '    if (__live.byId.get(id)?.to !== to) __live.byId.set(id, { from, to });',
+    '  }',
+    // every element with these classes: one drawn later (a list's next row) has the new ones too
+    '  if (e.detail.every) {',
+    '    follow(__live.byClass);',
+    '    __live.byClass.set(from, { to });',
+    '  }',
+    '  __live.version++;',
+    '  __live.all.forEach((f) => f());',
+    '});',
+    'function __Live({ __kbType, __kbMake, ...props }) {',
+    '  const id = __react.useId();',
+    '  __react.useSyncExternalStore(__subscribe, __version);',
+    '  const was = props.className;',
+    '  const mine = __live.byId.get(id);',
+    // (an element whose own code gave it other classes since keeps those)
+    '  const className = mine && mine.from === was ? mine.to : (__live.byClass.get(was)?.to ?? was);',
+    '  return __made[__kbMake](__kbType, { ...props, className, dataSet: { ...props.dataSet, kbid: id } });',
+    '}',
+    'const __alive = (make) => (type, props, key) =>',
+    "  type && type.__kbPhone && props && typeof props.className === 'string' ? __jsx.jsx(__Live, { ...props, __kbType: type, __kbMake: make }, key) : __made[make](type, props, key);",
+    "export const jsxRuntime = { ...__made, jsx: __alive('jsx'), jsxs: __alive('jsxs') };",
     '// kbach.config.js, as the babel plugin applies it in an app',
     'index.applyKbachConfig(' + JSON.stringify(config) + ');',
     // the moon button above the preview, pressed later: the store follows, so useTheme() does

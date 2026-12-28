@@ -3,6 +3,7 @@
 // animations, code for each kind, the SVG and its download), the address keeping all of it, the
 // keys (/ and Esc), the brand logos, and the popup: it fits, its header stays, the arrows, Esc and the focus after.
 import { readFile } from 'node:fs/promises';
+import { iconGroups } from '@kbach/icons';
 import { chromium, devices } from 'playwright';
 import { check, finish, siteErrors } from './check.js';
 
@@ -45,7 +46,7 @@ check(!(await p.getByRole('dialog').isVisible().catch(() => false)), "and doesn'
 
 // --- groups, look
 await p.getByRole('navigation', { name: 'Groups' }).getByRole('button', { name: /^Media/ }).click();
-check((await tiles.count()) === 23 && params().group === 'media', 'a group shows only its icons, and the address keeps it');
+check((await tiles.count()) === iconGroups.find((g) => g.name === 'Media').icons.length && params().group === 'media', 'a group shows only its icons, and the address keeps it');
 await p.getByRole('navigation', { name: 'Groups' }).getByRole('button', { name: /^All/ }).click();
 await p.getByRole('radiogroup', { name: 'Look' }).first().getByRole('radio', { name: 'Solid' }).click();
 // (a bell: an arrow is lines only, with nothing to fill)

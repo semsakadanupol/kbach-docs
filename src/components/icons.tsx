@@ -51,6 +51,8 @@ export const AlertIcon = (p: P) => <Icon {...p} name="alert-triangle" />;
 export const StarIcon = (p: P) => <Icon {...p} name="star" />;
 export const ExternalIcon = (p: P) => <Icon {...p} name="external-link" />;
 export const PlayIcon = (p: P) => <Icon {...p} name="play" />;
+export const EyeIcon = (p: P) => <Icon {...p} name="eye" />;
+export const PointerIcon = (p: P) => <Icon {...p} name="pointer" />;
 export const LayersIcon = (p: P) => <Icon {...p} name="layers" />;
 export const PhoneIcon = (p: P) => <Icon {...p} name="smartphone" />;
 export const TabletIcon = (p: P) => <Icon {...p} name="tablet" />;

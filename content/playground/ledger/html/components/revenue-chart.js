@@ -1,10 +1,9 @@
-// <revenue-chart>: income and spending by month, as two curves. Moving the pointer over it shows
-// that month's numbers beside a crosshair; 6M / 12M picks how far back it goes.
+// <revenue-chart>: income and spending by month, as two curves, drawn as wide as the card, so the
+// words and lines keep their size on a phone. Moving the pointer over it shows that month's numbers
+// beside a crosshair; 6M / 12M picks how far back it goes.
 import { MONTHS } from '../lib/data.js';
 import { areaPath, formatMoney, smoothPath, toPoints } from '../lib/format.js';
 
-const W = 720;
-const H = 240;
 const RANGES = [6, 12];
 
 class RevenueChart extends HTMLElement {
@@ -23,8 +22,8 @@ class RevenueChart extends HTMLElement {
           ${RANGES.map((r) => `<button data-range="${r}" class="segment aria-pressed:(bg-surface text-ink shadow-sm)">${r}M</button>`).join('')}
         </div>
       </div>
-      <div class="relative my-auto pt-6">
-        <svg viewBox="0 0 ${W} ${H + 24}" class="w-full touch-none overflow-visible"></svg>
+      <div data-box class="relative mt-auto pt-6">
+        <svg class="block w-full touch-pan-y overflow-visible"></svg>
         <div data-tip class="pointer-events-none absolute top-0 rounded-xl border border-line bg-surface/90 px-3 py-2 text-xs shadow-lg backdrop-blur transition-[left] duration-150">
           <p data-month class="font-semibold"></p>
           <p class="mt-1 flex justify-between gap-4 text-muted">Income <span data-income class="font-mono text-ink"></span></p>
@@ -42,11 +41,21 @@ class RevenueChart extends HTMLElement {
       this.point(Math.min(this.shown.length - 1, Math.max(0, at)));
     });
     this.svg.addEventListener('pointerleave', () => this.point(this.shown.length - 1));
-    this.draw(12);
+    this.range = 12;
+    new ResizeObserver(([entry]) => {
+      this.width = entry.contentRect.width;
+      this.draw(this.range);
+    }).observe(this.querySelector('[data-box]'));
   }
 
   /** The curves of the last months. */
   draw(range) {
+    const W = this.width;
+    const narrow = W < 480;
+    const H = narrow ? 160 : 260;
+    this.range = range;
+    this.svg.setAttribute('viewBox', `0 0 ${W} ${H + 24}`);
+    this.svg.setAttribute('height', H + 24);
     const shown = MONTHS.slice(-range);
     const max = Math.max(...shown.map((m) => m.income)) * 1.15;
     const points = (of) =>
@@ -82,7 +91,7 @@ class RevenueChart extends HTMLElement {
       <line data-cross y1="0" y2="${H}" class="stroke-ink/20" />
       <circle data-dot="income" r="6" stroke-width="3" class="fill-surface stroke-brand" />
       <circle data-dot="spend" r="5" stroke-width="3" class="fill-surface stroke-violet-5" />
-      ${shown.map((m, i) => `<text data-label x="${this.income[i].x}" y="${H + 20}" text-anchor="${anchor(i)}" class="fill-muted text-[11px] transition data-on:(fill-ink font-semibold)">${m.month}</text>`).join('')}`;
+      ${shown.map((m, i) => `<text data-label ${!narrow || range === 6 || i % 2 === 1 ? '' : 'visibility="hidden"'} x="${this.income[i].x}" y="${H + 20}" text-anchor="${anchor(i)}" class="fill-muted text-[11px] transition data-on:(fill-ink font-semibold)">${m.month}</text>`).join('')}`;
     this.point(shown.length - 1);
   }
 
@@ -102,7 +111,7 @@ class RevenueChart extends HTMLElement {
       .querySelectorAll('[data-label]')
       .forEach((label, i) => label.toggleAttribute('data-on', i === at));
     const tip = this.querySelector('[data-tip]');
-    tip.style.left = `${(income[at].x / W) * 100}%`;
+    tip.style.left = `${(income[at].x / this.width) * 100}%`;
     tip.style.transform = `translateX(${at > shown.length / 2 ? 'calc(-100% - 12px)' : '12px'})`;
     this.querySelector('[data-month]').textContent = `${month.month} 2026`;
     this.querySelector('[data-income]').textContent = formatMoney(month.income, true);

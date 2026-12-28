@@ -27,7 +27,11 @@ import {
   Transaction,
   type Extension,
 } from "@codemirror/state";
-import { html, htmlCompletionSource } from "@codemirror/lang-html";
+import {
+  html,
+  htmlCompletionSource,
+  htmlCompletionSourceWith,
+} from "@codemirror/lang-html";
 import {
   javascript,
   localCompletionSource,
@@ -37,6 +41,7 @@ import {
 import { css as cssLanguage } from "@codemirror/lang-css";
 import {
   HighlightStyle,
+  foldEffect,
   syntaxHighlighting,
   indentUnit,
 } from "@codemirror/language";
@@ -282,6 +287,19 @@ const needsAnotherLook = (u: ViewUpdate) =>
   u.transactions.some((tr) => tr.effects.some((e) => e.is(classesChanged)));
 
 // --- completion --------------------------------------------------------------
+/**
+ * HTML's own tags and attributes, and Kbach's: <kb-icon> and <kb-brand>, with every icon's name.
+ * Those are fetched at the first suggestion (scripts/kbach-browser.mjs writes them).
+ */
+let htmlTags: Promise<ReturnType<typeof htmlCompletionSourceWith>> | undefined;
+const htmlCompletions: CompletionSource = async (context) => {
+  htmlTags ??= fetch("/kbach/html-tags.json")
+    .then((r) => r.json())
+    .then((extraTags) => htmlCompletionSourceWith({ extraTags }))
+    .catch(() => htmlCompletionSource);
+  return (await htmlTags)(context);
+};
+
 const VARIANTS = [
   "hover:",
   "focus:",
@@ -1695,7 +1713,7 @@ export interface EditorHandle {
   tab(): void;
   /** The code in the editor now (it takes new code from its props an effect after a render). */
   text(): string;
-  /** The Go to line box (Ctrl+G), as the command palette opens it. */
+  /** The Go to line box (Ctrl+G), as the menu opens it. */
   goToLineBox(): void;
 }
 
@@ -1722,6 +1740,8 @@ export interface KbachEditorProps {
   recheck?: string | number;
   /** index.html: its <!doctype html>, <html>, <head> and <body> can't be deleted, only what's inside them. */
   lockSkeleton?: boolean;
+  /** index.html: a long <head> starts folded, so the page's own code is what's first seen. */
+  foldHead?: boolean;
   /** kbach.config.js, and whose: the line that opens the config and the }; that closes it can't be deleted. */
   configKind?: ConfigKind;
   /** This file's name for the TypeScript service (/App.jsx, /script.ts, /kbach.config.js); none: no TypeScript features. */
@@ -1735,6 +1755,15 @@ export interface KbachEditorProps {
   onPasteDocument?: (pasted: string) => string | null;
   /** With lockSkeleton: what the file becomes when everything in it is deleted (Clear all's page). */
   onClearDocument?: () => string;
+}
+
+/** Folds index.html's <head> when it's long: titles, fonts and Kbach's setup, all done already. */
+function foldLongHead(v: EditorView) {
+  const doc = v.state.doc.toString();
+  const from = doc.indexOf("<head>") + "<head>".length;
+  const to = doc.indexOf("</head>", from);
+  if (from < 6 || to < 0 || doc.slice(from, to).split("\n").length < 9) return;
+  v.dispatch({ effects: foldEffect.of({ from, to }) });
 }
 
 /** CodeMirror with Kbach completion, hover and checks. Controlled by `value`/`onChange`. */
@@ -1754,6 +1783,7 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
       errors,
       recheck,
       lockSkeleton = false,
+      foldHead = false,
       configKind,
       tsPath = null,
       onOpenFile,
@@ -1974,7 +2004,7 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
               override: [
                 kbachCompletions,
                 // HTML tags and attributes; in a script, its own names, snippets and the page's globals
-                inModes(["html"], htmlCompletionSource),
+                inModes(["html"], htmlCompletions),
                 // in a file the TypeScript service knows: its suggestions (names, members, imports, JSX)
                 tsCompletions(inClassText),
                 inModes(["js", "ts"], withoutTs(localCompletionSource)),
@@ -2040,6 +2070,7 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
         }),
       });
       view.current = v;
+      if (foldHead) foldLongHead(v);
       reportStatus(v.state, false);
       // the engine loads after the editor: check and color what's already there
       let gone = false;
@@ -2106,6 +2137,9 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
     useEffect(() => {
       const v = view.current;
       if (!v) return;
+      // a generated file (kbach.css) changes with every edit: while it's hidden it isn't rewritten,
+      // only once it's shown again
+      if (hidden && generated(mode)) return;
       const old = v.state.doc.toString();
       const fresh = lastDocKey.current !== docKey;
       lastDocKey.current = docKey;
@@ -2134,7 +2168,8 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
           : {}),
       });
       if (fresh) v.scrollDOM.scrollLeft = 0;
-    }, [value, docKey]);
+      if (fresh && foldHead) foldLongHead(v);
+    }, [value, docKey, foldHead, hidden, mode]);
 
     // a new run's errors replace the last run's
     const errorsKey = JSON.stringify(errors ?? []);

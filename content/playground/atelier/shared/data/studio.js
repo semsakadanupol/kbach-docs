@@ -11,7 +11,7 @@ export const STEPS = [
   },
   {
     title: 'Stay for a decade',
-    text: 'We come back every year for ten, and fix what time has found.',
+    text: 'We come back every year for ten, and fix what time\u00a0has\u00a0found.',
   },
 ];
 
@@ -23,18 +23,18 @@ export const JOURNAL = [
   },
   {
     kicker: 'Award',
-    title: 'The Reading Room wins the Nordic Light Prize',
+    title: 'The Reading Room wins a Nordic prize',
     date: 'January 2027',
     accent: true,
   },
   {
     kicker: 'Process · 9 min',
-    title: 'A year of drawings for a house in Porto',
+    title: 'A year of drawings for\u00a0a house in Porto',
     date: 'November 2026',
   },
   {
     kicker: 'Material · 4 min',
-    title: 'Lime plaster, and why it breathes',
+    title: 'Lime plaster, and why\u00a0it breathes',
     date: 'September 2026',
   },
   {

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Icon } from '@kbach/icons/react';
 import { PLAYLIST } from '../lib/tracks';
 import { count } from '../lib/time';
@@ -5,9 +6,15 @@ import type { Player } from '../hooks/usePlayer';
 import { Cover } from './Cover';
 
 /** The playlist's head: its cover, its name in big letters, and the big play button. */
-export function PlaylistHero({ player, total }: { player: Player; total: number }) {
+export const PlaylistHero = memo(function PlaylistHero({
+  player,
+  total,
+}: {
+  player: Player;
+  total: number;
+}) {
   return (
-    <header className="relative isolate px-6 pt-16 pb-6 sm:px-8">
+    <header className="relative isolate px-6 pt-8 pb-6 sm:px-8">
       {/* the cover's colors, blurred into the page behind it */}
       <div className="absolute inset-x-0 top-0 -z-10 h-[150%] bg-linear-to-b from-fuchsia-6/50 via-violet-8/20 to-transparent dark:from-fuchsia-8/60" />
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end">
@@ -41,10 +48,10 @@ export function PlaylistHero({ player, total }: { player: Player; total: number 
         <button aria-label="Shuffle" className="ctrl-btn">
           <Icon name="shuffle" className="size-5" />
         </button>
-        <button aria-label="More" className="ctrl-btn text-xl tracking-widest">
-          ···
+        <button aria-label="More" className="ctrl-btn">
+          <Icon name="more-horizontal" className="size-5" />
         </button>
       </div>
     </header>
   );
-}
+});

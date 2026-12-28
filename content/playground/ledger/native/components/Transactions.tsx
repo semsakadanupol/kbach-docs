@@ -20,11 +20,11 @@ export function Transactions({ items }: { items: Transaction[] }) {
   );
   return (
     <View className="card overflow-hidden">
-      <View className="gap-3 p-5">
+      <View className="flex-row flex-wrap items-center justify-between gap-3 p-5 sm:px-6">
         <Text className="font-sans-semibold text-lg leading-7 tracking-[-0.45px] text-ink">
           Transactions
         </Text>
-        <View className="flex-row flex-wrap gap-2">
+        <View className="shrink flex-row flex-wrap items-center gap-2">
           <View role="tablist" className="flex-row rounded-xl bg-raised p-1">
             {FILTERS.map((f) => (
               <Pressable
@@ -59,9 +59,12 @@ export function Transactions({ items }: { items: Transaction[] }) {
           />
         </View>
       </View>
-      <View className="flex-row justify-between border-y border-line bg-raised/60 px-5 py-2.5">
-        <Text className="small font-sans-medium">Name</Text>
-        <Text className="small font-sans-medium">Amount</Text>
+      {/* (the columns: as wide here as in TransactionRow) */}
+      <View className="flex-row border-y border-line bg-raised/60 py-2.5">
+        <Text className="small flex-1 px-5 font-sans-medium sm:px-6">Name</Text>
+        <Text className="small w-[18%] px-5 font-sans-medium max-sm:hidden sm:px-6">Date</Text>
+        <Text className="small w-[20%] px-5 font-sans-medium max-md:hidden sm:px-6">Status</Text>
+        <Text className="small w-36 px-5 text-right font-sans-medium sm:w-40 sm:px-6">Amount</Text>
       </View>
       {shown.map((t, i) => (
         <Appear key={t.id} from={0} className={clsx(i > 0 && 'border-t border-line')}>

@@ -46,11 +46,11 @@ class ProjectCard extends HTMLElement {
           <div class="absolute top-[14%] right-[16%] size-14 rounded-full bg-white/70 blur-[1px] dark:bg-amber-2/60"></div>
           <div class="absolute inset-0 transition duration-700 ease-out group-hover:scale-105">${SHAPES[attr('shape')] ?? ''}</div>
           <div class="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/25 to-transparent"></div>
-          <span class="absolute top-4 left-4 rounded-full bg-bone/85 px-3 py-1 text-xs font-semibold text-ink backdrop-blur">${attr('kind')}</span>
+          <span class="absolute top-4 left-4 rounded-full bg-bone/85 px-3 py-1 text-xs font-semibold text-ink capitalize backdrop-blur">${attr('kind')}</span>
           <span class="absolute right-4 bottom-4 grid size-10 translate-y-2 place-items-center rounded-full bg-bone text-ink opacity-0 transition duration-300 group-hover:(translate-y-0 opacity-100)"><kb-icon name="arrow-up-right" class="size-5"></kb-icon></span>
         </div>
         <div class="mt-4 flex items-baseline justify-between gap-4">
-          <h3 class="font-serif text-2xl text-balance">${attr('title')}</h3>
+          <h3 class="font-serif text-2xl">${attr('title')}</h3>
           <p class="shrink-0 text-sm text-ash">${attr('place')}, ${attr('year')}</p>
         </div>
       </a>`;

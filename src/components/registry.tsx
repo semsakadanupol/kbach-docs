@@ -15,7 +15,7 @@ import { PlaygroundLoading, PlaygroundLoadingText } from './PlaygroundLoading';
 // on the page that uses it. The editor has a file of its own: fetched at the same time where the
 // playground opens on the code, not after it.
 const LazyPlayground = lazy(() => {
-  if (window.innerWidth >= PHONE_MAX + 24) preloadEditor();
+  if (window.innerWidth >= PHONE_MAX) preloadEditor();
   return import('./Playground').then((m) => ({ default: m.Playground }));
 });
 

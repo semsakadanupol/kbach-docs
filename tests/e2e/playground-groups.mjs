@@ -7,6 +7,7 @@
 // - a compose name from kbach.config.js gets its classes' CSS
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
+import { openFile, problemsText } from './studio.js';
 
 const b = await chromium.launch();
 const p = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
@@ -19,7 +20,7 @@ await p.waitForTimeout(1200);
 
 const ed = '.cm-editor:visible .cm-content';
 const shown = () => p.evaluate(() => [...document.querySelectorAll('.cm-editor:not(.hidden) .cm-line')].filter((l) => l.offsetParent).map((l) => l.textContent).join('\n'));
-const tab = (name) => p.click('button[role="tab"]:has-text("' + name + '")');
+const tab = (name) => openFile(p, '' + name + '');
 const frame = () => p.frames().find((f) => f !== p.mainFrame() && f.url() === 'about:srcdoc');
 const inCanvas = async (fn, arg) => {
   for (let i = 0; i < 60; i++) {
@@ -30,11 +31,12 @@ const inCanvas = async (fn, arg) => {
     }
   }
 };
-const warnings = async () => Number(((await p.locator('section[aria-label="Code"] > div:last-of-type').first().innerText()).match(/⚠\s*(\d+)/) || [0, 0])[1]);
+const warnings = async () => parseInt(await problemsText(p), 10) || 0;
 
 // the example's own <head> (kbach.config.js, then the CDN script) kept, a new body
 await tab('index.html');
 await p.waitForTimeout(300);
+await p.click('.cm-editor:visible .cm-foldPlaceholder'); // (the head is folded)
 const head = /<head>[\s\S]*?<\/head>/.exec(await shown())[0];
 await tab('script');
 await p.fill(ed, "document.getElementById('later').className = 'p-6 hover:(bg-rose-6 underline)';\n");

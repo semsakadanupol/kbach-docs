@@ -10,7 +10,7 @@ description: Write HTML or React with Kbach classes and see it run, at any width
 
 - **The bar on top:** the examples, HTML or React or React Native, and **Share**, which makes a link to your page.
 - **The editor:** your files and `kbach.config.js`, then two that Kbach makes from them: `kbach.css`, and `native-styles.js`, with the same classes as a phone gets them.
-- **The preview:** your page, on a phone, a tablet or a computer. **Inspect** shows an element's classes and lets you change them. **Console** shows what your script prints.
+- **The preview:** your page, on a phone, a tablet or a computer. Under it, pick which phone, foldables too, and **Unfold** opens them. **Inspect** shows an element's classes and lets you change them. **Console** shows what your script prints.
 
 On a phone, the bar at the bottom changes between the code and the preview.
 

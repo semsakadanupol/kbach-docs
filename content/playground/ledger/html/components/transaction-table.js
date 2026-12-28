@@ -17,6 +17,8 @@ const initials = (name) =>
     .slice(0, 2)
     .join('');
 
+// (a phone has no room for the status column: what isn't paid says so under the name. A failed
+// payment never came in: its amount is crossed out)
 const row = (t) => `
   <tr class="animate-fade-in transition hover:bg-raised/60 *:px-5 *:py-3.5 sm:*:px-6">
     <td>
@@ -24,7 +26,7 @@ const row = (t) => `
         <span class="grid size-9 shrink-0 place-items-center rounded-xl text-xs font-bold ${TONE_SOFT[t.tone]}">${initials(t.name)}</span>
         <div class="min-w-0">
           <p class="truncate font-medium">${t.name}</p>
-          <p class="truncate text-xs text-muted">${t.detail}</p>
+          <p class="truncate text-xs text-muted">${t.detail}${t.status === 'paid' ? '' : `<span class="md:hidden"> · <span class="capitalize">${t.status}</span></span>`}</p>
         </div>
       </div>
     </td>
@@ -34,7 +36,7 @@ const row = (t) => `
         <span class="size-1.5 rounded-full bg-current"></span>${t.status}
       </span>
     </td>
-    <td ${t.amount > 0 ? 'data-in' : ''} class="text-right font-mono font-medium tabular-nums data-in:text-gain">${t.amount > 0 ? '+' : ''}${formatMoney(t.amount)}</td>
+    <td data-money="${t.status === 'failed' ? 'none' : t.amount > 0 ? 'in' : 'out'}" class="text-right font-mono font-medium tabular-nums data-[money=in]:text-gain data-[money=none]:(text-muted line-through)">${t.amount > 0 ? '+' : ''}${formatMoney(t.amount)}</td>
   </tr>`;
 
 class TransactionTable extends HTMLElement {
@@ -49,13 +51,13 @@ class TransactionTable extends HTMLElement {
           <input placeholder="Find a name" class="h-9 w-40 rounded-xl border border-line bg-surface px-3 text-sm outline-none transition placeholder:text-muted focus:(border-brand ring-4 ring-brand/15) pointer-coarse:h-11" />
         </div>
       </div>
-      <table class="w-full text-sm">
+      <table class="w-full table-fixed text-sm">
         <thead class="border-y border-line bg-raised/60 text-left text-xs text-muted">
           <tr class="*:px-5 *:py-2.5 *:font-medium sm:*:px-6">
             <th>Name</th>
-            <th class="max-sm:hidden">Date</th>
-            <th class="max-md:hidden">Status</th>
-            <th class="text-right">Amount</th>
+            <th class="w-[18%] max-sm:hidden">Date</th>
+            <th class="w-[20%] max-md:hidden">Status</th>
+            <th class="w-36 text-right sm:w-40">Amount</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-line"></tbody>

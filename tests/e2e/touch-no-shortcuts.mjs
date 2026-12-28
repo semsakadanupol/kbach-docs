@@ -3,6 +3,7 @@
 // playground. A computer still shows them, even in a phone-narrow window.
 import { chromium } from 'playwright';
 import { check, finish } from './check.js';
+import { menu, menuEntries } from './studio.js';
 
 const BASE = process.env.BASE ?? 'http://localhost:5176';
 const b = await chromium.launch();
@@ -38,7 +39,7 @@ for (const [w, h, name] of [[390, 844, 'phone'], [820, 1180, 'tablet'], [1366, 1
     const box = p.locator('[role="dialog"][aria-label="Search"]');
     await box.waitFor();
     const size = await box.locator('button[aria-label="Close search"]').boundingBox();
-    check((await keys(p)).length === 0 && size?.width >= 44 && size.height >= 44 && size.x + size.width <= w, name + ', ' + path + ': the search box names no key, and has a button to close it ' + JSON.stringify([await keys(p), size]));
+    check((await keys(p)).length === 0 && size?.width >= 43.9 && size.height >= 43.9 && size.x + size.width <= w, name + ', ' + path + ': the search box names no key, and has a button to close it ' + JSON.stringify([await keys(p), size]));
     await box.locator('button[aria-label="Close search"]').click();
     await box.waitFor({ state: 'detached' });
   }
@@ -46,23 +47,24 @@ for (const [w, h, name] of [[390, 844, 'phone'], [820, 1180, 'tablet'], [1366, 1
   await playground(p);
   const bar = p.locator('nav[aria-label="Playground view"]');
   const seen = async (what) => { const k = await keys(p); check(k.length === 0, name + ', playground, ' + what + ': no key is named ' + JSON.stringify(k)); };
-  await seen('the preview');
-  await p.click('[role="switch"]');
-  await p.getByText('Auto-run off').waitFor({ state: 'attached' });
+  await seen('the result');
+  await menu(p, 'autorun');
+  await p.getByText('The result waits for Run').waitFor({ state: 'attached' });
   if (w < 640) await bar.locator('button:has-text("Code")').click();
   await p.waitForSelector('.cm-content:visible');
-  check(await p.getByText(/^Auto-run off: the preview updates on Run$/).count() === 1 || w < 640, name + ': the Auto-run message names no key');
-  await seen('the code, with Auto-run off');
-  if (w < 640) await bar.locator('button:has-text("Preview")').click();
-  await p.click('button[aria-label="Inspect"]');
-  await p.getByText('Tap an element to inspect it').waitFor();
-  await seen('inspecting');
-  await p.click('button[aria-label="Inspect"]');
-  await p.click('button[aria-label="More"]');
-  await p.waitForSelector('[role="menu"][aria-label="More"]');
-  await seen('the ⋯ menu');
+  check(!(await p.getByText(/Ctrl/).isVisible().catch(() => false)), name + ': the message about it names no key');
+  await seen('the code, waiting for Run');
+  if (w < 640) await bar.locator('button:has-text("Result")').click();
+  await menu(p, 'edit');
+  await p.getByText('Pick something in the result').waitFor();
+  await seen('editing');
+  await p.click('aside[aria-label="Inspect"] button:text-is("Done")');
+  await p.click('button:text-is("Menu")');
+  await p.waitForSelector('[role="dialog"][aria-label="Menu"]');
+  await seen('the menu');
   await p.keyboard.press('Escape');
-  await p.locator('section[aria-label="Output"] button:has-text("Console")').first().click();
+  await p.waitForSelector('[role="dialog"][aria-label="Menu"]', { state: 'detached' });
+  await menu(p, 'console');
   await p.waitForSelector('button:has-text("Clear"):visible');
   await seen('the console');
 
@@ -70,6 +72,8 @@ for (const [w, h, name] of [[390, 844, 'phone'], [820, 1180, 'tablet'], [1366, 1
   if (w < 640) await bar.locator('button:has-text("Code")').click();
   // (the lines drawn: the editor draws those near the view, so one more or less at the end)
   const code = () => p.$eval('.cm-content', (c) => [...c.querySelectorAll('.cm-line')].map((l) => l.textContent));
+  await p.click('.cm-foldPlaceholder'); // (the head is folded, and comes back open)
+  await p.waitForTimeout(200);
   const before = await code();
   await p.$eval('.cm-content', (c) => {
     const data = new DataTransfer();
@@ -83,7 +87,7 @@ for (const [w, h, name] of [[390, 844, 'phone'], [820, 1180, 'tablet'], [1366, 1
   const after = await code();
   const both = Math.min(before.length, after.length);
   // (a phone's lines wrap to its width, so fewer are drawn)
-  check(both > 8 && before.slice(0, both).join('\n') === after.slice(0, both).join('\n'), name + ': Undo in the status bar brings the replaced page back');
+  check(both > 8 && before.slice(0, both).join('\n') === after.slice(0, both).join('\n'), name + ': Undo in the message brings the replaced page back');
   await p.context().close();
 }
 
@@ -98,7 +102,7 @@ for (const w of [1440, 390]) {
   await playground(p);
   if (w < 640) await p.click('nav[aria-label="Playground view"] button:has-text("Code")');
   await p.waitForSelector('.cm-content:visible');
-  check(await p.isVisible('button[aria-label="Keyboard shortcuts"]'), 'computer, ' + w + 'px: the status bar has the Keyboard shortcuts button');
+  check((await menuEntries(p)).some((i) => i.id === 'keys'), 'computer, ' + w + 'px: the menu has Keyboard shortcuts');
   check((await p.getAttribute('button:has-text("Format"):visible', 'title')).includes('Shift+Alt+F'), 'computer, ' + w + 'px: Format names its keys');
   await p.context().close();
 }

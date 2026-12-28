@@ -10,9 +10,9 @@ import { brandSvg } from '@kbach/icons/brands';
 
 const ICONS = [
   'alert-triangle', 'arrow-left', 'arrow-right', 'arrow-up', 'book', 'bug', 'check', 'chevron-down', 'chevron-right', 'close', 'code', 'copy',
-  'download', 'edit', 'external-link', 'file', 'file-plus', 'files', 'folder', 'folder-plus', 'globe', 'grid', 'hash', 'history', 'info', 'inspect',
+  'download', 'edit', 'external-link', 'eye', 'file', 'file-plus', 'files', 'folder', 'folder-plus', 'globe', 'grid', 'hash', 'history', 'info', 'inspect',
   'keyboard', 'layers', 'layout', 'life-buoy', 'lightbulb', 'link', 'list', 'menu', 'minus-square', 'monitor', 'moon', 'more-horizontal', 'palette', 'panel-bottom',
-  'panel-right', 'panel-top', 'play', 'plus', 'refresh', 'rotate-ccw', 'rotate-device', 'search', 'server', 'share', 'sidebar', 'sliders', 'smartphone', 'sparkles',
+  'panel-right', 'panel-top', 'play', 'plus', 'pointer', 'refresh', 'rotate-ccw', 'rotate-device', 'search', 'server', 'share', 'sidebar', 'sliders', 'smartphone', 'sparkles',
   'star', 'sun', 'tablet', 'terminal', 'toggle-on', 'trash', 'wrap-text', 'zap',
 ];
 

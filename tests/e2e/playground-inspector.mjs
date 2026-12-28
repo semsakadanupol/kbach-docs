@@ -1,7 +1,8 @@
-// The inspector's state through realistic flows: nothing stale, nothing lost, nothing reordered.
+// The Inspect panel's state through realistic flows: nothing stale, nothing lost, nothing reordered.
 import { chromium } from 'playwright';
 import { cursorAfter, openExample } from './example-link.js';
 import { check, finish } from './check.js';
+import { menu, INSPECT, openFile } from './studio.js';
 
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -11,7 +12,7 @@ await p.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(1500);
-const toOutput = () => p.$eval('section[aria-label="Output"]', (el) => el.scrollIntoView({ block: 'end' }));
+const toOutput = () => p.$eval('section[aria-label="Result"]', (el) => el.scrollIntoView({ block: 'end' }));
 await toOutput();
 const f = () => p.frames().find((x) => x !== p.mainFrame() && x.url() === 'about:srcdoc');
 const inCanvas = async (fn, arg) => {
@@ -38,9 +39,9 @@ const at = async (sel) => {
   return { x: fb.x + r.x, y: fb.y + r.y };
 };
 // look now, don't wait: a locator would wait (up to 30s) for a panel that isn't there
-const panelText = async () => { const el = await p.$('aside[aria-label="Inspector"]'); return el ? el.textContent() : null; };
-const classOrder = () => p.$$eval('aside[aria-label="Inspector"] li input[type="checkbox"]', (ins) => ins.map((i) => i.getAttribute('aria-label').replace(/^Turn (off|on) /, '').replace(/ \(.*$/, '') + (i.checked ? '' : ':off')));
-const inspect = 'button[aria-label="Inspect"]';
+const panelText = async () => { const el = await p.$('aside[aria-label="Inspect"]'); return el ? el.textContent() : null; };
+const classOrder = () => p.$$eval('aside[aria-label="Inspect"] li input[type="checkbox"]', (ins) => ins.map((i) => i.getAttribute('aria-label').replace(/^Turn (off|on) /, '').replace(/ \(.*$/, '') + (i.checked ? '' : ':off')));
+const inspect = INSPECT;
 const toggleInspect = async () => {
   await p.click(inspect);
   const on = (await p.getAttribute(inspect, 'aria-pressed')) === 'true';
@@ -50,9 +51,9 @@ const toggleInspect = async () => {
   }
 };
 const setFiles = async (htmlCode, scriptCode) => {
-  await p.click('button[role="tab"]:has-text("script")');
+  await openFile(p, 'script');
   await p.fill('.cm-editor:visible .cm-content', scriptCode);
-  await p.click('button[role="tab"]:has-text("index.html")');
+  await openFile(p, 'index.html');
   await p.fill('.cm-editor:visible .cm-content', htmlCode);
   await p.waitForTimeout(1200);
 };
@@ -71,9 +72,10 @@ check(!(await overlay()).hover && !(await overlay()).label, 'leaving the preview
 await p.mouse.click(pt.x, pt.y);
 await p.waitForTimeout(400);
 check((await overlay()).selected && (await panelText()) !== null, 'clicking selects: outline and panel');
-await p.click('aside[aria-label="Inspector"] button[aria-label="Close the inspector"]');
+await p.click('aside[aria-label="Inspect"] button:text-is("Done")');
 await p.waitForTimeout(200);
-check(!(await overlay()).selected, 'closing the panel clears the outline (it used to stay)');
+check(!(await overlay()).selected, 'Done clears the outline');
+await toggleInspect();
 await p.mouse.move(pt.x, pt.y);
 await p.waitForTimeout(150);
 await toggleInspect(); // off, with the mouse still over the page
@@ -88,17 +90,15 @@ await toggleInspect();
 pt = await at('h2');
 await p.mouse.click(pt.x, pt.y);
 await p.waitForTimeout(400);
-// the class list is on Details (the Inspector opens on Design, then remembers the tab picked)
-await p.click('[aria-label="Inspector view"] button:has-text("Details")');
 const o1 = await classOrder();
-await p.locator('aside[aria-label="Inspector"] input[aria-label^="Turn off text-2xl"]').click();
+await p.locator('aside[aria-label="Inspect"] input[aria-label^="Turn off text-2xl"]').click();
 await p.waitForTimeout(300);
 const o2 = await classOrder();
 check(o1.join() === 'mt-2,text-2xl,font-bold,text-sky-7,underline' && o2.join() === 'mt-2,text-2xl:off,font-bold,text-sky-7,underline', 'a switched-off class keeps its place in the list (' + o2.join(' ') + ')');
-await p.locator('aside[aria-label="Inspector"] input[aria-label^="Turn on text-2xl"]').click();
+await p.locator('aside[aria-label="Inspect"] input[aria-label^="Turn on text-2xl"]').click();
 await p.waitForTimeout(300);
 check((await inCanvas(() => document.querySelector('h2').getAttribute('class'))) === 'mt-2 text-2xl font-bold text-sky-7 underline', 'switching it back on puts it back where it was in the element');
-await p.locator('aside[aria-label="Inspector"] input[aria-label^="Turn off underline"]').click();
+await p.locator('aside[aria-label="Inspect"] input[aria-label^="Turn off underline"]').click();
 await p.waitForTimeout(300);
 // edit the code somewhere else: the live update rewrites classes from the code
 await p.click('.cm-editor:visible .cm-content');
@@ -110,7 +110,7 @@ const afterEdit = await inCanvas(() => document.querySelector('h2').classList.co
 const o3 = await classOrder();
 check(!afterEdit && o3.includes('underline:off'), 'after a code edit, the switched-off class stays off in the preview and the panel (' + o3.join(' ') + ')');
 // add a class through the panel: it goes into the code; the switch stays
-await p.locator('aside[aria-label="Inspector"] input[aria-label="Add a class to this element in the code"]').fill('tracking-tight');
+await p.locator('aside[aria-label="Inspect"] input[aria-label="Add a class to this element in the code"]').fill('tracking-tight');
 await p.keyboard.press('Enter');
 await p.waitForTimeout(900);
 const o4 = await classOrder();
@@ -122,7 +122,7 @@ await cursorAfter(p, '<section');
 await p.waitForTimeout(300);
 const cursorAt = await p.locator('text=/Ln \\d+, Col \\d+/').first().textContent();
 check((await overlay()).lit, 'with the cursor in the code, its element lights up (' + cursorAt + ')');
-await p.click('aside[aria-label="Inspector"] h3 >> nth=0'); // somewhere outside the editor
+await p.click('aside[aria-label="Inspect"] h3 >> nth=0'); // somewhere outside the editor
 await p.waitForTimeout(300);
 check(!(await overlay()).lit, 'and stops once you leave the code');
 
@@ -131,13 +131,16 @@ await openExample(p, 'http://localhost:5176', 'toasts');
 await p.waitForTimeout(700);
 await toOutput();
 if ((await p.getAttribute(inspect, 'aria-pressed')) !== 'true') await toggleInspect();
+// (from the start: the toast is only there for 4s)
+await menu(p, 'reload');
+await p.frameLocator('iframe[title="Playground canvas"]').locator('#toasts li').first().waitFor();
 pt = await at('#toasts li');
 await p.mouse.click(pt.x, pt.y);
 await p.waitForTimeout(400);
 check((await panelText()) !== null, 'a toast can be picked');
-// the toast leaves about 4s after it appeared: wait for the panel to close, then look at once
-await p.waitForFunction(() => !document.querySelector('aside[aria-label="Inspector"]'), null, { timeout: 7000 }).catch(() => {});
-check((await panelText()) === null && (await p.locator('text=The element you picked left the page').isVisible()), 'when the script removes it, the panel closes and says why');
+// the toast leaves about 4s after it appeared: wait for the message, then look at once
+await p.waitForSelector('text=What you picked left the page', { timeout: 7000 }).catch(() => {});
+check((await panelText())?.includes('Pick something in the result') && (await p.locator('text=What you picked left the page').isVisible()), 'when the script removes it, it says so and asks for another');
 check(!(await overlay()).selected, 'and no outline is left behind');
 
 // --- a re-run (script pages reload): the pick is found again ---
@@ -148,9 +151,9 @@ if ((await p.getAttribute(inspect, 'aria-pressed')) !== 'true') await toggleInsp
 pt = await at('h1');
 await p.mouse.click(pt.x, pt.y);
 await p.waitForTimeout(400);
-await p.click('button[aria-label="Reload"]');
+await menu(p, 'reload');
 await p.waitForTimeout(1200);
-check((await panelText())?.includes('<h1>') && (await overlay()).selected, 'after Reload, the same element is still picked and outlined');
+check((await panelText())?.includes('<h1>') && (await overlay()).selected, 'after playing it again, the same element is still picked and outlined');
 
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));
 await b.close();

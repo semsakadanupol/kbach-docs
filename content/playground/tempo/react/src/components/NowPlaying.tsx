@@ -8,9 +8,18 @@ import { Equalizer } from './Equalizer';
  * The bar at the bottom: the song, the controls, and where in the song it is. A click anywhere on
  * the bar seeks there; its knob shows on hover. On a phone it sits above the home bar and beside
  * the notch (the safe-or classes: the safe area, or the usual padding if that's more).
+ * A phone has no room for the seek bar: there a tap on the song opens the whole player (onOpen).
  */
-export function NowPlaying({ player }: { player: Player }) {
-  const { track, position, playing } = player;
+export function NowPlaying({
+  player,
+  position,
+  onOpen,
+}: {
+  player: Player;
+  position: number;
+  onOpen: () => void;
+}) {
+  const { track, playing } = player;
   const progress = (position / track.length) * 100;
   const seek = (e: React.MouseEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -18,8 +27,17 @@ export function NowPlaying({ player }: { player: Player }) {
   };
   return (
     <footer className="grid grid-cols-[1fr_auto] items-center gap-4 border-t border-hairline bg-deck/90 pt-3 pr-safe-or-4 pb-safe-or-3 pl-safe-or-4 backdrop-blur-xl md:grid-cols-[1fr_1.4fr_1fr]">
-      <div className="flex min-w-0 items-center gap-3">
-        <Cover key={track.id} art={track.art} className="size-14 animate-zoom-in shadow-lg" />
+      <div className="relative flex min-w-0 items-center gap-3">
+        <button
+          onClick={onOpen}
+          aria-label="Open the player"
+          className="absolute inset-0 z-10 rounded-lg md:hidden"
+        />
+        <Cover
+          key={track.id}
+          art={track.art}
+          className="size-14 animate-zoom-in rounded-md shadow-lg"
+        />
         <div className="min-w-0">
           <p className="truncate font-semibold">{track.title}</p>
           <p className="flex items-center gap-2 truncate text-sm text-faint">
@@ -27,7 +45,7 @@ export function NowPlaying({ player }: { player: Player }) {
             {track.artist}
           </p>
         </div>
-        <button aria-label="Like" className="ctrl-btn max-sm:hidden">
+        <button aria-label="Like" className="ctrl-btn max-md:hidden">
           <Icon name="heart" className="size-[18px]" />
         </button>
       </div>
@@ -50,7 +68,10 @@ export function NowPlaying({ player }: { player: Player }) {
         </div>
         <div className="flex w-full items-center gap-2 text-[11px] text-faint tabular-nums max-md:hidden">
           <span className="w-9 text-right">{clock(position)}</span>
-          <div onClick={seek} className="group relative h-4 flex-1 cursor-pointer">
+          <div
+            onClick={seek}
+            className="group relative h-4 flex-1 cursor-pointer pointer-coarse:after:(absolute inset-x-0 -inset-y-3)"
+          >
             <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-ink/15">
               <div
                 className="h-full rounded-full bg-ink transition-[width] duration-1000 ease-linear group-hover:bg-pulse"

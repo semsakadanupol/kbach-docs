@@ -2,7 +2,7 @@
 // in the Explorer, read-only, and a download (projectZip.ts) writes the same text. (No imports:
 // Node's test runner reads this file as it is.)
 //
-//   HTML          README.md and style.css (the preview's page basics). index.html itself loads
+//   HTML          README.md (style.css is the reader's to write in: STYLE_FILE). index.html itself loads
 //                 kbach.config.js and Kbach's CDN script (cdn.ts)
 //   React         package.json, vite.config.js, src/main.jsx, .gitignore, README.md, and
 //                 tsconfig.json in TypeScript: a Vite project, as Installation sets one up
@@ -12,7 +12,7 @@
 /** The kind of page: the same three names as PlaygroundMode (share.ts). */
 type Kind = 'html' | 'react' | 'native';
 
-export type SetupId = 'pkg' | 'vite' | 'main' | 'babel' | 'entry' | 'app' | 'tsconfig' | 'gitignore' | 'readme' | 'style';
+export type SetupId = 'pkg' | 'vite' | 'main' | 'babel' | 'entry' | 'app' | 'tsconfig' | 'gitignore' | 'readme';
 
 export interface SetupFile {
   id: SetupId;
@@ -77,22 +77,31 @@ const lines = (...l: string[]) => l.join('\n') + '\n';
 const SITE = 'https://kbach.vercel.app';
 
 /**
- * What else the files say: whether the page has a script (README.md), the preview's page basics
- * (style.css), and what package.json needs besides Kbach: react-native-safe-area-context, Kbach's
- * icons, react-native-svg (on React Native, for the icons or a drawing of its own), and the Expo
+ * What else the files say: whether the page has a script (README.md), and what
+ * package.json needs besides Kbach: react-native-safe-area-context, Kbach's icons, react-native-svg (on React Native, for the icons or a drawing of its own), and the Expo
  * packages (nativePackages).
  */
 export interface SetupOptions {
   hasScript?: boolean;
-  basics?: string;
   safeArea?: boolean;
   icons?: boolean;
   svg?: boolean;
   packages?: Record<string, string>;
 }
 
-/** CSS a rule to a line ("a { … } b { … }" → one rule per line). */
-const ruleLines = (css: string) => css.replace(/\}\s*/g, '}\n').trim() + '\n';
+/** CSS laid out to read and edit: a declaration to a line, a rule after a rule. */
+const ruleLines = (css: string) =>
+  css
+    .replace(/\s*\{\s*/g, ' {\n  ')
+    .replace(/;\s*(?=[^\s}])/g, ';\n  ')
+    .replace(/;?\s*\}\s*/g, ';\n}\n')
+    .trim() + '\n';
+
+/** An HTML page's own stylesheet, by its path in the project. It's on the page with no link of its own. */
+export const STYLE_FILE = 'style.css';
+
+/** What style.css starts as: the page basics (`basics`: canvasBase), the reader's to change. */
+export const startStyle = (basics: string) => '/* Your own CSS goes here. It’s already on the page.\n   The rules below are the page’s padding, font and colors: change them as you like. */\n' + ruleLines(basics);
 
 /**
  * The setup files for a kind of page, in the order the tabs show them. `kbachVersion`: the
@@ -198,8 +207,8 @@ export function setupFiles(kind: Kind, lang: 'js' | 'ts', name: string, kbachVer
         id: 'app',
         path: 'app.json',
         name: 'app.json',
-        about: 'app.json: the app’s name and settings for Expo. "userInterfaceStyle": "automatic" lets it follow the phone’s light or dark mode (read-only)',
-        text: json({ expo: { name, slug: packageName(name), version: '1.0.0', orientation: 'portrait', userInterfaceStyle: 'automatic' } }),
+        about: 'app.json: the app’s name and settings for Expo. "userInterfaceStyle": "automatic" lets it follow the phone’s light or dark mode; "orientation": "default" lets it turn, as an open foldable needs (read-only)',
+        text: json({ expo: { name, slug: packageName(name), version: '1.0.0', orientation: 'default', userInterfaceStyle: 'automatic', ios: { supportsTablet: true } } }),
       },
       {
         id: 'babel',
@@ -283,13 +292,6 @@ export function setupFiles(kind: Kind, lang: 'js' | 'ts', name: string, kbachVer
   }
   return [
     {
-      id: 'style',
-      path: 'style.css',
-      name: 'style.css',
-      about: 'style.css: the preview’s page basics (padding, font, colors), so the page looks the same outside the playground (read-only)',
-      text: "/* The Kbach playground preview's page basics: its padding and default colors. */\n" + ruleLines(opts.basics ?? ''),
-    },
-    {
       id: 'readme',
       path: 'README.md',
       name: 'README.md',
@@ -303,7 +305,7 @@ export function setupFiles(kind: Kind, lang: 'js' | 'ts', name: string, kbachVer
         '- `kbach.config.js`: Kbach’s settings (`window.kbachConfig`). See [Plain HTML](' + SITE + '/plain-html).',
         ...(opts.hasScript ? [ts ? '- `script.ts`: the page’s script, and `script.js`, what it compiles to (`index.html` loads that one).' : '- `script.js`: the page’s script.'] : []),
         '- `kbach.css`: the CSS Kbach generated for the page’s classes, so it’s styled from the first paint. The CDN script styles what a script adds later, and runs dark mode.',
-        '- `style.css`: the playground preview’s page basics (padding, colors).',
+        '- `style.css`: your own CSS, with the page’s padding, font and colors to start from.',
         '',
         'Open it through a local server, not as a file: a browser won’t load a module script from `file://`.',
         '',

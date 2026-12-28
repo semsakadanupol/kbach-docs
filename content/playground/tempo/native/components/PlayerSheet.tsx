@@ -6,23 +6,26 @@ import { PLAYLIST } from '../lib/tracks';
 import { Cover } from './Cover';
 import { SeekBar } from './SeekBar';
 
-/** The whole player: a big cover, the seek bar and the controls. It slides up from the bottom. */
+/** The whole player: a big cover, the seek bar and the controls. A phone's: it slides up
+ * from the bottom (a wide screen has all of it in the bar). */
 export function PlayerSheet({
   player,
+  position,
   open,
   onClose,
 }: {
   player: Player;
+  position: number;
   open: boolean;
   onClose: () => void;
 }) {
-  const { track, position, playing } = player;
+  const { track, playing } = player;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   // as big as the screen allows, with room for everything under it
   const size = Math.max(160, Math.min(width - 64, height * 0.45, 420));
   return (
-    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open && width < 768} animationType="slide" onRequestClose={onClose}>
       <ScrollView className="flex-1 bg-stage">
         <View
           style={{
@@ -47,7 +50,7 @@ export function PlayerSheet({
             </View>
           </View>
           <View className="mt-6 self-center">
-            <Cover art={track.art} size={size} className="rounded-3xl shadow-2xl" />
+            <Cover art={track.art} size={size} className="rounded-3xl shadow-xl" />
           </View>
           <Text numberOfLines={1} className="mt-8 font-sans-heavy text-2xl leading-8 text-ink">
             {track.title}

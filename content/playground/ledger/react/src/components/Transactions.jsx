@@ -46,13 +46,13 @@ export function Transactions({ items }) {
           />
         </div>
       </div>
-      <table className="w-full text-sm">
+      <table className="w-full table-fixed text-sm">
         <thead className="border-y border-line bg-raised/60 text-left text-xs text-muted">
           <tr className="*:px-5 *:py-2.5 *:font-medium sm:*:px-6">
             <th>Name</th>
-            <th className="max-sm:hidden">Date</th>
-            <th className="max-md:hidden">Status</th>
-            <th className="text-right">Amount</th>
+            <th className="w-[18%] max-sm:hidden">Date</th>
+            <th className="w-[20%] max-md:hidden">Status</th>
+            <th className="w-36 text-right sm:w-40">Amount</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -77,7 +77,16 @@ export function Transactions({ items }) {
                   </span>
                   <div className="min-w-0">
                     <p className="truncate font-medium">{t.name}</p>
-                    <p className="truncate text-xs text-muted">{t.detail}</p>
+                    <p className="truncate text-xs text-muted">
+                      {t.detail}
+                      {/* a phone has no room for the status column */}
+                      {t.status !== 'paid' && (
+                        <span className="md:hidden">
+                          {' · '}
+                          <span className="capitalize">{t.status}</span>
+                        </span>
+                      )}
+                    </p>
                   </div>
                 </div>
               </td>
@@ -98,7 +107,9 @@ export function Transactions({ items }) {
               <td
                 className={clsx(
                   'text-right font-mono font-medium tabular-nums',
-                  t.amount > 0 && 'text-gain',
+                  t.amount > 0 && t.status !== 'failed' && 'text-gain',
+                  // it never came in
+                  t.status === 'failed' && 'text-muted line-through',
                 )}
               >
                 {t.amount > 0 ? '+' : ''}

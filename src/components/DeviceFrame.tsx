@@ -2,6 +2,7 @@
 
 import type { ReactNode, RefObject } from 'react';
 import { clsx } from '@kbach/react';
+import { BROWSER_BAR, BUTTON_BAR, buttonsOnSide, cornerRadius, deviceInsets, threeButtons, type DeviceId, type DeviceSystem, type NavMode, type Screen } from '../playground/devices';
 import { ArrowLeftIcon, ArrowRightIcon, ReloadIcon } from './icons';
 
 // The device drawn around the playground's preview, in the reader's own system's style: Apple's
@@ -15,18 +16,14 @@ import { ArrowLeftIcon, ArrowRightIcon, ReloadIcon } from './icons';
 // has gestures only.
 //
 // A web page on a phone or a tablet sits between the status bar and the home bar (and beside the
-// camera, turned), as a browser puts it: the bars take the color at the page's edge (the canvas
-// reports it: canvas-runtime.js, page). A React Native app draws under them, as an app does, so
-// they lie over it.
-
-export type DeviceId = 'fill' | 'desktop' | 'tablet' | 'phone';
-/** The frames' style: Apple's, or Android's (and a Windows browser window). */
-export type DeviceSystem = 'apple' | 'android';
-/** Android's navigation: gestures, or the 3 buttons. */
-export type NavMode = 'gestures' | 'buttons';
-
-/** Android's 3-button bar: its height, or its width on the side of a turned phone. */
-const BUTTON_BAR = 48;
+// camera, turned), as a browser puts it: each bar takes the color along the page's edge next to it
+// (the canvas reports them: canvas-runtime.js, page). A React Native app draws under them, as an app does, so
+// they lie over it; so does a web page that asks for the whole screen (viewport-fit=cover), as one
+// added to the home screen does.
+//
+// The models, their sizes and what their bars cover are in playground/devices.ts. An iPhone Duo has
+// no bar at the top: its clock and camera are in a column on the right, until it's turned. An open
+// foldable's hinge shows on the frame.
 
 /** The reader's own system, from the browser: Apple's for a Mac, an iPhone or an iPad, else Android's. */
 export function ownSystem(): DeviceSystem {
@@ -40,78 +37,17 @@ export const SYSTEM_NAMES: Record<DeviceSystem, { handheld: string; desktop: str
   android: { handheld: 'Android', desktop: 'Windows' },
 };
 
-/** What the canvas says about the page: its title, and the colors at its top and bottom edges. */
+/** What the canvas says about the page: its title, the color along each of its edges, and near the top on the right (`side`); at the very top, where the clock and the status bar's icons are. */
 export interface PageLook {
   title: string;
   top: string;
   bottom: string;
+  left: string;
+  right: string;
+  side: string;
+  clock: string;
+  icons: string;
 }
-
-interface Hardware {
-  bezel: number;
-  /** the screen's corner radius */
-  glass: number;
-  /** the status bar's height, upright and turned */
-  status: number;
-  statusTurned: number;
-  /** the home bar's room, upright and turned */
-  home: number;
-  homeTurned: number;
-  /** turned, the room beside the camera (a phone's) */
-  side: number;
-}
-
-const HARDWARE: Record<DeviceSystem, { phone: Hardware; tablet: Hardware }> = {
-  apple: {
-    phone: { bezel: 14, glass: 47, status: 47, statusTurned: 24, home: 34, homeTurned: 21, side: 48 },
-    tablet: { bezel: 16, glass: 18, status: 24, statusTurned: 24, home: 20, homeTurned: 20, side: 0 },
-  },
-  android: {
-    phone: { bezel: 10, glass: 34, status: 32, statusTurned: 26, home: 24, homeTurned: 20, side: 32 },
-    tablet: { bezel: 18, glass: 14, status: 28, statusTurned: 28, home: 24, homeTurned: 24, side: 0 },
-  },
-};
-
-/** The browser window's tab row and toolbar. */
-const BROWSER_BAR = 74;
-
-/**
- * The frame's room around the page, in the device's own pixels. `app`: an app draws under the
- * bars, so there's only the bezel.
- */
-export function deviceInsets(device: DeviceId, landscape: boolean, app: boolean, system: DeviceSystem, nav: NavMode = 'gestures'): { t: number; r: number; b: number; l: number } {
-  if (device === 'phone' || device === 'tablet') {
-    const hw = HARDWARE[system][device];
-    const b = hw.bezel;
-    if (app) return { t: b, r: b, b, l: b };
-    const side = buttonsOnSide(device, landscape, system, nav);
-    return {
-      t: b + (landscape ? hw.statusTurned : hw.status),
-      r: b + (side ? BUTTON_BAR : 0),
-      b: b + (side ? 0 : threeButtons(system, nav) ? BUTTON_BAR : landscape ? hw.homeTurned : hw.home),
-      l: b + (landscape ? hw.side : 0),
-    };
-  }
-  if (device === 'desktop') return { t: BROWSER_BAR + 1, r: 1, b: 1, l: 1 };
-  return { t: 0, r: 0, b: 0, l: 0 };
-}
-
-/**
- * What an app's safe area keeps clear of, in the device's own pixels: the status bar, the camera,
- * the home bar or the 3 buttons. It's where a web page sits (the bars are around it), so it's
- * that room less the bezel. Zero for Desktop and Fill.
- */
-export function safeAreaInsets(device: DeviceId, landscape: boolean, system: DeviceSystem, nav: NavMode = 'gestures'): { t: number; r: number; b: number; l: number } {
-  if (device !== 'phone' && device !== 'tablet') return { t: 0, r: 0, b: 0, l: 0 };
-  const ins = deviceInsets(device, landscape, false, system, nav);
-  const b = HARDWARE[system][device].bezel;
-  return { t: ins.t - b, r: ins.r - b, b: ins.b - b, l: ins.l - b };
-}
-
-/** Whether the device has Android's 3 buttons (an iPhone has gestures only). */
-const threeButtons = (system: DeviceSystem, nav: NavMode) => system === 'android' && nav === 'buttons';
-/** Whether they're on the right: a turned phone's (a tablet keeps them at the bottom). */
-const buttonsOnSide = (device: DeviceId, landscape: boolean, system: DeviceSystem, nav: NavMode) => threeButtons(system, nav) && device === 'phone' && landscape;
 
 /** Whether text on this CSS color should be dark (black) rather than light. `dark`: the mode, for a color it can't read. */
 export function darkInkOn(color: string, dark: boolean): boolean {
@@ -121,15 +57,16 @@ export function darkInkOn(color: string, dark: boolean): boolean {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
 }
 
-/** The address a dev server gives each kind: `npx serve`, Vite, Expo's web. */
-export const DEV_URLS = { html: 'localhost:3000', react: 'localhost:5173', native: 'localhost:8081' } as const;
+/** The address a dev server gives each kind: `npx serve`, Vite. (An app has no desktop window.) */
+export const DEV_URLS = { html: 'localhost:3000', react: 'localhost:5173' } as const;
 
 export function DeviceFrame({
   device,
+  screen,
   system,
   nav,
-  landscape,
-  app,
+  turned,
+  under,
   dims,
   scale,
   look,
@@ -140,14 +77,16 @@ export function DeviceFrame({
   children,
 }: {
   device: DeviceId;
+  screen: Screen;
   system: DeviceSystem;
   /** Android's navigation (an iPhone has gestures only) */
   nav: NavMode;
-  landscape: boolean;
-  /** a React Native app: it draws under the status bar and the home bar */
-  app: boolean;
-  /** the page's size (null: it fills the panel) */
-  dims: { w: number; h: number } | null;
+  /** Rotate: on its side */
+  turned: boolean;
+  /** it draws under the status bar and the home bar: a React Native app, or a web page with viewport-fit=cover */
+  under: boolean;
+  /** the page's size */
+  dims: { w: number; h: number };
   scale: number;
   look: PageLook | null;
   url: string;
@@ -162,33 +101,33 @@ export function DeviceFrame({
   const tablet = device === 'tablet';
   const desktop = device === 'desktop';
   const apple = system === 'apple';
-  const handheld = (phone || tablet) && !!dims;
-  const hw = HARDWARE[system][tablet ? 'tablet' : 'phone'];
-  const ins = dims ? deviceInsets(device, landscape, app, system, nav) : deviceInsets('fill', false, false, system);
+  const hw = phone || tablet ? screen.hardware : null;
+  const handheld = !!hw;
+  const ins = deviceInsets(device, screen, turned, under, system, nav);
   const buttons = threeButtons(system, nav);
-  const onSide = buttonsOnSide(device, landscape, system, nav);
-  const outer = dims ? { w: dims.w + ins.l + ins.r, h: dims.h + ins.t + ins.b } : null;
-  const bezel = handheld ? hw.bezel : 0;
+  const onSide = !!hw && buttonsOnSide(hw, turned, system, nav);
+  const outer = { w: dims.w + ins.l + ins.r, h: dims.h + ins.t + ins.b };
+  const bezel = hw ? hw.bezel : 0;
   const top = look?.top || (dark ? '#12181b' : '#ffffff');
   const bottom = look?.bottom || top;
-  const topInk = darkInkOn(top, dark) ? '#000' : '#fff';
-  const bottomInk = darkInkOn(bottom, dark) ? '#000' : '#fff';
-  const statusHeight = landscape ? hw.statusTurned : hw.status;
+  // over the page, each end by what's under it: an open drawer can be white with the rest darkened
+  const clockInk = darkInkOn((under && look?.clock) || top, dark) ? '#000' : '#fff';
+  const iconsInk = darkInkOn((under && look?.icons) || top, dark) ? '#000' : '#fff';
+  const right = look?.right || top;
+  // an iPhone Duo's column is on the right: over an app, whose color there can be another than its middle's
+  const railInk = darkInkOn((under && look?.side) || right, dark) ? '#000' : '#fff';
+  const barInk = darkInkOn(onSide ? right : bottom, dark) ? '#000' : '#fff';
   // turned, a phone's camera is on the left: the status bar starts after it
-  const cameraSide = phone && landscape ? hw.side : 0;
+  const cameraSide = hw && turned ? hw.side : 0;
   // (the page's place on the screen: inside the bezel)
   const page = handheld ? { left: ins.l - bezel, top: ins.t - bezel, right: ins.r - bezel, bottom: ins.b - bezel } : { left: ins.l, top: ins.t, right: ins.r, bottom: ins.b };
 
   return (
     // (the same elements in every mode, so picking a device never reloads the canvas)
-    <div ref={boxRef} data-device-box data-system={system} style={outer ? { width: outer.w * scale, height: outer.h * scale } : { width: '100%', height: '100%' }} className="relative shrink-0 transition-[width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+    <div ref={boxRef} data-device-box data-system={system} style={{ width: outer.w * scale, height: outer.h * scale }} className="relative shrink-0 transition-[width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
       <div
         ref={scalerRef}
-        style={
-          outer
-            ? { width: outer.w, height: outer.h, transform: 'scale(' + scale + ')', transformOrigin: 'top left', borderRadius: handheld ? hw.glass + bezel : desktop ? (apple ? 10 : 8) : 0 }
-            : { width: '100%', height: '100%' }
-        }
+        style={{ width: outer.w, height: outer.h, transform: 'scale(' + scale + ')', transformOrigin: 'top left', borderRadius: hw ? cornerRadius(hw, turned, bezel) : apple ? 10 : 8 }}
         className={clsx(
           'absolute top-0 left-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform',
           // the hardware: a dark bezel with a lit edge
@@ -197,31 +136,39 @@ export function DeviceFrame({
           desktop && (dark ? 'bg-[#2a2a2e]' : 'bg-[#e9e9ec]'),
         )}
       >
-        {desktop && dims && <BrowserBar system={system} url={url} title={look?.title ?? ''} dark={dark} />}
+        {desktop && <BrowserBar system={system} url={url} title={look?.title ?? ''} dark={dark} scale={scale} />}
         {/* the screen: the page, the bars over it or around it, the camera */}
         <div
           style={
-            handheld
-              ? { position: 'absolute', inset: bezel, borderRadius: hw.glass, background: app ? undefined : top }
-              : { position: 'absolute', inset: 0, borderRadius: desktop ? (apple ? '0 0 9px 9px' : '0 0 7px 7px') : 0 }
+            hw
+              ? { position: 'absolute', inset: bezel, borderRadius: cornerRadius(hw, turned), background: under ? undefined : top }
+              : { position: 'absolute', inset: 0, borderRadius: apple ? '0 0 9px 9px' : '0 0 7px 7px' }
           }
-          className="overflow-hidden"
+          data-screen
+          className="overflow-hidden transition-colors duration-100"
         >
-          {handheld && !app && <div style={{ height: page.bottom, background: bottom }} className="absolute inset-x-0 bottom-0" />}
-          {handheld && !app && <div style={{ width: page.right, background: bottom }} className="absolute inset-y-0 right-0" />}
+          {/* (over the top's color: the sides from the page's top down, then the bottom across) */}
+          {handheld && !under && <div data-edge="left" style={{ width: page.left, top: page.top, background: look?.left || top }} className={clsx('absolute bottom-0 left-0 transition-colors duration-100')} />}
+          {handheld && !under && <div data-edge="right" style={{ width: page.right, top: page.top, background: right }} className={clsx('absolute right-0 bottom-0 transition-colors duration-100')} />}
+          {handheld && !under && <div data-edge="bottom" style={{ height: page.bottom, background: bottom }} className={clsx('absolute inset-x-0 bottom-0 transition-colors duration-100')} />}
           <div style={{ position: 'absolute', ...page }}>{children}</div>
           {/* (turned, a phone's round corners are beside the bar: it keeps clear of them) */}
-          {handheld && <StatusBar system={system} tablet={tablet} height={statusHeight} left={cameraSide} right={onSide ? BUTTON_BAR : phone && landscape ? Math.round(hw.glass / 2) : 0} ink={topInk} />}
-          {handheld && phone && <Camera system={system} landscape={landscape} />}
-          {handheld && buttons && <ButtonBar side={onSide} ink={bottomInk} over={app} />}
+          {hw &&
+            (hw.rail && !turned ? (
+              <StatusRail width={hw.rail} ink={railInk} />
+            ) : (
+              <StatusBar system={system} small={hw.big && !hw.rail} date={tablet} height={turned ? hw.statusTurned : hw.status} left={cameraSide} right={onSide ? BUTTON_BAR : phone && turned && !hw.big ? Math.round(hw.glass[1] / 2) : 0} clockInk={clockInk} ink={iconsInk} />
+            ))}
+          {hw && hw.camera !== null && (hw.rail ? <RailCamera width={hw.rail} turned={turned} /> : <Camera system={system} turned={turned} at={hw.camera} />)}
+          {handheld && buttons && <ButtonBar side={onSide} ink={barInk} over={under} />}
           {handheld && !buttons && (
             <span
               aria-hidden="true"
               data-gesture-bar
               style={{
-                background: bottomInk,
-                bottom: apple ? (landscape ? 6 : 8) : 7,
-                width: apple ? (tablet ? 180 : landscape ? 200 : 134) : tablet ? 140 : landscape ? 160 : 108,
+                background: barInk,
+                bottom: apple ? (turned ? 6 : 8) : 7,
+                width: apple ? (hw?.big ? 180 : turned ? 200 : 134) : hw?.big ? 140 : turned ? 160 : 108,
                 height: apple ? 5 : 4,
                 marginLeft: cameraSide / 2,
               }}
@@ -229,34 +176,74 @@ export function DeviceFrame({
             />
           )}
         </div>
+        {/* an open foldable: its hinge, where the frame bends */}
+        {hw?.hinge && (
+          <>
+            <span aria-hidden="true" data-hinge className={clsx('pointer-events-none absolute bg-black/70', turned ? 'top-1/2 left-0 h-7 w-[5px] -translate-y-1/2 rounded-r-sm' : 'top-0 left-1/2 h-[5px] w-7 -translate-x-1/2 rounded-b-sm')} />
+            <span aria-hidden="true" className={clsx('pointer-events-none absolute bg-black/70', turned ? 'top-1/2 right-0 h-7 w-[5px] -translate-y-1/2 rounded-l-sm' : 'bottom-0 left-1/2 h-[5px] w-7 -translate-x-1/2 rounded-t-sm')} />
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-/** An iPhone's Dynamic Island, or an Android phone's camera hole: at the top, or on the left once turned. */
-function Camera({ system, landscape }: { system: DeviceSystem; landscape: boolean }) {
+/** An iPhone's Dynamic Island, or an Android phone's camera hole: at the top (`at`: 0 left, 1 right), or on the left once turned. */
+function Camera({ system, turned, at }: { system: DeviceSystem; turned: boolean; at: number }) {
+  const place = turned ? { top: (1 - at) * 100 + '%' } : { left: at * 100 + '%' };
   if (system === 'apple')
     return (
       <span
         aria-hidden="true"
         data-camera
-        className={clsx('pointer-events-none absolute rounded-full bg-black', landscape ? 'top-1/2 left-[7px] h-[122px] w-[35px] -translate-y-1/2' : 'top-[11px] left-1/2 h-[35px] w-[122px] -translate-x-1/2')}
+        style={place}
+        className={clsx('pointer-events-none absolute rounded-full bg-black', turned ? 'left-[11px] h-[122px] w-[35px] -translate-y-1/2' : 'top-[11px] h-[35px] w-[122px] -translate-x-1/2')}
       />
     );
   return (
     <span
       aria-hidden="true"
       data-camera
-      className={clsx('pointer-events-none absolute size-[13px] rounded-full bg-black ring-2 ring-[#1b1b1e]/40', landscape ? 'top-1/2 left-[10px] -translate-y-1/2' : 'top-[10px] left-1/2 -translate-x-1/2')}
+      style={place}
+      className={clsx('pointer-events-none absolute size-[13px] rounded-full bg-black ring-2 ring-[#1b1b1e]/40', turned ? 'left-[10px] -translate-y-1/2' : 'top-[10px] -translate-x-1/2')}
     />
+  );
+}
+
+/**
+ * A closed iPhone Duo's camera: a pill in the middle of its right column, `DOWN` from the top.
+ * Turned, that column is along the top and the phone's top is on the left, so the same pill lies
+ * `DOWN` from the left: it's part of the phone, and never moves on it.
+ */
+function RailCamera({ width, turned }: { width: number; turned: boolean }) {
+  const DOWN = 96;
+  const [long, wide] = [84, 35];
+  const across = (width - wide) / 2;
+  return (
+    <span
+      aria-hidden="true"
+      data-camera
+      style={turned ? { left: DOWN, top: across, width: long, height: wide } : { top: DOWN, right: across, width: wide, height: long }}
+      className="pointer-events-none absolute rounded-full bg-black"
+    />
+  );
+}
+
+/** An iPhone Duo's column on the right: the clock, and the icons under it, above the camera. */
+function StatusRail({ width, ink }: { width: number; ink: string }) {
+  return (
+    <div aria-hidden="true" data-status-bar data-status-rail style={{ width, color: ink }} className="pointer-events-none absolute top-0 right-0 flex flex-col items-center gap-2.5 pt-7 font-sans text-[16px] font-semibold">
+      <span className="tabular-nums">9:41</span>
+      <AppleIcons small />
+    </div>
   );
 }
 
 /**
  * Android's 3-button navigation: back, home and recents, at the bottom, or down the right side of
  * a turned phone (recents at the top). Over an app (`over`), with a see-through backing, as
- * Android draws it over an app that goes edge to edge.
+ * Android draws it over an app that goes edge to edge. A click on it is the system's: it never
+ * reaches the app under it.
  */
 function ButtonBar({ side, ink, over }: { side: boolean; ink: string; over: boolean }) {
   return (
@@ -264,7 +251,7 @@ function ButtonBar({ side, ink, over }: { side: boolean; ink: string; over: bool
       aria-hidden="true"
       data-button-bar
       style={{ color: ink, background: over ? (ink === '#000' ? 'rgb(255 255 255 / 0.7)' : 'rgb(0 0 0 / 0.45)') : undefined, [side ? 'width' : 'height']: BUTTON_BAR }}
-      className={clsx('pointer-events-none absolute flex items-center justify-center opacity-80', side ? 'inset-y-0 right-0 flex-col-reverse gap-14' : 'inset-x-0 bottom-0 gap-20')}
+      className={clsx('absolute flex cursor-default items-center justify-center opacity-80 select-none', side ? 'inset-y-0 right-0 flex-col-reverse gap-14' : 'inset-x-0 bottom-0 gap-20')}
     >
       {/* back */}
       <svg viewBox="0 0 16 16" className="size-4" fill="currentColor">
@@ -279,9 +266,9 @@ function ButtonBar({ side, ink, over }: { side: boolean; ink: string; over: bool
 }
 
 /** The time, the signal, the Wi-Fi and the battery, as iOS or Android draws them. */
-function StatusBar({ system, tablet, height, left, right, ink }: { system: DeviceSystem; tablet: boolean; height: number; left: number; right: number; ink: string }) {
+function StatusBar({ system, small: smaller, date, height, left, right, clockInk, ink }: { system: DeviceSystem; small: boolean; date: boolean; height: number; left: number; right: number; clockInk: string; ink: string }) {
   const apple = system === 'apple';
-  const small = tablet || height < 30;
+  const small = smaller || height < 30;
   return (
     <div
       aria-hidden="true"
@@ -293,28 +280,11 @@ function StatusBar({ system, tablet, height, left, right, ink }: { system: Devic
         small ? 'px-5 text-[12px]' : apple ? 'pr-7 pl-9 text-[16px]' : 'px-5 text-[14px]',
       )}
     >
-      <span className="flex gap-1.5 tabular-nums">
-        9:41{tablet && apple && <span>Tue 9 Jan</span>}
+      <span data-clock style={{ color: clockInk }} className="flex gap-1.5 tabular-nums">
+        9:41{date && apple && <span>Tue 9 Jan</span>}
       </span>
       {apple ? (
-        <span className="flex items-center gap-[5px]">
-          <svg viewBox="0 0 18 12" className={small ? 'h-[9px]' : 'h-[11px]'} fill="currentColor">
-            <rect x="0" y="8" width="3" height="4" rx="0.8" />
-            <rect x="5" y="5.5" width="3" height="6.5" rx="0.8" />
-            <rect x="10" y="3" width="3" height="9" rx="0.8" />
-            <rect x="15" y="0" width="3" height="12" rx="0.8" />
-          </svg>
-          <svg viewBox="0 0 16 12" className={small ? 'h-[9px]' : 'h-[11px]'} fill="currentColor">
-            <path d="M8 2.4c2.3 0 4.4.9 6 2.4l1.2-1.3A10.3 10.3 0 0 0 8 .6 10.3 10.3 0 0 0 .8 3.5L2 4.8a8.5 8.5 0 0 1 6-2.4Z" />
-            <path d="M8 5.9c1.4 0 2.6.5 3.6 1.4l1.2-1.3A7 7 0 0 0 8 4.1 7 7 0 0 0 3.2 6l1.2 1.3c1-.9 2.2-1.4 3.6-1.4Z" />
-            <path d="M8 9.3c.5 0 1 .2 1.3.5L8 11.2 6.7 9.8c.3-.3.8-.5 1.3-.5Z" />
-          </svg>
-          <svg viewBox="0 0 27 13" className={small ? 'h-[10px]' : 'h-[12px]'}>
-            <rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.4" />
-            <rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor" />
-            <path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" opacity="0.4" />
-          </svg>
-        </span>
+        <AppleIcons small={small} />
       ) : (
         <span className="flex items-center gap-[6px]">
           {/* Wi-Fi: a filled fan */}
@@ -336,12 +306,36 @@ function StatusBar({ system, tablet, height, left, right, ink }: { system: Devic
   );
 }
 
+/** iOS's signal, Wi-Fi and battery. */
+function AppleIcons({ small }: { small: boolean }) {
+  return (
+    <span className="flex items-center gap-[5px]">
+      <svg viewBox="0 0 18 12" className={small ? 'h-[9px]' : 'h-[11px]'} fill="currentColor">
+        <rect x="0" y="8" width="3" height="4" rx="0.8" />
+        <rect x="5" y="5.5" width="3" height="6.5" rx="0.8" />
+        <rect x="10" y="3" width="3" height="9" rx="0.8" />
+        <rect x="15" y="0" width="3" height="12" rx="0.8" />
+      </svg>
+      <svg viewBox="0 0 16 12" className={small ? 'h-[9px]' : 'h-[11px]'} fill="currentColor">
+        <path d="M8 2.4c2.3 0 4.4.9 6 2.4l1.2-1.3A10.3 10.3 0 0 0 8 .6 10.3 10.3 0 0 0 .8 3.5L2 4.8a8.5 8.5 0 0 1 6-2.4Z" />
+        <path d="M8 5.9c1.4 0 2.6.5 3.6 1.4l1.2-1.3A7 7 0 0 0 8 4.1 7 7 0 0 0 3.2 6l1.2 1.3c1-.9 2.2-1.4 3.6-1.4Z" />
+        <path d="M8 9.3c.5 0 1 .2 1.3.5L8 11.2 6.7 9.8c.3-.3.8-.5 1.3-.5Z" />
+      </svg>
+      <svg viewBox="0 0 27 13" className={small ? 'h-[10px]' : 'h-[12px]'}>
+        <rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.4" />
+        <rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor" />
+        <path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" opacity="0.4" />
+      </svg>
+    </span>
+  );
+}
+
 /** A browser window's top: its tab (the page's title) and the toolbar with the address, as a Mac or Windows draws it. */
-function BrowserBar({ system, url, title, dark }: { system: DeviceSystem; url: string; title: string; dark: boolean }) {
+function BrowserBar({ system, url, title, dark, scale }: { system: DeviceSystem; url: string; title: string; dark: boolean; scale: number }) {
   const apple = system === 'apple';
   // (each class written where it's used, in a className: Kbach finds them there)
   return (
-    <div aria-hidden="true" data-browser-bar style={{ height: BROWSER_BAR }} className="pointer-events-none absolute inset-x-0 top-0 flex flex-col font-sans select-none">
+    <div aria-hidden="true" data-browser-bar style={{ height: BROWSER_BAR }} className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col font-sans select-none">
       <div className={clsx('flex h-[38px] items-end gap-3', apple ? 'px-3' : 'pl-2')}>
         {/* a Mac's window buttons, on the left */}
         {apple && (
@@ -377,6 +371,9 @@ function BrowserBar({ system, url, title, dark }: { system: DeviceSystem; url: s
           <span className="truncate">{url}</span>
         </span>
       </div>
+      {/* one screen pixel over the page's top: scaled down, a browser rounds a scrolled page and its
+          sticky header apart, and a line of the page would show above the header */}
+      {scale < 1 && <span data-bar-edge style={{ top: BROWSER_BAR - 1 / scale, height: 2 / scale }} className={clsx('absolute inset-x-0', dark ? 'bg-[#3a3a3f]' : 'bg-white')} />}
     </div>
   );
 }

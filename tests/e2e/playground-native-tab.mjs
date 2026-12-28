@@ -2,6 +2,7 @@
 import { chromium } from 'playwright';
 import { cdnPage, openExample } from './example-link.js';
 import { check, finish, pageErrors } from './check.js';
+import { menu, menuEntries, openFile } from './studio.js';
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1920, height: 1000 }, colorScheme: 'light', permissions: ['clipboard-read', 'clipboard-write'] });
@@ -18,7 +19,7 @@ const tab = (name) => p.locator('[role="tablist"][aria-label="Files"] [role="tab
 const shown = '.cm-editor:visible';
 // a whole page, as HTML mode has one (kbach.config.js, the landing page's: its surface is white, then the CDN script)
 const setHtml = async (html) => {
-  await tab('index.html').click();
+  await openFile(p, 'index.html');
   await p.fill(shown + ' .cm-content', cdnPage(html));
   await p.waitForTimeout(900);
 };
@@ -30,8 +31,7 @@ const file = async () => {
 };
 const status = () => p.$eval('section[aria-label="Code"]', (s) => s.textContent);
 
-const files = await p.$$eval('[role="tablist"][aria-label="Files"] [role="tab"] .sr-only', (ts) => ts.map((t) => t.textContent.trim()));
-check(files.join(',').endsWith('kbach.css,native-styles.js'), 'the editor has a native-styles.js tab after kbach.css (' + files.join(', ') + ')');
+check((await tab('native-styles.js').count()) === 0 && (await menuEntries(p)).some((i) => i.id === 'native'), 'native-styles.js opens from the menu (or All files), with no tab until then');
 
 const MARKUP = [
   '<div class="rounded-2xl bg-white p-6 shadow-lg dark:bg-gray-10 md:p-10">',
@@ -42,7 +42,7 @@ const MARKUP = [
   '</div>',
 ].join('\n');
 await setHtml(MARKUP);
-await tab('native-styles.js').click();
+await openFile(p, 'native-styles.js');
 await p.waitForTimeout(300);
 let js = await file();
 check(js.includes('As on a screen 390 wide, in light mode'), 'it says what it shows: a phone, 390 wide, light mode');
@@ -67,22 +67,22 @@ const surfaceEntry = () => {
   return from.slice(0, from.indexOf('},') + 2);
 };
 check(surfaceEntry().includes("backgroundColor: '#ffffff',"), 'a color from kbach.config.js works on a phone too: ' + JSON.stringify(surfaceEntry()));
-check((await status()).includes('React Native · 390 wide · light · read-only'), 'the status bar names the width and mode');
+check((await status()).includes('What a phone 390 wide gets, in light mode'), 'the line under it names the width and mode');
 check((await p.$$eval(shown + ' .cm-content span', (s) => s.length)) > 5, 'with JavaScript syntax colors');
 
 // dark: the preview theme switch changes it
-await p.click('button[aria-label="Preview in dark mode"]');
+await menu(p, 'dark');
 await p.waitForTimeout(400);
 js = await file();
 check(js.includes('in dark mode') && js.includes("backgroundColor: '#111827',") && js.includes("color: '#ffffff',"), 'switching the preview to dark gives the dark: styles');
-await p.click('button[aria-label="Preview in light mode"]');
+await menu(p, 'dark');
 
 // width: a picked device's width brings in md:
-await p.click('button[aria-label="Tablet"]');
+await p.click('[aria-label="Size"] button:text-is("Tablet")');
 await p.waitForTimeout(400);
 js = await file();
 check(js.includes('As on a screen 768 wide') && js.includes('    padding: 40,'), 'picking Tablet (768 wide) applies md:p-10');
-await p.click('button[aria-label="Fill"]');
+await p.click('[aria-label="Size"] button:text-is("Desktop")');
 
 // read-only, and Format does nothing
 await p.waitForTimeout(300);
@@ -96,17 +96,17 @@ check((await file()) === before, 'it is read-only');
 
 // with no colors of its own in kbach.config.js, bg-surface does nothing on a phone:
 // the web defaults add a surface color, @kbach/react-native's don't
-await tab('kbach.config.js').click();
+await openFile(p, 'kbach.config.js');
 await p.fill(shown + ' .cm-content', 'window.kbachConfig = {};');
 await p.waitForTimeout(900);
-await tab('native-styles.js').click();
+await openFile(p, 'native-styles.js');
 await p.waitForTimeout(300);
 js = await file();
 check(surfaceEntry().includes('gap: 16,') && !surfaceEntry().includes('backgroundColor'), "with an empty config, bg-surface has no color, as in @kbach/react-native: " + JSON.stringify(surfaceEntry()));
 
 // it follows the HTML
 await setHtml('<p class="text-center">Hi</p>');
-await tab('native-styles.js').click();
+await openFile(p, 'native-styles.js');
 await p.waitForTimeout(300);
 js = await file();
 check(js.includes('  p: {\n') && js.includes("    textAlign: 'center',") && !js.includes('rounded-2xl'), 'it follows index.html as it changes');

@@ -9,6 +9,7 @@
 // - Desktop: the mouse again, hover: works
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
+import { openFile } from './studio.js';
 
 const b = await chromium.launch();
 const p = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
@@ -34,11 +35,13 @@ const inCanvas = async (fn, arg) => {
 const canvasEl = 'iframe[title="Playground canvas"]';
 
 // a page with a hover button, a tall body to scroll, and a script that counts clicks and turns
-await p.click('button[role="tab"]:has-text("script")');
+await openFile(p, 'script');
 await p.fill(ed, '');
-await p.click('button[role="tab"]:has-text("index.html")');
+await openFile(p, 'index.html');
 await p.waitForTimeout(300);
-const head = /<head>[\s\S]*?<\/head>/.exec(await shown())[0];
+await p.click('.cm-editor:visible .cm-foldPlaceholder'); // (the head is folded)
+// (without viewport-fit=cover, so the page sits between the phone's bars; playground-phone-feel.mjs has the other kind)
+const head = /<head>[\s\S]*?<\/head>/.exec(await shown())[0].replace(', viewport-fit=cover', '');
 await p.fill(
   ed,
   '<!doctype html>\n<html>\n' +
@@ -52,7 +55,7 @@ await p.fill(
 await p.waitForTimeout(2500);
 
 // --- Phone
-await p.click('[role="group"][aria-label="Canvas size"] button[aria-label="Phone"]');
+await p.click('[aria-label="Size"] button:text-is("Phone")');
 await p.waitForTimeout(1200);
 const phone = await inCanvas(() => ({
   hover: matchMedia('(hover: hover)').matches,
@@ -151,7 +154,7 @@ const deviceBox = () => p.evaluate(() => {
   // (the computed transform: the inline one is already back to none while the turn animates)
   return { transform: getComputedStyle(el).transform, w: Math.round(page.width), h: Math.round(page.height), sw: el.offsetWidth, sh: el.offsetHeight };
 });
-await p.click('button[aria-label="Rotate to landscape"]');
+await p.click('button[aria-label="Turn it on its side"]');
 await p.waitForTimeout(80);
 const mid = await deviceBox();
 await p.waitForTimeout(900);
@@ -162,12 +165,19 @@ check(turned?.type === 'landscape-primary' && turned?.angle === 90 && turned?.or
 check(turned?.turns === 1 && turned?.oturns === 1, 'Rotate: orientationchange and screen.orientation change fire once each (' + turned?.turns + ', ' + turned?.oturns + ')');
 check(mid.transform !== 'none' && mid.sw > mid.sh, 'Rotate: the device turns, its new landscape shape drawn turned (' + mid.transform + ', ' + mid.sw + '×' + mid.sh + ')');
 check(end.transform === 'none' && end.w > end.h && Math.abs(end.w / end.h - 844 / 390) < 0.02, 'Rotate: and ends upright, 844:390, never stretched (' + end.w + '×' + end.h + ')');
-await p.click('button[aria-label="Rotate to portrait"]');
+await p.click('button[aria-label="Turn it upright"]');
 await p.waitForTimeout(900);
 check((await inCanvas(() => screen.orientation.type + ' ' + window.turns)) === 'portrait-primary 2', 'Rotate back: portrait, and a second orientationchange');
 
-// --- Desktop: the mouse again
-await p.click('[role="group"][aria-label="Canvas size"] button[aria-label="Desktop"]');
+// --- Desktop: the mouse again, and never turned, not even after a turned phone
+await p.click('button[aria-label="Turn it on its side"]');
+await p.click('[aria-label="Size"] button:text-is("Desktop")');
+await p.waitForTimeout(1200);
+const kept = await inCanvas(() => ({ wide: innerWidth > innerHeight, angle: screen.orientation.angle }));
+check((await p.locator('button[aria-label^="Turn it"]').count()) === 0 && kept.wide && kept.angle === 0, 'Desktop: no Rotate button, and wider than tall after a turned phone (' + JSON.stringify(kept) + ')');
+await p.click('[aria-label="Size"] button:text-is("Phone")');
+await p.click('button[aria-label="Turn it upright"]');
+await p.click('[aria-label="Size"] button:text-is("Desktop")');
 await p.waitForTimeout(1200);
 const desk = await inCanvas(() => ({ hover: matchMedia('(hover: hover)').matches, touch: navigator.maxTouchPoints, ontouch: 'ontouchstart' in window, cursor: getComputedStyle(document.getElementById('b')).cursor }));
 check(desk?.hover && !desk?.ontouch && !/url\(/.test(desk?.cursor ?? ''), 'Desktop: a mouse that hovers, no touch, the normal cursor (' + JSON.stringify(desk) + ')');
@@ -182,7 +192,7 @@ const frameText = () => p.evaluate(() => document.querySelector('[data-device-bo
 const own = await p.evaluate(() => (/iPhone|iPad|iPod|Macintosh|Mac OS X/.test(navigator.userAgent) ? 'apple' : 'android'));
 check((await p.getAttribute('[data-device-box]', 'data-system')) === own, 'the devices start in the reader’s own system’s style (' + own + ')');
 check(/localhost:3000/.test(await frameText()), 'Desktop: a browser window, its address localhost:3000 (npx serve) (' + (await frameText()).slice(0, 80) + ')');
-await p.click('[role="group"][aria-label="Canvas size"] button[aria-label="Phone"]');
+await p.click('[aria-label="Size"] button:text-is("Phone")');
 await p.waitForTimeout(1200);
 const phoneFrame = () =>
   p.evaluate(() => {
@@ -206,12 +216,12 @@ for (const sys of ['android', 'apple']) {
   await p.waitForTimeout(700);
   const up = await phoneFrame();
   check(up.text.startsWith('9:41') && up.icons.length === 3 && up.icons.every((h) => h >= 8) && up.above > up.below && up.below > 10, sys + ' phone: the status bar (9:41 and its icons) over the page, the home bar under it (' + JSON.stringify(up) + ')');
-  await p.click('button[aria-label="Rotate to landscape"]');
+  await p.click('button[aria-label="Turn it on its side"]');
   await p.waitForTimeout(900);
   const turned = await phoneFrame();
   check(turned.text.startsWith('9:41') && turned.inBox && turned.icons.every((h) => h >= 8) && turned.cameraLeft === true, sys + ' phone, turned: the status bar is still there, clear of the corners, and the camera is on the left (' + JSON.stringify(turned) + ')');
   check((await inCanvas(() => innerWidth + 'x' + innerHeight)) === '844x390', sys + ' phone, turned: the page keeps 844×390');
-  await p.click('button[aria-label="Rotate to portrait"]');
+  await p.click('button[aria-label="Turn it upright"]');
   await p.waitForTimeout(900);
 }
 check((await inCanvas(() => innerWidth + 'x' + innerHeight)) === '390x844' && (await p.evaluate(() => localStorage.getItem('kbach-playground-system'))) === 'apple', 'the page keeps the phone’s 390×844 in both styles; the style picked is remembered');
@@ -233,11 +243,11 @@ const navBar = () =>
   });
 const upright = await navBar();
 check(upright?.buttons === 3 && !upright.gesture && upright.below, 'Android, 3 buttons: back, home and recents under the page, no gesture bar (' + JSON.stringify(upright) + ')');
-await p.click('button[aria-label="Rotate to landscape"]');
+await p.click('button[aria-label="Turn it on its side"]');
 await p.waitForTimeout(900);
 const sideways = await navBar();
 check(sideways?.right && sideways.tall && (await inCanvas(() => innerWidth + 'x' + innerHeight)) === '844x390', 'Android, 3 buttons, turned: the buttons go down the right side; the page keeps 844×390 (' + JSON.stringify(sideways) + ')');
-await p.click('button[aria-label="Rotate to portrait"]');
+await p.click('button[aria-label="Turn it upright"]');
 await p.click('[aria-label="Android navigation"] button:has-text("Gestures")');
 await p.waitForTimeout(700);
 check((await navBar()) === null && (await p.locator('[data-device-box] [data-gesture-bar]').count()) === 1 && (await p.evaluate(() => localStorage.getItem('kbach-playground-nav'))) === 'gestures', 'Gestures: the thin bar again, and the choice is remembered');

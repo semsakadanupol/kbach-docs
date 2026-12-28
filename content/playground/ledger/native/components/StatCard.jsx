@@ -35,7 +35,7 @@ export function StatCard({ stat }) {
         </View>
       </View>
       <View className="mt-4 flex-row items-end justify-between gap-3">
-        <Text className="font-mono-medium text-2xl leading-8 tracking-[-0.6px] text-ink">
+        <Text className="font-mono-medium text-2xl leading-8 tracking-[-0.6px] text-ink xl:(text-xl leading-7) 2xl:(text-2xl leading-8)">
           {stat.kind === 'money' ? formatMoney(stat.value) : formatCount(stat.value)}
         </Text>
         <Sparkline values={stat.series} color={good ? 'gain' : 'loss'} />

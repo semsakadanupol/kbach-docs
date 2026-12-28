@@ -12,6 +12,7 @@ export interface FileProblem {
   file: string;
   message: string;
   line: number | null;
+  column?: number | null;
 }
 
 const dataUrl = (source: string) => 'data:text/javascript;charset=utf-8,' + encodeURIComponent(source);
@@ -25,21 +26,22 @@ export function existsIn(files: UserFiles) {
 }
 
 /** How a script is compiled for a kind of page: JSX in React and React Native (through @kbach/react-native's runtime there). */
-function compileFor(path: string, source: string, kind: PageKind, guard: boolean): Promise<Compiled> {
+function compileFor(path: string, source: string, kind: PageKind, guard: boolean, check: boolean): Promise<Compiled> {
   const ext = extensionOf(path);
   const jsx = kind !== 'html' || ext === '.jsx' || ext === '.tsx';
   return compileScript(source, ext === '.ts' || ext === '.tsx' ? 'ts' : 'js', {
     guard,
     jsx,
+    check,
     ...(kind === 'native' ? { jsxImportSource: '@kbach/react-native' } : {}),
   });
 }
 
 /**
  * The import map's entries for the reader's files, and what's wrong in them. `guard`: loop
- * guards, for the preview (not an exported file).
+ * guards, for the preview (not an exported file). `check`: compileScript's.
  */
-export async function userModules(files: UserFiles, kind: PageKind, guard = true): Promise<{ imports: Record<string, string>; problems: FileProblem[] }> {
+export async function userModules(files: UserFiles, kind: PageKind, guard = true, check = false): Promise<{ imports: Record<string, string>; problems: FileProblem[] }> {
   const exists = existsIn(files);
   const problems: FileProblem[] = [];
   const imports: Record<string, string> = {};
@@ -51,9 +53,9 @@ export async function userModules(files: UserFiles, kind: PageKind, guard = true
         if (error) problems.push({ file: path, message: error, line: null });
         let code = source;
         if (isCode(path)) {
-          const compiled = await compileFor(path, source, kind, guard);
+          const compiled = await compileFor(path, source, kind, guard, check);
           if (compiled.error) {
-            problems.push({ file: path, message: compiled.error.message, line: compiled.error.line });
+            problems.push({ file: path, message: compiled.error.message, line: compiled.error.line, column: compiled.error.column });
             code = 'throw new SyntaxError(' + JSON.stringify(path + ': ' + compiled.error.message) + ');';
           } else code = compiled.code ?? '';
         }
@@ -65,7 +67,9 @@ export async function userModules(files: UserFiles, kind: PageKind, guard = true
 
 /** A compiled script with its relative imports pointed at the reader's files; each import that names no file is a problem. */
 export function linked(code: string, path: string, exists: (path: string) => boolean, problems: FileProblem[]): string {
+  // (compiling keeps every line where it was, so the import's line here is its line in the file)
+  const lineOf = (spec: string) => code.split('\n').findIndex((l) => l.includes('"' + spec + '"') || l.includes("'" + spec + "'")) + 1 || null;
   return rewriteImports(code, path, exists, (spec) =>
-    problems.push({ file: path, message: 'can’t find ' + JSON.stringify(spec) + ': no file by that name (with or without .jsx, .tsx, .js or .ts)', line: null }),
+    problems.push({ file: path, message: 'can’t find ' + JSON.stringify(spec) + ': no file by that name (with or without .jsx, .tsx, .js or .ts)', line: lineOf(spec) }),
   );
 }

@@ -167,6 +167,8 @@ export const ActivityIndicator: React.ComponentType<ActivityIndicatorProps>;
 export const SafeAreaView: React.ComponentType<ViewProps>;
 export const KeyboardAvoidingView: React.ComponentType<KeyboardAvoidingViewProps>;
 export const Modal: React.ComponentType<ModalProps>;
+/** The phone's status bar: its icons dark or light. */
+export const StatusBar: React.ComponentType<{ barStyle?: 'default' | 'light-content' | 'dark-content'; hidden?: boolean; animated?: boolean; backgroundColor?: string; translucent?: boolean }>;
 export function FlatList<ItemT>(props: FlatListProps<ItemT>): React.ReactElement;
 export function SectionList<ItemT, SectionT = { title?: string; data: readonly ItemT[] }>(props: SectionListProps<ItemT, SectionT>): React.ReactElement;
 

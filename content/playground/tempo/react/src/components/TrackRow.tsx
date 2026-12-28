@@ -30,7 +30,7 @@ export function TrackRow({
     <li
       onDoubleClick={onPlay}
       className={clsx(
-        'group relative grid grid-cols-[2rem_1fr_auto] items-center gap-4 rounded-xl px-3 py-2 transition hover:bg-ink/5 sm:grid-cols-[2rem_1.4fr_1fr_auto]',
+        'group relative grid grid-cols-[2rem_1fr_4.5rem] items-center gap-4 rounded-xl px-3 py-2 transition hover:bg-ink/5 sm:grid-cols-[2rem_1.4fr_1fr_4.5rem]',
         current && 'bg-ink/5',
       )}
     >
@@ -62,14 +62,14 @@ export function TrackRow({
         )}
       </button>
       <div className="flex min-w-0 items-center gap-3">
-        <Cover art={track.art} className="size-10" />
+        <Cover art={track.art} className="size-10 rounded-md" />
         <div className="min-w-0">
           <p className={clsx('truncate font-medium', current && 'text-pulse')}>{track.title}</p>
           <p className="truncate text-sm text-faint">{track.artist}</p>
         </div>
       </div>
-      <p className="truncate text-sm text-faint max-sm:hidden">{count(track.plays)} plays</p>
-      <div className="flex items-center gap-3">
+      <p className="truncate text-sm text-faint tabular-nums max-sm:hidden">{count(track.plays)}</p>
+      <div className="flex items-center justify-end gap-3">
         <button
           onClick={() => setLiked((l) => !l)}
           aria-label={liked ? 'Unlike' : 'Like'}

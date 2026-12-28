@@ -11,10 +11,10 @@ const lengthOf = (c) => (c.amount / total) * CIRCLE;
 
 // each arc starts where the ones before it end
 const arc = (c, i) => `
-  <circle cx="90" cy="90" r="${R}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-dasharray="${Math.max(0, lengthOf(c) - 4)} ${CIRCLE}" stroke-dashoffset="${-CATEGORIES.slice(0, i).reduce((sum, b) => sum + lengthOf(b), 0)}" class="stroke-[16px] transition-all duration-300 data-off:opacity-25 data-on:stroke-[22px] ${TONE_TEXT[c.tone]}" />`;
+  <circle cx="90" cy="90" r="${R}" fill="none" stroke="currentColor" stroke-dasharray="${Math.max(0, lengthOf(c) - 3)} ${CIRCLE}" stroke-dashoffset="${-CATEGORIES.slice(0, i).reduce((sum, b) => sum + lengthOf(b), 0)}" class="stroke-[16px] transition-all duration-300 data-off:opacity-25 data-on:stroke-[22px] ${TONE_TEXT[c.tone]}" />`;
 
 const row = (c, i) => `
-  <li data-row="${i}" class="flex cursor-default items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition hover:bg-raised">
+  <li data-row="${i}" class="flex cursor-default items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition hover:bg-raised pointer-coarse:py-3">
     <span class="size-2.5 rounded-full bg-current ${TONE_TEXT[c.tone]}"></span>
     <span class="flex-1">${c.name}</span>
     <span class="font-mono text-muted tabular-nums">${Math.round((c.amount / total) * 100)}%</span>

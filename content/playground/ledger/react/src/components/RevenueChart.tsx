@@ -1,18 +1,26 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { clsx } from '@kbach/react';
 import type { Month } from '../lib/data';
 import { areaPath, formatMoney, smoothPath, toPoints } from '../lib/format';
 
-const W = 720;
-const H = 240;
 const RANGES = [6, 12] as const;
 
 /**
- * Income and spending by month, as two curves. Moving the pointer over it shows that month's
+ * Income and spending by month, as two curves, drawn as wide as the card (W is measured), so the
+ * words and lines keep their size on a phone. Moving the pointer over it shows that month's
  * numbers beside a crosshair; 6M / 12M picks how far back it goes.
  */
 export function RevenueChart({ months }: { months: Month[] }) {
   const [range, setRange] = useState<(typeof RANGES)[number]>(12);
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(600);
+  useLayoutEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setW(entry.contentRect.width));
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
+  const narrow = W < 480;
+  const H = narrow ? 160 : 260;
   const [hover, setHover] = useState<number | null>(null);
   const shown = months.slice(-range);
   const max = Math.max(...shown.map((m) => m.income)) * 1.15;
@@ -32,9 +40,8 @@ export function RevenueChart({ months }: { months: Month[] }) {
   const total = shown.reduce((sum, m) => sum + m.income - m.spend, 0);
 
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - box.left) / box.width) * W;
-    setHover(Math.round((x / W) * (shown.length - 1)));
+    const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    setHover(Math.min(shown.length - 1, Math.max(0, Math.round((x / W) * (shown.length - 1)))));
   };
 
   return (
@@ -75,10 +82,11 @@ export function RevenueChart({ months }: { months: Month[] }) {
         </div>
       </div>
 
-      <div className="relative my-auto pt-6">
+      <div ref={box} className="relative mt-auto pt-6">
         <svg
           viewBox={`0 0 ${W} ${H + 24}`}
-          className="w-full touch-none overflow-visible"
+          height={H + 24}
+          className="block w-full touch-pan-y overflow-visible"
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
         >
@@ -128,20 +136,24 @@ export function RevenueChart({ months }: { months: Month[] }) {
             strokeWidth="3"
             className="fill-surface stroke-violet-5"
           />
-          {shown.map((m, i) => (
-            <text
-              key={m.month}
-              x={income[i].x}
-              y={H + 20}
-              textAnchor={i === 0 ? 'start' : i === shown.length - 1 ? 'end' : 'middle'}
-              className={clsx(
-                'text-[11px] transition',
-                i === at ? 'fill-ink font-semibold' : 'fill-muted',
-              )}
-            >
-              {m.month}
-            </text>
-          ))}
+          {/* every month; on a narrow card, every second one of twelve */}
+          {shown.map(
+            (m, i) =>
+              (!narrow || range === 6 || i % 2 === 1) && (
+                <text
+                  key={m.month}
+                  x={income[i].x}
+                  y={H + 20}
+                  textAnchor={i === 0 ? 'start' : i === shown.length - 1 ? 'end' : 'middle'}
+                  className={clsx(
+                    'text-[11px] transition',
+                    i === at ? 'fill-ink font-semibold' : 'fill-muted',
+                  )}
+                >
+                  {m.month}
+                </text>
+              ),
+          )}
         </svg>
         {/* the month's numbers, beside the crosshair */}
         <div

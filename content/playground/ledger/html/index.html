@@ -18,15 +18,18 @@
     <div class="flex min-h-screen pr-safe pb-safe pl-safe lg:pl-0">
       <!-- the menu, a drawer on a narrow screen: components/side-bar.js -->
       <side-bar class="contents"></side-bar>
-      <main class="min-w-0 flex-1 space-y-6 p-5 sm:p-8">
-        <header class="flex items-center gap-3">
+      <main class="min-w-0 flex-1">
+        <!-- it stays at the top, its color behind a phone's status bar (pt-safe) -->
+        <header
+          class="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-canvas px-5 pt-safe-offset-4 pb-4 sm:px-8"
+        >
           <button id="menu" aria-label="Menu" class="icon-btn -ml-2 shrink-0 lg:hidden">
             <kb-icon name="menu" class="size-5"></kb-icon>
           </button>
           <div class="mr-auto max-md:min-w-0">
-            <p class="text-sm text-muted">Tuesday, December 24</p>
+            <p class="text-sm text-muted">Thursday, December 24</p>
             <h1
-              class="text-2xl font-semibold tracking-tight text-balance sm:text-3xl md:whitespace-nowrap"
+              class="text-xl font-semibold tracking-tight text-balance max-[380px]:text-lg sm:text-3xl md:whitespace-nowrap"
             >
               Good morning, Sam
             </h1>
@@ -60,17 +63,18 @@
             >SK</span
           >
         </header>
-
-        <!-- <stat-card>s, drawn from lib/data.js (script.js) -->
-        <div
-          id="stats"
-          class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 stagger-75 *:animate-fade-in-up"
-        ></div>
-        <div class="grid gap-4 xl:grid-cols-3">
-          <revenue-chart class="card flex flex-col p-5 sm:p-6 xl:col-span-2"></revenue-chart>
-          <spending-donut class="card flex flex-col p-5 sm:p-6"></spending-donut>
+        <div class="space-y-6 p-5 sm:p-8">
+          <!-- <stat-card>s, drawn from lib/data.js (script.js) -->
+          <div
+            id="stats"
+            class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 stagger-75 *:animate-fade-in-up"
+          ></div>
+          <div class="grid gap-4 xl:grid-cols-3">
+            <revenue-chart class="card flex flex-col p-5 sm:p-6 xl:col-span-2"></revenue-chart>
+            <spending-donut class="card flex flex-col p-5 sm:p-6"></spending-donut>
+          </div>
+          <transaction-table class="card block overflow-hidden"></transaction-table>
         </div>
-        <transaction-table class="card block overflow-hidden"></transaction-table>
       </main>
     </div>
   </body>

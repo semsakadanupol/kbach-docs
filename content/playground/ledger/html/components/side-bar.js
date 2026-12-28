@@ -21,7 +21,7 @@ class SideBar extends HTMLElement {
   connectedCallback() {
     this.innerHTML = `
       <div data-part data-close class="pointer-events-none fixed inset-0 z-30 bg-black/40 opacity-0 backdrop-blur-sm transition data-open:(pointer-events-auto opacity-100) lg:hidden"></div>
-      <aside data-part class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col overflow-y-auto overscroll-contain border-r border-line bg-surface pt-safe-or-4 pr-4 pb-safe-or-4 pl-safe-or-4 transition-transform duration-300 ease-out data-open:translate-x-0 lg:(sticky top-0 h-screen translate-x-0)">
+      <aside data-part class="fixed inset-y-0 left-0 z-40 flex w-[calc(16rem+env(safe-area-inset-left))] -translate-x-full flex-col overflow-y-auto overscroll-contain border-r border-line bg-surface pt-safe-or-4 pr-4 pb-safe-or-4 pl-safe-or-4 transition-transform duration-300 ease-out data-open:translate-x-0 lg:(sticky top-0 h-screen translate-x-0)">
         <div class="flex items-center gap-2.5 px-2 py-1.5">
           <span class="grid size-8 place-items-center rounded-xl bg-brand font-mono text-sm font-bold text-white dark:text-black">L</span>
           <span class="text-[17px] font-semibold tracking-tight">Ledger</span>

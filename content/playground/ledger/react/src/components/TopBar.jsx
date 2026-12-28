@@ -1,19 +1,19 @@
 import { Icon } from '@kbach/icons/react';
 
 /**
- * The greeting, the search and the account, above everything, in one row at any width: the
+ * The greeting, the search and the account, at the top as the page scrolls, in one row at any width: the
  * search gives up its room first, and on a phone, where it's hidden, the greeting wraps instead.
  * onMenu opens the drawer.
  */
 export function TopBar({ onMenu }) {
   return (
-    <header className="flex items-center gap-3">
+    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-canvas px-5 pt-safe-offset-4 pb-4 sm:px-8">
       <button onClick={onMenu} aria-label="Menu" className="icon-btn -ml-2 shrink-0 lg:hidden">
         <Icon name="menu" className="size-5" />
       </button>
       <div className="mr-auto max-md:min-w-0">
-        <p className="text-sm text-muted">Tuesday, December 24</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl md:whitespace-nowrap">
+        <p className="text-sm text-muted">Thursday, December 24</p>
+        <h1 className="text-xl font-semibold tracking-tight text-balance max-[380px]:text-lg sm:text-3xl md:whitespace-nowrap">
           Good morning, Sam
         </h1>
       </div>

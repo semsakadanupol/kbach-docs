@@ -30,7 +30,9 @@ Add one when your layout breaks at a width between two of the built-in ones, on 
 
 ## On React Native {#on-react-native}
 
-Your screens work there too, by the width of the app's window. Turn the phone, and the classes follow.
+Your screens work there too, by the width of the app's window. Turn the phone or open a foldable, and the classes follow.
+
+An open foldable is about as wide as a small tablet, so `md:` is often all you need. [Foldable phones](/react-native#foldables) has the sizes.
 
 ## If it doesn't work {#common-mistakes}
 

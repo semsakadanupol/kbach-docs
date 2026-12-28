@@ -10,15 +10,17 @@ import {
 } from '@expo-google-fonts/outfit';
 import { TRACKS } from './lib/tracks';
 import { usePlayer } from './hooks/usePlayer';
+import { Library, LibraryDrawer } from './components/Library';
 import { NowPlaying } from './components/NowPlaying';
 import { PlayerSheet } from './components/PlayerSheet';
-import { PlaylistGlow, PlaylistHero } from './components/PlaylistHero';
+import { PlaylistHero } from './components/PlaylistHero';
+import { TopBar } from './components/TopBar';
 import { TrackList } from './components/TrackList';
 
 // Tempo: a music player. The player's state lives in hooks/usePlayer.ts; every part of the screen
 // is a component in components/ that reads it. Colors like bg-deck and text-faint, and the fonts,
 // come from kbach.config.js; the colors follow the phone's dark mode by themselves. SafeAreaView
-// keeps the screen clear of the status bar; the players keep clear of the home bar themselves.
+// keeps the screen clear of the status bar; the players keep clear of the home bar and the sides themselves.
 export default function App() {
   const [ready] = useFonts({
     Outfit_400Regular,
@@ -28,7 +30,7 @@ export default function App() {
   });
   return (
     <SafeAreaProvider>
-      <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-stage">
+      <SafeAreaView edges={['top']} className="flex-1 bg-stage">
         {ready && <Playlist />}
       </SafeAreaView>
     </SafeAreaProvider>
@@ -36,22 +38,28 @@ export default function App() {
 }
 
 function Playlist() {
-  const player = usePlayer(TRACKS);
+  const { player, position } = usePlayer(TRACKS);
+  const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(false);
   return (
     <>
-      <View className="m-2 flex-1 overflow-hidden rounded-2xl bg-deck">
-        <ScrollView>
-          <PlaylistGlow />
-          {/* (on a tablet, a column in the middle) */}
-          <View className="w-full max-w-2xl self-center">
+      <SafeAreaView edges={['left', 'right']} className="flex-1 flex-row">
+        {/* the library: beside the playlist on a wide screen, a drawer on a narrow one */}
+        <View className="hidden w-72 p-2 lg:flex">
+          <Library />
+        </View>
+        <View className="my-2 mr-2 flex-1 overflow-hidden rounded-2xl bg-deck max-lg:ml-2">
+          {/* (above the ScrollView: it stays while the rest scrolls) */}
+          <TopBar onMenu={() => setMenu(true)} />
+          <ScrollView>
             <PlaylistHero player={player} total={TRACKS.length} />
             <TrackList tracks={TRACKS} player={player} />
-          </View>
-        </ScrollView>
-      </View>
-      <NowPlaying player={player} onOpen={() => setOpen(true)} />
-      <PlayerSheet player={player} open={open} onClose={() => setOpen(false)} />
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+      <NowPlaying player={player} position={position} onOpen={() => setOpen(true)} />
+      <LibraryDrawer open={menu} onClose={() => setMenu(false)} />
+      <PlayerSheet player={player} position={position} open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

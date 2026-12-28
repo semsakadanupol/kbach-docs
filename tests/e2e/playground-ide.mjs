@@ -2,6 +2,7 @@
 import { chromium } from 'playwright';
 import { cdnPage } from './example-link.js';
 import { check, finish, pageErrors } from './check.js';
+import { openFile } from './studio.js';
 
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -31,9 +32,9 @@ const setCode = async (code) => {
 };
 
 // 1. links in the canvas don't navigate it (the style used to break)
-await p.click('button[role="tab"]:has-text("script")');
+await openFile(p, 'script');
 await p.fill('.cm-editor:visible .cm-content', '');
-await p.click('button[role="tab"]:has-text("index.html")');
+await openFile(p, 'index.html');
 // (a whole page, as HTML mode has one: Kbach from its CDN script styles #keep)
 await setCode(cdnPage('<div id="keep" class="p-4 bg-rose-6 text-white">kept</div><a id="hash" href="#">hash link</a> <a id="page" href="/installation">docs link</a><form id="f"><button id="go">submit</button></form>'));
 const frame = p.frameLocator('iframe[title="Playground canvas"]');
@@ -66,6 +67,25 @@ await p.waitForTimeout(150);
 await p.keyboard.press('Enter');
 await p.waitForTimeout(300);
 check(/class="bg-rose-\d+"/.test(await editorText()), 'Enter inserts the class: ' + (await editorText()));
+
+// 2b. Kbach's own tags: every icon's name, and a tag's looks
+const suggested = async (code, back, typed) => {
+  await setCode(code);
+  await p.focus('.cm-content');
+  await p.keyboard.press('End');
+  for (let i = 0; i < back; i++) await p.keyboard.press('ArrowLeft');
+  await p.keyboard.type(typed, { delay: 40 });
+  await p.waitForSelector('.cm-tooltip-autocomplete li', { timeout: 4000 }).catch(() => {});
+  const list = await p.$$eval('.cm-tooltip-autocomplete li', (ls) => ls.map((l) => l.textContent));
+  await p.keyboard.press('Escape');
+  return list;
+};
+const iconNames = await suggested('<kb-icon name=""></kb-icon>', 12, 'hea');
+check(iconNames.some((o) => o.includes('heart')) && iconNames.some((o) => o.includes('headphones')), '<kb-icon name="hea"> offers ' + iconNames.slice(0, 4).join(', '));
+const looks = await suggested('<kb-icon variant=""></kb-icon>', 12, 'so');
+check(looks.some((o) => o.includes('solid')), 'and variant="so" offers ' + looks.slice(0, 3).join(', '));
+const logos = await suggested('<kb-brand name=""></kb-brand>', 13, 'you');
+check(logos.some((o) => o.includes('youtube')), '<kb-brand name="you"> offers ' + logos.slice(0, 3).join(', '));
 
 // 3. an unknown class is underlined, with the engine's fix one click away
 await setCode('<div class="p-4 bg-blue-500 text-white">x</div>');

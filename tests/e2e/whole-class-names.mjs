@@ -1,8 +1,9 @@
 // Small-screen polish: a class name never breaks across lines on a phone (bg- / blue-6 reads as two
-// classes), in inline code and the home page's sentences; and the playground's preview toolbar at tablet width
-// is two tidy rows, not one row that wraps.
+// classes), in inline code and the home page's sentences; and the bar over the
+// playground's result is one row at a tablet's width and wider.
 import { chromium } from 'playwright';
 import { check, finish } from './check.js';
+import { menu } from './studio.js';
 
 const U = 'http://localhost:5176';
 const b = await chromium.launch();
@@ -38,28 +39,19 @@ await p.goto(U + '/', { waitUntil: 'networkidle' });
 const words = await p.$$eval('main code.whitespace-nowrap', (c) => c.map((x) => x.textContent));
 check(words.includes('bg-blue-1') && words.includes('npm run dev') && (await split('main code.whitespace-nowrap')).length === 0, 'the home page’s class names and commands are code, each on one line: ' + words.join(', '));
 
-// --- the playground at tablet width: the preview toolbar is two rows, Auto-run beside Preview / Console
-await p.setViewportSize({ width: 900, height: 1100 });
+// --- the playground: the result's bar is one row, with Run in it too
 await p.goto(U + '/playground', { waitUntil: 'networkidle' });
-await p.waitForTimeout(1500);
-const bar = async () =>
-  p.evaluate(() => {
-    const top = (sel) => Math.round(document.querySelector('section[aria-label="Output"] ' + sel).getBoundingClientRect().top);
-    return { view: top('[role="group"][aria-label="View"]'), autorun: top('[role="switch"], button[aria-pressed][title^="Auto-run"]'), reload: top('button[aria-label="Reload"]'), devices: top('[role="group"][aria-label="Canvas size"]') };
-  });
-let t = await bar();
-check(t.autorun === t.view && t.reload === t.view && t.devices > t.view, 'tablet: Auto-run and Reload share the first row with Preview / Console, the devices a row below ' + JSON.stringify(t));
-await p.click('section[aria-label="Output"] [role="switch"]');
-await p.waitForTimeout(300);
-t = await bar();
-const run = await p.evaluate(() => Math.round(document.querySelector('section[aria-label="Output"] button[aria-label^="Run"]').getBoundingClientRect().top));
-check(run === t.view && t.autorun === t.view, 'with Auto-run off, Run joins them on the first row ' + JSON.stringify({ ...t, run }));
-await p.click('section[aria-label="Output"] [role="switch"]');
-// wide: still one row
-await p.setViewportSize({ width: 1600, height: 1000 });
-await p.waitForTimeout(500);
-t = await bar();
-check(t.view === t.devices && t.view === t.autorun, 'wide: the whole toolbar is one row ' + JSON.stringify(t));
+const rows = () => p.evaluate(() => new Set([...document.querySelector('section[aria-label="Result"]').firstElementChild.querySelectorAll('button')].filter((x) => x.offsetParent).map((x) => { const r = x.getBoundingClientRect(); return Math.round(r.top + r.height / 2); })).size);
+for (const width of [900, 1600]) {
+  await p.setViewportSize({ width, height: 1000 });
+  await p.waitForTimeout(700);
+  const plain = await rows();
+  await menu(p, 'autorun');
+  await p.waitForSelector('section[aria-label="Result"] button[aria-label^="Run"]');
+  const withRun = await rows();
+  await menu(p, 'autorun');
+  check(plain === 1 && withRun === 1, width + 'px: the bar over the result is one row, with Run too (' + plain + ', ' + withRun + ')');
+}
 
 await b.close();
 finish();

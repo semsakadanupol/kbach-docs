@@ -2,6 +2,7 @@
 // <head>, <body>) can't be deleted, only what's inside it; and Clear all.
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
+import { menu, menuEntries } from './studio.js';
 
 const URL = 'http://localhost:5176/playground';
 const b = await chromium.launch();
@@ -153,7 +154,7 @@ check(skeletonOk(await code()), 'Undo keeps a whole document');
 
 // --- the tags' attributes are the reader's: <html lang="kh" class="scroll-smooth">, <body class=…>
 // (from Clear all's document: <html lang="en">, a bare <body>; the example's own tags have classes)
-await p.click('section[aria-label="Code"] button[aria-label="Clear all"]');
+await menu(p, 'clear');
 await p.waitForTimeout(600);
 await p.keyboard.insertText('<p id="tall" class="h-[3000px]">tall</p>');
 await p.waitForTimeout(600);
@@ -178,11 +179,11 @@ check(tags?.lang === 'kh' && tags.cls.split(' ').includes('scroll-smooth') && ta
 const lints = await p.$$eval('.cm-editor:visible .cm-lintRange-warning', (els) => els.map((e) => e.textContent));
 check(lints.length === 0, 'Kbach classes on <html> and <body> are known classes (' + lints.join(', ') + ')');
 // dark mode keeps them
-await p.click('button[aria-label="Preview in dark mode"]');
+await menu(p, 'dark');
 await p.waitForTimeout(1200);
 const darkCls = await inCanvas(() => document.documentElement.className.split(' '));
 check(darkCls?.includes('dark') && darkCls.includes('scroll-smooth'), 'the dark preview adds dark beside them (' + darkCls?.join(' ') + ')');
-await p.click('button[aria-label="Preview in light mode"]');
+await menu(p, 'dark');
 // the tag itself stays: its name, the space after it, its brackets
 await cursorAfter('<htm');
 await p.keyboard.type('x');
@@ -205,14 +206,13 @@ s = await code();
 check(skeletonOk(s) && /\n\s*<body>\n/.test(s), 'deleting the whole <body …> line leaves <body> (' + JSON.stringify(/[^\n]*\n[^\n]*<body[^\n]*\n[^\n]*/.exec(s)?.[0]) + ')');
 
 // --- Clear all: empties index.html and the script, resets kbach.config.js, Undo brings them back
-await p.click('button[aria-label="Back"]').catch(() => {});
 await p.goto(URL, { waitUntil: 'networkidle' });
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(1500);
-const clear = 'section[aria-label="Code"] button[aria-label="Clear all"]';
-check(!(await p.$eval(clear, (b) => b.disabled)), 'Clear all is in the editor’s bar, ready with code there');
-await p.click(clear);
+const canClear = async () => (await menuEntries(p)).some((i) => i.id === 'clear');
+check(await canClear(), 'Clear all is in the menu, with code there');
+await menu(p, 'clear');
 await p.waitForTimeout(800);
 s = await code();
 const scriptAfter = await p.evaluate(() => localStorage.getItem('kbach-playground-script'));
@@ -224,19 +224,20 @@ check(scriptAfter === '' && (await inCanvas(() => document.body.children.length)
 const configAfter = (await p.evaluate(() => localStorage.getItem('kbach-playground-config'))) ?? '';
 const codeAfter = (await p.evaluate(() => localStorage.getItem('kbach-playground-code'))) ?? '';
 check(/window\.kbachConfig = \{/.test(configAfter) && !/amber-6/.test(configAfter) && /REPLACES a whole section of the defaults/.test(configAfter) && codeAfter.includes('<script src="kbach.config.js"></script>') && codeAfter.includes('cdn.jsdelivr.net/npm/@kbach/browser'), 'and puts kbach.config.js back to the default (no example colors left), the page still loading it and the CDN script');
-check(await p.$eval(clear, (b) => b.disabled), 'with nothing left, Clear all is greyed out');
+check(!(await canClear()), 'with nothing left, the menu has no Clear all');
+await p.focus(ed);
 await p.keyboard.type('<p>typed</p>');
 await p.waitForTimeout(600);
 check(bodyOf(await code())?.includes('<p>typed</p>'), 'the cursor is left in the empty body: typing goes there');
 const undo = p.locator('[role="status"] button:has-text("Undo")');
-await p.click(clear);
+await menu(p, 'clear');
 await p.waitForTimeout(300);
 await undo.click();
 await p.waitForTimeout(900);
 check(bodyOf(await code())?.includes('<p>typed</p>'), 'Clear all’s Undo brings the code back');
 
 // --- an older link (just the body's markup) opens in a whole document
-await p.goto(URL + '#code=' + Buffer.from('<p class="p-4">old link</p>').toString('base64url'), { waitUntil: 'networkidle' });
+await p.goto(URL + '#code=' + Buffer.from('<p class="p-4">old link</p>').toString('base64url'), { waitUntil: 'commit' });
 await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(1500);
 await p.click(ed);
@@ -250,7 +251,7 @@ check((await inCanvas(() => document.querySelector('p')?.textContent)) === 'old 
 // --- a document with a comment between </head> and <body> is rebuilt around its own head and
 // body, not nested inside another one's <body>
 const odd = '<!doctype html>\n<html lang="kh">\n  <head><title>Odd</title></head>\n  <!-- a note -->\n  <body class="p-4">\n    <p>odd one</p>\n  </body>\n</html>\n';
-await p.goto(URL + '#code=' + Buffer.from(odd).toString('base64url'), { waitUntil: 'networkidle' });
+await p.goto(URL + '#code=' + Buffer.from(odd).toString('base64url'), { waitUntil: 'commit' });
 await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(1500);
 await p.click(ed);

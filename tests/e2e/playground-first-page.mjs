@@ -9,8 +9,8 @@ const ENGINE = '**/kbach/kbach_core_engine_bg.wasm';
 const b = await chromium.launch();
 const canvas = (p) => p.frameLocator('iframe[title="Playground canvas"]');
 const firstCss = (p) => canvas(p).locator('#kb-first').count();
-/** Whether the example's bar (drawn by its <site-header> component, a file of its own) is laid out by its classes (flex) or not (block). */
-const barDisplay = (p) => canvas(p).locator('[data-bar] > div').evaluate((el) => getComputedStyle(el).display);
+/** Whether the example's bar is placed by its classes (sticky) or not (static). */
+const barPosition = (p) => canvas(p).locator('body > header').evaluate((el) => getComputedStyle(el).position);
 
 async function open(width, height, before) {
   const ctx = await b.newContext({ viewport: { width, height } });
@@ -44,11 +44,11 @@ for (const [width, height] of [[412, 823], [1350, 940]]) {
   });
   await p.goto(URL);
   await canvas(p).locator('h1').waitFor({ timeout: 30000 });
-  check((await barDisplay(p)) === 'flex' && (await firstCss(p)) === 1, width + 'px: the page is styled before the CDN’s engine arrives');
+  check((await barPosition(p)) === 'sticky' && (await firstCss(p)) === 1, width + 'px: the page is styled before the CDN’s engine arrives');
   // (where things are, not only the browser's own shift count: that missed a jump of 120px in here)
   const places = () =>
     canvas(p).locator('body').evaluate((body) =>
-      ['[data-bar] > div', 'main', 'h1', '#product', '#features', '#pricing'].map((s) => {
+      ['body > header', 'main', 'h1', '#work', '#approach', '#contact'].map((s) => {
         const el = body.querySelector(s);
         return s + ' ' + [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight].join(',');
       }).join(' | '),
@@ -60,7 +60,7 @@ for (const [width, height] of [[412, 823], [1350, 940]]) {
   await canvas(p).locator('body').evaluate(() => (window.__shift = 0));
   answer();
   await canvas(p).locator('#kb-first').waitFor({ state: 'detached', timeout: 20000 });
-  check((await barDisplay(p)) === 'flex', width + 'px: then by the CDN script’s own rules');
+  check((await barPosition(p)) === 'sticky', width + 'px: then by the CDN script’s own rules');
   const after = await places();
   check(before === after, width + 'px: everything is where it was' + (before === after ? '' : '\n     ' + before + '\n     ' + after));
   // (two frames: a shift is reported after the frame that moved)
@@ -76,7 +76,7 @@ for (const [width, height] of [[412, 823], [1350, 940]]) {
   await p.goto(URL);
   await canvas(p).locator('h1').waitFor({ timeout: 30000 });
   await canvas(p).locator('#kb-first').waitFor({ state: 'detached', timeout: 20000 });
-  check((await barDisplay(p)) === 'block', 'the engine can’t load: the page shows unstyled, as it would anywhere');
+  check((await barPosition(p)) === 'static', 'the engine can’t load: the page shows unstyled, as it would anywhere');
   await ctx.close();
 }
 // --- what the first page doesn't need comes later
@@ -86,19 +86,19 @@ for (const [width, height] of [[412, 823], [1350, 940]]) {
   await canvas(p).locator('h1').waitFor({ timeout: 30000 });
   check(!loaded('src_exports, {'), '@kbach/react’s bundle isn’t loaded for an HTML page');
   const before = await p.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js')).length);
-  await p.locator('button[aria-haspopup="dialog"]').filter({ hasText: 'Aurora' }).click();
-  const gallery = p.getByRole('dialog', { name: 'Examples' });
+  await p.locator('button[aria-haspopup="dialog"]').filter({ hasText: 'Atelier Nord' }).click();
+  const gallery = p.getByRole('dialog', { name: 'Designs' });
   await gallery.waitFor({ timeout: 10000 });
   const after = await p.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js')).length);
   check(after > before, 'the other examples load with the gallery (' + before + ' scripts, then ' + after + ')');
-  check(await gallery.getByText('All 9').isVisible(), 'the nine HTML ones are there');
+  check((await gallery.locator('li img:visible').count()) === 3, 'the three HTML ones are there');
   check(errors.length === 0, 'no errors ' + errors.join(' | '));
   await ctx.close();
 }
 {
   const { p, ctx, errors } = await open(1200, 900);
-  await p.goto(URL + '#example=lumen', { waitUntil: 'networkidle' });
-  await p.locator('button[aria-haspopup="dialog"]').filter({ hasText: 'Lumen' }).waitFor({ timeout: 20000 });
+  await p.goto(URL + '#example=tempo', { waitUntil: 'networkidle' });
+  await p.locator('button[aria-haspopup="dialog"]').filter({ hasText: 'Tempo' }).waitFor({ timeout: 20000 });
   check(errors.length === 0, 'a link to an example opens it, first time ' + errors.join(' | '));
   await ctx.close();
 }
@@ -108,9 +108,9 @@ for (const [width, height] of [[412, 823], [1350, 940]]) {
   await p.goto(URL, { waitUntil: 'networkidle' });
   await canvas(p).locator('h1').waitFor({ timeout: 30000 });
   await p.route('**/_next/static/chunks/**', (route) => route.abort());
-  await p.locator('button[aria-haspopup="dialog"]').filter({ hasText: 'Aurora' }).click();
-  await p.getByText('The examples didn’t load').waitFor({ timeout: 15000 });
-  check((await p.getByRole('dialog', { name: 'Examples' }).count()) === 0, 'examples that can’t load: a note, no empty gallery');
+  await p.locator('button[aria-haspopup="dialog"]').filter({ hasText: 'Atelier Nord' }).click();
+  await p.getByText('The designs didn’t load').waitFor({ timeout: 15000 });
+  check((await p.getByRole('dialog', { name: 'Designs' }).count()) === 0, 'designs that can’t load: a note, no empty gallery');
   await p.unroute('**/_next/static/chunks/**');
   await ctx.close();
 }

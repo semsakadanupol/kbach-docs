@@ -8,7 +8,7 @@ export function Sparkline({ values, color }: { values: number[]; color: string }
   const points = toPoints(values, 100, 32, Math.max(...values), Math.min(...values));
   const last = points[points.length - 1];
   return (
-    <Svg viewBox="-2 -4 104 40" className="h-9 w-24">
+    <Svg viewBox="-2 -4 104 40" className="h-9 w-24 shrink sm:w-14 2xl:w-24">
       <Path
         d={smoothPath(points)}
         fill="none"

@@ -4,6 +4,7 @@
 // an in-memory localStorage (canvas-storage.js), which the dark mode store uses.
 import { chromium } from 'playwright';
 import { check, finish } from './check.js';
+import { menu, openFile, problemsText } from './studio.js';
 
 const BASE = 'http://localhost:5176';
 const encode = (text) => Buffer.from(text, 'utf-8').toString('base64url');
@@ -11,7 +12,7 @@ const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 const canvas = () => p.frames().find((f) => f !== p.mainFrame() && f.url() === 'about:srcdoc');
 const status = async () => ({
-  problems: await p.$eval('section[aria-label="Code"] button[title$="problems"], section[aria-label="Code"] button[title="No problems"]', (e) => e.textContent.replace(/\s+/g, '')),
+  problems: await problemsText(p),
   errors: await p.$eval('button:has-text("Console")', (e) => e.querySelector('.bg-red-6')?.textContent ?? '0'),
 });
 const open = async (hash) => {
@@ -50,7 +51,7 @@ const r = await canvas().evaluate(() => {
   return { cls: t.className, bg: getComputedStyle(t).backgroundColor, weight: getComputedStyle(t).fontWeight, pad: getComputedStyle(document.querySelector('main')).paddingTop, brand: document.getElementById('brand').textContent, mode: document.getElementById('mode').textContent };
 });
 check(
-  s.problems === '⚠0✕0problems' && s.errors === '0' && r.cls === 'rounded-lg px-4 py-2 bg-emerald-6 text-white font-bold' && r.bg === 'rgb(16, 185, 129)' && r.weight === '700' && r.pad === '24px',
+  s.problems === 'No problems' && s.errors === '0' && r.cls === 'rounded-lg px-4 py-2 bg-emerald-6 text-white font-bold' && r.bg === 'rgb(16, 185, 129)' && r.weight === '700' && r.pad === '24px',
   'React: clsx and kb from @kbach/react give the classes, and the playground styles them ' + JSON.stringify({ ...s, ...r }),
 );
 check(r.brand.toLowerCase() === '#123456' && r.mode === 'light', "useColors() sees kbach.config.js's brand, useTheme() the mode " + JSON.stringify({ brand: r.brand, mode: r.mode }));
@@ -62,14 +63,14 @@ check(dark.mode === 'dark' && dark.html && dark.saved !== null, "useTheme().togg
 // --- the moon button above the preview and the package's dark mode store agree (left alone, the
 // store would apply the system's mode as it loads)
 await open('#code=' + encode(reactPage) + '&js=' + encode(app) + '&config=' + encode(config) + '&mode=react');
-await p.click('button[aria-label="Preview in dark mode"]');
+await menu(p, 'dark');
 await p.waitForTimeout(500);
 const moon = await canvas().evaluate(() => ({ mode: document.getElementById('mode').textContent, html: document.documentElement.classList.contains('dark') }));
-await p.click('button[aria-label="Reload"]');
+await menu(p, 'reload');
 await p.waitForTimeout(3000);
 const reloaded = await canvas().evaluate(() => ({ mode: document.getElementById('mode')?.textContent, html: document.documentElement.classList.contains('dark') }));
 check(moon.mode === 'dark' && moon.html && reloaded.mode === 'dark' && reloaded.html, 'the moon button turns the page dark and useTheme() follows; a reload stays dark ' + JSON.stringify({ moon, reloaded }));
-await p.click('button[aria-label="Preview in light mode"]');
+await menu(p, 'dark');
 
 // --- an HTML page is a plain page: no packages, Kbach from its CDN script as window.Kbach. An
 // import is flagged on its line; window.Kbach works. (An older link: its &config= goes into the
@@ -77,7 +78,7 @@ await p.click('button[aria-label="Preview in light mode"]');
 const htmlPage = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>Page</title>\n  </head>\n  <body>\n    <p id="x">…</p>\n  </body>\n</html>\n';
 const importing = "import { clsx } from '@kbach/react';\n\ndocument.getElementById('x').className = clsx('text-rose-6');\n";
 await open('#code=' + encode(htmlPage) + '&js=' + encode(importing) + '&config=' + encode(config));
-await p.click('[role="tablist"][aria-label="Files"] [role="tab"]:has-text("script.js")');
+await openFile(p, 'script.js');
 await p.waitForTimeout(400);
 const flagged = await p.$$eval('.cm-editor:visible .cm-kb-errmsg', (ms) => ms.map((m) => m.textContent));
 const map = await canvas().evaluate(() => document.querySelector('script[type="importmap"]')?.textContent ?? '');
@@ -94,7 +95,7 @@ for (let i = 0; i < 60; i++) {
   if (h.color === 'rgb(18, 52, 86)') break;
   await p.waitForTimeout(100);
 }
-check(s.problems === '⚠0✕0problems' && s.errors === '0' && h.kbach === 'object' && h.text === 'from the CDN' && h.color === 'rgb(18, 52, 86)', "HTML: the page's script uses window.Kbach; a class it sets gets the config's brand (#123456, from the old link's &config) " + JSON.stringify({ ...s, ...h }));
+check(s.problems === 'No problems' && s.errors === '0' && h.kbach === 'object' && h.text === 'from the CDN' && h.color === 'rgb(18, 52, 86)', "HTML: the page's script uses window.Kbach; a class it sets gets the config's brand (#123456, from the old link's &config) " + JSON.stringify({ ...s, ...h }));
 check(h.dark, 'Kbach.setMode(\'dark\') puts the page in dark mode (darkMode: \'class\')');
 check(h.seen === 'yes', 'localStorage works in the canvas (in memory, canvas-storage.js: the CDN script needs it too)');
 

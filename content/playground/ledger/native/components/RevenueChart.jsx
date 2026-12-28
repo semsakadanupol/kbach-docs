@@ -13,9 +13,10 @@ import { clsx, useColors } from '@kbach/react-native';
 
 import { areaPath, formatMoney, smoothPath, toPoints } from '../lib/format';
 
-const H = 140;
-/** Room for the last month's dot. */
-const EDGE = 7;
+/** Room under the curves for the months' names. */
+const NAMES = 24;
+/** Room past the edges for the first and the last month's dot. */
+const EDGE = 8;
 const RANGES = [6, 12];
 
 /**
@@ -25,24 +26,26 @@ const RANGES = [6, 12];
 export function RevenueChart({ months }) {
   const colors = useColors();
   const [W, setW] = useState(0);
+  const narrow = W < 480;
+  const H = narrow ? 160 : 260;
   const [range, setRange] = useState(12);
   const [picked, setPicked] = useState(null);
   const shown = months.slice(-range);
   const max = Math.max(...shown.map((m) => m.income)) * 1.15;
-  const curve = (values) => toPoints(values, W - EDGE, H, max);
+  const curve = (values) => toPoints(values, W, H, max);
   const income = curve(shown.map((m) => m.income));
   const spend = curve(shown.map((m) => m.spend));
   const at = picked ?? shown.length - 1;
   const total = shown.reduce((sum, m) => sum + m.income - m.spend, 0);
 
   const pick = (e) => {
-    const i = Math.round((e.nativeEvent.locationX / (W - EDGE)) * (shown.length - 1));
+    const i = Math.round((e.nativeEvent.locationX / W) * (shown.length - 1));
     setPicked(Math.min(shown.length - 1, Math.max(0, i)));
   };
 
   return (
-    <View className="card p-5">
-      <View className="flex-row flex-wrap items-start justify-between gap-x-4 gap-y-3">
+    <View className="card p-5 sm:p-6 xl:flex-1">
+      <View className="mb-6 flex-row flex-wrap items-start justify-between gap-4">
         <View>
           <Text className="caption">Cash flow</Text>
           <Text className="mt-1 font-mono-medium text-3xl leading-9 tracking-[-0.75px] text-ink">
@@ -87,15 +90,21 @@ export function RevenueChart({ months }) {
           up or down still scrolls the screen) */}
       <View
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
+        style={{ height: H + NAMES }}
         onStartShouldSetResponder={() => true}
         onResponderGrant={pick}
         onResponderMove={pick}
         aria-label="Income and spending by month"
-        className="mt-6 h-[164px]"
+        className="mt-auto"
       >
         {W > 0 && (
-          <View pointerEvents="none">
-            <Svg width={W} height={H + 24} viewBox={`0 0 ${W} ${H + 24}`}>
+          <View pointerEvents="none" className="absolute inset-0">
+            <Svg
+              width={W + EDGE * 2}
+              height={H + NAMES}
+              viewBox={`${-EDGE} 0 ${W + EDGE * 2} ${H + NAMES}`}
+              style={{ marginLeft: -EDGE }}
+            >
               <Defs>
                 <LinearGradient id="income-fill" x1="0" y1="0" x2="0" y2="1">
                   <Stop offset={0} stopColor={colors.get('brand')} stopOpacity={0.28} />
@@ -135,12 +144,12 @@ export function RevenueChart({ months }) {
                 y2={H}
                 stroke={colors.get('ink/20')}
               />
-              <Dot x={income[at].x} y={income[at].y} color="brand" />
-              <Dot x={spend[at].x} y={spend[at].y} color="violet-5" />
-              {/* every month of six, every second one of twelve */}
+              <Dot x={income[at].x} y={income[at].y} r={6} color="brand" />
+              <Dot x={spend[at].x} y={spend[at].y} r={5} color="violet-5" />
+              {/* every month; on a narrow card, every second one of twelve */}
               {shown.map(
                 (m, i) =>
-                  (range === 6 || i % 2 === 1) && (
+                  (!narrow || range === 6 || i % 2 === 1) && (
                     <Label
                       key={m.month}
                       x={income[i].x}
@@ -162,11 +171,12 @@ export function RevenueChart({ months }) {
                   ? { right: W - income[at].x + 12 }
                   : { left: income[at].x + 12 }
               }
-              className="absolute top-0 w-[136px] rounded-xl border border-line bg-surface/95 px-3 py-2 shadow-md"
+              className="absolute -top-6 w-[130px] rounded-xl border border-line bg-surface/95 px-3 py-2 shadow-md"
             >
               <Text className="font-sans-semibold text-xs leading-4 text-ink">
                 {shown[at].month} 2026
               </Text>
+              <View className="h-1" />
               <Amount name="Income" value={shown[at].income} />
               <Amount name="Spending" value={shown[at].spend} />
             </View>
@@ -177,13 +187,13 @@ export function RevenueChart({ months }) {
   );
 }
 
-function Dot({ x, y, color }) {
+function Dot({ x, y, r, color }) {
   const colors = useColors();
   return (
     <Circle
       cx={x}
       cy={y}
-      r={5}
+      r={r}
       fill={colors.get('surface')}
       stroke={colors.get(color)}
       strokeWidth={3}
@@ -193,7 +203,7 @@ function Dot({ x, y, color }) {
 
 function Amount({ name, value }) {
   return (
-    <View className="mt-1 flex-row justify-between">
+    <View className="flex-row justify-between">
       <Text className="small">{name}</Text>
       <Text className="font-mono text-xs leading-4 text-ink">{formatMoney(value, true)}</Text>
     </View>

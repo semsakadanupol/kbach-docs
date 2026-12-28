@@ -100,8 +100,9 @@ function Scene({ art, id, px }) {
             id={id}
             cx={50}
             cy={50}
+            edge={28}
             r={28 + 24 * px}
-            from={24 / (28 + 24 * px)}
+            strength={0.4}
             color="fuchsia-5"
           />
           <Circle
@@ -125,14 +126,7 @@ function Scene({ art, id, px }) {
     case 'dusk':
       return (
         <>
-          <Shine
-            id={id}
-            cx={67}
-            cy={31}
-            r={15 + 28 * px}
-            from={13 / (15 + 28 * px)}
-            color="pink-2"
-          />
+          <Shine id={id} cx={67} cy={31} edge={15} r={15 + 30 * px} strength={0.3} color="pink-2" />
           <Circle cx={67} cy={31} r={15} fill={get('pink-1/80')} />
           <Rect y={78} width={100} height={22} fill={get('indigo-12/70')} />
         </>
@@ -151,17 +145,32 @@ function Scene({ art, id, px }) {
   }
 }
 
-/** The glow round a shape: from its edge (a share of the radius) outward. */
-function Shine({ id, cx, cy, r, from, color }) {
+// how a CSS shadow fades, from the shape's edge to the end of its blur
+const FADE = [
+  [0, 1],
+  [0.25, 0.62],
+  [0.5, 0.32],
+  [0.75, 0.11],
+  [1, 0],
+];
+
+/** The glow round a shape: from its edge outward to r, nothing inside it. */
+function Shine({ id, cx, cy, edge, r, strength, color }) {
   const { get } = useColors();
+  const from = edge / r;
   return (
     <>
       <Defs>
         <RadialGradient id={id + 'shine'} cx="50%" cy="50%" r="50%">
-          <Stop offset={0} stopColor={get(color)} stopOpacity={0} />
-          <Stop offset={from * 0.8} stopColor={get(color)} stopOpacity={0} />
-          <Stop offset={from} stopColor={get(color)} stopOpacity={0.55} />
-          <Stop offset={1} stopColor={get(color)} stopOpacity={0} />
+          <Stop offset={from} stopColor={get(color)} stopOpacity={0} />
+          {FADE.map(([at, light]) => (
+            <Stop
+              key={at}
+              offset={from + (1 - from) * at}
+              stopColor={get(color)}
+              stopOpacity={light * strength}
+            />
+          ))}
         </RadialGradient>
       </Defs>
       <Circle cx={cx} cy={cy} r={r} fill={`url(#${id}shine)`} />

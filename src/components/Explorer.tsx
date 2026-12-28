@@ -173,8 +173,11 @@ export function Explorer({
       return next;
     });
 
-  /** The folder a new file goes in: the selected folder, or the selected file's. */
-  const targetFolder = () => (selected ? (isFolder(selected) ? selected : folderOf(selected)) : '');
+  /** The folder a new file goes in: the selected folder, or the selected file's; with nothing selected, the open file's. */
+  const targetFolder = () => {
+    const at = selected ?? files.find((f) => f.id === active)?.path ?? '';
+    return isFolder(at) ? at : folderOf(at);
+  };
   const startNew = (kind: 'file' | 'folder', parent = targetFolder()) => {
     setMenu(null);
     // (its folder opens, to show where it goes)
@@ -330,11 +333,18 @@ export function Explorer({
           initial=""
           onDone={(name) => {
             if (name === null) return setEditing(null), null;
-            const problem = onCreate(parent + name + (editing.kind === 'folder' ? '/' : ''));
+            // (a path that begins with one of the project's top folders is the whole path: src/layout
+            // while in src/components/ is that folder, not src/components/src/layout. Unless the
+            // folder it's in has one by that name too)
+            const top = name.slice(0, name.indexOf('/') + 1);
+            const has = (folder: string) => [...files.map((f) => f.path), ...emptyFolders].some((p) => p.startsWith(folder));
+            const whole = name.startsWith(parent) || (top !== '' && has(top) && !has(parent + top));
+            const path = (whole ? '' : parent) + name + (editing.kind === 'folder' ? '/' : '');
+            const problem = onCreate(path);
             if (!problem) {
               setEditing(null);
-              setSelected(parent + name + (editing.kind === 'folder' ? '/' : ''));
-              pickOne(parent + name + (editing.kind === 'folder' ? '/' : ''));
+              setSelected(path);
+              pickOne(path);
             }
             return problem;
           }}

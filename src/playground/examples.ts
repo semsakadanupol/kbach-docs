@@ -5,7 +5,7 @@ import { DEFAULT_CONFIG } from './config';
 import { configAsScript, withCdnSetup, withScriptTag } from './cdn';
 import { NATIVE_INDEX_HTML } from './nativeModule';
 
-// The playground's examples: nine designs, each made in all three kinds of page (HTML, React,
+// The playground's examples: three designs, each made in all three kinds of page (HTML, React,
 // React Native), one folder each in content/playground/ (outside the scanned folders: their classes
 // come from the engine at runtime). The three share the config and the data; scripts/
 // example-folder.cjs says how a folder is laid out. An example here is one design in one kind, the
@@ -28,7 +28,7 @@ import { NATIVE_INDEX_HTML } from './nativeModule';
 //
 // The first example is here; the others are in examplesMore.ts, loaded when needed. Every visit
 // starts from the first one, an HTML page.
-import first from '../../content/playground/aurora/html/example.json?example';
+import first from '../../content/playground/atelier/html/example.json?example';
 
 /** What an example shows off, for the gallery's tags. */
 export type ExampleTag = 'responsive' | 'dark' | 'animation' | 'states' | 'forms' | 'config' | 'components';

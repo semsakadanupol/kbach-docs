@@ -4,6 +4,7 @@
 // or tab's short label stays on one line.
 import { chromium } from 'playwright';
 import { check, finish } from './check.js';
+import { openFile } from './studio.js';
 
 const BASE = 'http://localhost:5176';
 /** [width, height, a touch screen]. 594 is a narrow desktop window; 639/640, 767/768 and 1023/1024 are each side of a breakpoint. */
@@ -120,6 +121,9 @@ await Promise.all(Array.from({ length: 2 }, async () => { for (let job = jobs.sh
 const strip = await (async () => {
   const p = await b.newPage({ viewport: { width: 1100, height: 700 } });
   await p.goto(BASE + '/playground', { waitUntil: 'load' });
+  // (it opens with the design's own two: more of them, then the first again)
+  await p.waitForSelector('.cm-content');
+  for (const name of ['kbach.config.js', 'kbach.css', 'native-styles.js', 'README.md', 'index.html']) await openFile(p, name);
   const row = p.locator('[role=tablist][aria-label=Files][data-scrolls]');
   await row.waitFor();
   const at = () => row.evaluate((el) => ({ left: el.scrollLeft, room: el.scrollWidth - el.clientWidth, mask: el.style.maskImage }));

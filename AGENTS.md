@@ -116,10 +116,10 @@ after changing one. A clone without the Kbach repository around it can't install
 | Titles, descriptions, share tags | `src/lib/metadata.ts` |
 | How Markdown looks | `src/markdown/render.tsx` (reading it: `parse.ts`) |
 | A `::name` component in a page | `src/components/registry.tsx` |
-| The playground | `src/components/Playground.tsx`, `src/playground/` |
+| The playground's screen | `src/components/Playground.tsx` and its parts ([The screen](#the-screen)); what it runs is in `src/playground/` |
 | A row of tabs or chips that can be wider than its room | `scrollStrip` (`src/lib/scrollStrip.ts`) as its `ref`: a mouse wheel scrolls it and the cut edge fades. Never hide a row's scrollbar without it |
 | Closing a menu, popup or sheet with a movement | `leave` (`src/lib/leave.ts`) as the `ref` of its outer element, and `data-leave` on the part that moves. Every new overlay needs it: React takes a closed one out at once, so its CSS can only animate it opening. An overlay that stays in the page (`MobileNav`, the icon browser's `Drawer`) uses a transition, and a `<dialog>` closes after it: Chromium alone animates a closed one (`allow-discrete`) |
-| The bar at the top, and the playground's own | `src/components/site/Header.tsx`: its parts (`Brand`, `SiteNav`, `ThemeToggle`, `GitHubLink`) make up both. The playground's drops them by its own width (`@min-[…]`): the site links go into the `MobileNav` below lg, the theme into ⋯ under 20rem |
+| The bar at the top, and the playground's own | `src/components/site/Header.tsx`: its parts (`Brand`, `SiteNav`, `ThemeToggle`, `GitHubLink`) make up both. The playground's drops them by its own width (`@min-[…]`): the site links go into the `MobileNav` below lg; the theme is in its Menu too, for the smallest phones |
 | The icon browser (`/kbach-icons`) | `src/components/site/IconsPage.tsx`, with the docs pages' sidebar parts and title (keep the title in step with `DocPageView.tsx`); a picked icon opens in a popup (`Popup`, a native `<dialog>`) that must fit without scrolling from 1280 × 640 up and on a phone, and its picture is drawn at 3 times the size picked (2 on a phone), or 16, 20 and 24 look alike; icons or logos are tabs under the title (`SetTabs`), and a look is always a drawing with its name (`LookPicker`), also on a phone; below lg its groups are a drawer (`Drawer`), opened beside the search; its SVG tab copies and downloads the package's whole file, never one in Kbach classes: people paste it where there's no Kbach (Figma, an email); other words a search finds an icon by: `src/lib/iconWords.ts` |
 
 Made by scripts; run again after changing their source:
@@ -132,7 +132,7 @@ Made by scripts; run again after changing their source:
 | Brand marks, from `@kbach/icons` too | `scripts/brand-marks.mjs` |
 | The share picture | `scripts/og-image.mjs` |
 | The examples' pictures, after a build | `scripts/example-thumbnails.mjs [id…]` |
-| `public/kbach/`: `@kbach/browser`'s build and `@kbach/icons`' `kb-icons.js` and `kb-brands.js`, which the playground's HTML pages load | `scripts/kbach-browser.mjs` (part of `dev` and `build`) |
+| `public/kbach/`: `@kbach/browser`'s build and `@kbach/icons`' `kb-icons.js` and `kb-brands.js`, which the playground's HTML pages load, and `html-tags.json`, what its editor suggests for `<kb-icon>` and `<kb-brand>` | `scripts/kbach-browser.mjs` (part of `dev` and `build`) |
 | `public/ts/files.json`: the playground's TypeScript types | `scripts/ts-files.mjs` (part of `dev` and `build`); `react-native`'s, `react-native-safe-area-context`'s, `react-native-svg`'s and the Expo packages' are the short `scripts/react-native-types.d.ts`, `scripts/react-native-safe-area-context-types.d.ts`, `scripts/react-native-svg-types.d.ts` and `scripts/expo-types.d.ts` |
 
 ## How it fits together
@@ -270,9 +270,9 @@ really uses.
 | `canvas.ts` | Builds the preview's page |
 | `preview.ts` | What goes into it: the page's CSS, and the script built with the reader's files (`buildScript`, for the preview and Open in a new tab) |
 | `starters.ts` | The code a new React or React Native page starts with |
-| `canvas-runtime.js` | Runs inside it: inspector, device, dark mode, errors |
+| `canvas-runtime.js` | Runs inside it: picking an element to edit, device, dark mode, errors |
 | `canvas-storage.js` | Stands in for `localStorage`, which a sandboxed frame blocks |
-| `engine.ts` | Kbach's engine, for the checks and the CSS tab |
+| `engine.ts` | Kbach's engine, for the checks and `kbach.css` |
 | `document.ts`, `configFile.ts`, `configLock.ts` | The text that stays when a file is cleared or replaced |
 | `cdn.ts` | The HTML page's setup: the config and CDN tags |
 | `react.ts`, `kbachModule.ts` | React mode, and `@kbach/react` inside it |
@@ -283,15 +283,61 @@ really uses.
 | `convert.ts` | Turns an HTML page into React and back |
 | `share.ts`, `projectZip.ts` | Share links and downloads |
 | `userFiles.ts`, `userModules.ts` | The reader's own files: paths, names, and how they run in the preview |
-
 | `examples.ts`, `examplesMore.ts` | The first example, and the rest (loaded later); `scripts/example-loader.cjs` reads each folder |
-| `design.ts` | Which class each Design control owns |
-| `nativeStyles.ts` | The React Native tab |
+| `devices.ts` | The phones, foldables and tablets: their screens' sizes, and what their bars cover |
+| `errors.ts` | What the error screen says: `compileError` and `canvasError` make a `PageError`, with its file, line, column, steps and components; `codeFrame`, `errorHelp` (a hint in plain words), `errorText` (what Copy copies) |
+| `panes.ts` | The widths where the layout changes: one view at a time, a phone, the Inspect panel beside the result |
+| `nativeStyles.ts` | `native-styles.js` |
 | `ts/` | TypeScript's language service, in a worker |
 
-In `src/components/`, `projectFiles.tsx` lists each kind's files for the tabs and the Explorer
-(ids, paths, icons, which tabs are open), `Explorer.tsx` draws the tree, and
-`DeviceFrame.tsx` draws the device around the preview.
+### The screen
+
+Made for someone who has never seen it: the code, the result, and few buttons, each with a
+word on it. In `src/components/`:
+
+| File | Job |
+| :-- | :-- |
+| `Playground.tsx` | The whole screen, and what every button does |
+| `PlaygroundMenu.tsx` | The Menu: everything there's no button for, searchable (`menuItems` in Playground); also Go to a file |
+| `EditPanel.tsx` | Inspect: click something in the result to see its classes (switch, add, remove), its path, its box model and its styles |
+| `StyleGuide.tsx` | The beginner's guide to writing their own styles, step by step beside the code |
+| `PlaygroundParts.tsx` | The file tabs, the line under the code, the console, the messages, the questions, the phone's bar |
+| `ErrorScreen.tsx` | The error over the result, and the pill that brings it back |
+| `ExamplesGallery.tsx` | The designs to open |
+| `projectFiles.tsx`, `Explorer.tsx` | Each kind's files (ids, paths, icons, which tabs are open), and their tree |
+| `DeviceFrame.tsx` | The device around the result (its sizes are in `playground/devices.ts`) |
+| `PlaygroundLoading.tsx` | The outline shown while the rest loads: the same boxes in the same places |
+
+- **A new action goes in the Menu,** in plain words, with the words someone may search for
+  in `also`. A button in the bars is for what most people need every time.
+- **It opens on the design's own code.** The setup files, the config and Kbach's outputs are
+  one click away, in All files (the Explorer) and Go to a file. `<head>` starts folded, and
+  long lines wrap.
+- **Inspect takes the code's place when the window is too narrow for three columns,** and is a
+  view of its own on a phone: Result, Code, Inspect.
+- **Share makes a new link, copies it and goes to it.**
+- **A change in the Inspect panel shows at once, without running the page again:** the canvas
+  gets the new classes (`set-classes` in `canvas-runtime.js`) and the code is written after.
+  A React Native element draws itself again with them (`__Live` in `nativeModule.ts`).
+
+### Errors
+
+An error covers the result, as React's dev server does: what went wrong, a hint, the code
+around it with the place marked, the components it was in, and the steps that led there. A
+file's name opens it at the line. The screen goes by itself once the code runs; closed, it
+leaves a pill. The code's own line is marked too, and the line under the code says so.
+
+- **It comes from the canvas** as a `problem` message (`report` in `canvas-runtime.js`). The
+  reader's files run as `data:` URLs, so the runtime turns them back into file names through
+  the import map.
+- **The preview runs React's development build** (`importMap(extra, dev)` in `react.ts`),
+  whose errors are whole sentences and name the components. Open in a new tab and the
+  download don't.
+- **React gives no place for a component without hooks,** so `whereWritten` looks for it in
+  the code.
+- **Changed JSX and TSX is read by Babel's parser first** (`syntaxError` in `script.ts`,
+  loaded when needed): Sucrase accepts a tag closed with another's name. A design's untouched code
+  skips it.
 
 ### Three kinds of page
 
@@ -300,38 +346,70 @@ In `src/components/`, `projectFiles.tsx` lists each kind's files for the tabs an
 | Kbach comes from | The CDN script, from this site (`public/kbach/`, `withLocalCdn`) | The playground's engine, as the build plugin does it | `@kbach/react-native`'s phone build, as Android and iOS run it |
 | The config | `window.kbachConfig = {…}` in its own file, loaded before the CDN script | `module.exports = {…}` | `module.exports = {…}`, built into the package's module (the babel plugin's job in an app) |
 | The code | `index.html` and `script.js` or `.ts` | `App.jsx` or `.tsx`, with React from esm.sh | `App.jsx` or `.tsx` with `View` and `Text`; its `index.html` is only the screen, not a tab |
-| Tabs at the start | `index.html`, `script.js`, `kbach.config.js` | `src/App.jsx`, `index.html`, `kbach.config.js` | `App.jsx`, `kbach.config.js` |
-| Setup files (Explorer) | `style.css`, `README.md` | `src/main.jsx`, `vite.config.js`, `package.json`, `.gitignore`, `README.md`; `tsconfig.json` in TS | `index.js`, `app.json`, `babel.config.js`, `package.json`, `.gitignore`, `README.md`; `tsconfig.json` in TS |
-| Address in the desktop frame | `localhost:3000` (`npx serve`) | `localhost:5173` (Vite) | `localhost:8081` (Expo's web) |
+| Tabs at the start | `index.html`, `script.js` | `src/App.jsx` | `App.jsx` |
+| Setup files (Explorer) | `README.md` | `src/main.jsx`, `vite.config.js`, `package.json`, `.gitignore`, `README.md`; `tsconfig.json` in TS | `index.js`, `app.json`, `babel.config.js`, `package.json`, `.gitignore`, `README.md`; `tsconfig.json` in TS |
+| Address in the desktop frame | `localhost:3000` (`npx serve`) | `localhost:5173` (Vite) | None: an app has no Desktop size |
 | A download | The page's files | A Vite project | An Expo app |
 
 - **Tabs are VS Code's open editors.** A tab is named by the file's path in the download
-  (`projectZip.ts`). The files written in start open; the setup files (`setupFiles.ts`,
-  read-only) and the reader's own get a tab when opened from the Explorer or Ctrl+P.
-  Kbach's outputs, `kbach.css` (`src/kbach.css` in React) and `native-styles.js`, come
-  last, set apart. Any tab closes; the Explorer opens it again. A tab shows the file's
+  (`projectZip.ts`). The design's main files start open; every other file, Kbach's outputs
+  too (`kbach.css`, `src/kbach.css` in React, and `native-styles.js`), gets a tab when
+  opened from the Explorer, Ctrl+P or the Menu. Any tab but the last closes. A tab shows the file's
   name, its folder too when there's room; the tabs scroll sideways when they don't fit.
 - **The device is drawn around the page, not taken from it** (`DeviceFrame.tsx`). The
   page keeps the device's size (390×844 on a phone); the frame adds to what's drawn,
   and the whole is scaled to fit. A phone and a tablet have their status bar, home
   bar, bezel and camera; turned, a phone keeps its status bar and its camera goes to
-  the left. A web page sits between the bars (and beside the camera, turned), which
-  take the color at its top and bottom edges, as a phone's browser does: the canvas
-  reports them and the title (`page` in `canvas-runtime.js`). A React Native app draws
-  under the bars, as an app does. A desktop is a browser window, the page's title on
+  the left. The camera is part of the phone: the same spot on it, upright and turned.
+  A web page with `viewport-fit=cover` runs under the bars like an app, as one added to
+  the home screen does: `env(safe-area-inset-*)` in its CSS gives their room (the canvas
+  turns it into `--kb-safe-*`). Any other web page has no way to keep clear of them, so
+  it sits between the bars (and beside the camera, turned), and each bar takes
+  the color of the page's edge next to it, as a phone's browser does: the canvas
+  reports them and the title (`page` in `canvas-runtime.js`). That's the color seen at
+  the edge's ends, with see-through layers mixed and gradients read, so a card crossing
+  the edge doesn't count; pictures aren't read. A React Native app draws
+  under the bars, as an app does, and the bars' text turns dark or light by what's
+  behind it. A desktop is a browser window, the page's title on
   its tab, the kind's dev-server address in its bar.
 - **The frames start in the reader's own system's style** (`ownSystem`): Apple's for a
   Mac, iPhone or iPad (iPhone, iPad, a Mac window), else Android's (Android phone and
   tablet, a Windows window). The switch at the preview's bottom left changes it
-  (`kbach-playground-system`). Both styles keep the same page sizes, so a link lays out
-  the same for every reader. Android has a second switch for its two kinds of
+  (`kbach-playground-system`). Both styles start at the same page sizes, so a link lays
+  out the same for every reader. Android has a second switch for its two kinds of
   navigation (`kbach-playground-nav`): gestures, its default, or 3 buttons (back, home,
   recents), which go down the right side of a turned phone. An iPhone has gestures only.
+  The buttons' bar takes its clicks, so none reach an app under it.
+- **A mouse drag on a phone or a tablet does what a finger's would** (`drag` in
+  `canvas-runtime.js`): one way per drag, nothing on a page locked with `overflow: hidden`
+  or where `touch-action` says no, and on to the page once a box is at its end. With
+  Inspect on too: there a drag scrolls and only a click picks.
+- **Phone and Tablet have models** (`MODELS` in `devices.ts`), a list per system, picked
+  under the result (`kbach-playground-models`). Sizes are an app's units, points or dp,
+  not pixels; say in the file where a new one comes from. The first model is the same
+  size in both systems. A foldable has a `closed` and an `open` screen, each as it's held;
+  Unfold switches them with no reload, and the app gets the new size and safe area. An
+  open one can be wider than tall with no Rotate. An iPhone Duo has its bars in a column
+  on the right (`rail`) until it's turned.
+- **A line over the code says readers can write their own styles**, and how in each kind
+  (`OwnStylesNote`), with a button for the beginner's guide, until they close it
+  (`kbach-playground-own-styles`). The guide (`StyleGuide.tsx`: create the file, write,
+  import, use, for the kind shown) is only in the playground, not in the docs: beside the
+  result, or under the code where there's no room for three panes. It names the
+  playground's buttons: change both together. An HTML page has
+  `style.css` for it: on the page with no link, starting as the page basics (`canvasBase`),
+  and kept with the reader's files (`extra`) once it's changed. Made into React, it becomes
+  `src/style.css`, which `App` imports. In React they add a CSS file and import it.
+- **The result is always on a device:** Desktop, Tablet or Phone (React Native has no Desktop).
+  A page starts on Desktop, or on Phone where the reader's own window is a phone's
+  (`PHONE_MAX`).
+- **Rotate is for a phone and a tablet.** Desktop has no Rotate button and is never drawn
+  turned, even after a turned phone.
 - **Write each frame class in its `className`** (or a `clsx` call there), not in a
   variable: Kbach's build doesn't find classes in a string kept in a variable, so the site would have no
   CSS for them.
 - **A React Native app gets the bars' room as its safe area.** `safeAreaInsets` in
-  `DeviceFrame.tsx` is what the frame puts around a web page, less the bezel; Playground
+  `devices.ts` is what the bars cover, the room a web page is kept out of; Playground
   puts it in the canvas's device (`CanvasDevice.safe`, sent again on a rotation or another
   phone, with no reload). `canvas-runtime.js` keeps it in `window.__kbSafeArea` and fires
   `kb-safe-area`; the preview's `react-native-safe-area-context` (`nativeModule.ts`) reads
@@ -340,7 +418,7 @@ In `src/components/`, `projectFiles.tsx` lists each kind's files for the tabs an
 - **React Native draws what a phone draws.** `react-native` in the preview is
   react-native-web, pinned, with every style first filtered by `nativeUses`
   (`src/reference/native.ts`), so web-only classes do nothing, as on a phone. Its
-  elements have style objects, not classes, so Inspect is off there.
+  elements have style objects, not classes: the jsx runtime notes each one's classes, for Inspect.
 - **The preview is sandboxed with no origin,** so `public/kbach/` needs
   `Access-Control-Allow-Origin` (set in `next.config.ts` for dev, `vercel.json` and
   `scripts/serve.mjs`). Modules made by the playground are `data:` URLs for the same
@@ -351,18 +429,23 @@ In `src/components/`, `projectFiles.tsx` lists each kind's files for the tabs an
 - **JS / TS loads an example's other files** (each `.tsx`/`.ts` ↔ its `.jsx`/`.js` twin,
   and the open tabs follow) while the code is the example as it is. Other code: to TS it
   stays as written, to JS its types come out (`stripTypes`, then Prettier), with an Undo.
-- **The Inspector's Design tab writes a React element's classes where they're written:**
-  `App.jsx` or a component's file, when exactly one `className="…"` in them has those
-  classes (`classLiteralIn`). Classes built with `clsx()`, or written twice, are read-only.
+- **A variant group is its classes in Inspect, and stays a group in the code:**
+  `sm:(text-8xl leading-none)` is listed as `sm:text-8xl` and `sm:leading-none`, and taking
+  one out leaves the other in its group (`editClassList` in `groups.ts`).
+- **Inspect writes a React or React Native element's classes where they're written:** `App.jsx`
+  or a component's file, at the `className="…"` with those classes (`classLiteralIn`). When
+  several have them, the element's text picks one. Classes built with `clsx()`, or that
+  nothing tells apart, are read-only.
 
 ### The Explorer and the reader's files
 
 `src/components/Explorer.tsx` is VS Code's Explorer: the project's folder as a tree, with
 New File, New Folder, Rename (F2), Delete (with Undo), Cut and Paste, drag and drop, and a
 right-click menu. The folder
-is named as the download's (the example's id, such as `aurora`, or `kbach-playground` once edited), and holds
-what the download holds. A new name goes in the selected file's folder and may hold
-folders (`components/Button.jsx`). The kind's own files, its setup files and
+is named as the download's (the example's id, such as `atelier`, or `kbach-playground` once edited), and holds
+what the download holds. A new name goes in the selected file's folder (or else the open
+file's) and may hold folders (`components/Button.jsx`); one that begins with a top folder
+(`src/layout`) is the whole path. The kind's own files, its setup files and
 `kbach.css` are in the tree but keep their names. `native-styles.js` isn't a file of
 the project, so it's under the tree, in Kbach output. It's
 kept open or shut (`kbach-playground-explorer`) when it sits beside the code. A code pane
@@ -403,7 +486,7 @@ The reader's files (`extra` in `PlaygroundFiles`, by path; an empty folder is
 - **TypeScript has them all,** synced at `/<path>` whether their editor was opened or
   not, so imports resolve with their types. The main script's path is the project's
   (`PATHS.script`), so `./components/Button` resolves from `src/App.jsx`.
-- **They travel with the code:** Share (`&files=`), Restore my last code, Undo, a
+- **They travel with the code:** Share (`&files=`), Bring back my last code, Undo, a
   download (at their paths) and Open in a new tab. Converting between HTML and React
   keeps them; an example brings its own, and a new React Native app starts without them.
 
@@ -411,16 +494,26 @@ The reader's files (`extra` in `PlaygroundFiles`, by path; an empty folder is
 
 - **The reader's code is never lost without a question or an Undo.** Opening an example,
   switching kind or leaving the page asks first (`askFirst`), but only if something was
-  edited. Clear all and Reset don't ask; they can be undone.
+  edited. Clear all and Start again don't ask; they can be undone.
 - **The frame of `index.html` and `kbach.config.js` stays.** It's dimmed and can't be
   deleted by accident. Select all, then typing, pasting or deleting, keeps a working
   page. Pasting a whole page or config replaces the file. The playground's own edits use
   `fromOutside` to pass the lock.
+- **Every keystroke draws the playground again, so keep that cheap.** An editor is made only
+  when its file is first opened (`seen`), a hidden generated file isn't rewritten, and
+  dragging the divider moves the panes by their styles (`fitDevice`): React gets the split
+  at the end of the drag.
+- **The React Native preview has its own `Animated.View`, `Text` and `Image`**
+  (`FAST_ANIMATED` in `nativeModule.ts`), which write each frame to the element.
+  react-native-web's draw through React at every frame. A design keeps what ticks apart
+  from what doesn't: Tempo's `usePlayer` returns `position` beside `player`.
 - **Picking or turning a device never reloads the page.** Phone and tablet act as touch
   screens.
-- **The site's theme switch changes the preview too;** the preview's own button changes
-  only the preview.
-- **Below 640px** it shows one pane at a time, the preview first. The editor loads when
+- **The site's theme switch changes the preview too;** dark mode in the Menu's Result
+  group changes only the preview.
+- **Below 1024px, and on any touch screen,** it shows one view at a time, the result first
+  (a tablet's keyboard covers half the screen too), with HTML / React / React Native beside
+  the sizes instead of in the header. The editor loads when
   Code is opened, so reach it through `withEditor()`.
 - **`EXAMPLES` holds only the first example** until `loadExamples()` has run.
 - **Keep calling `use()` with the same promise after it's done.** React reports an error
@@ -431,7 +524,24 @@ The reader's files (`extra` in `PlaygroundFiles`, by path; an empty folder is
 
 ### Examples
 
-Nine designs, each made in all three kinds. A design is a folder, `content/playground/<id>/`:
+Three designs, each made in all three kinds: Atelier Nord (a studio's website), Ledger (a
+finance dashboard) and Tempo (a music player). Few on purpose: each has to look finished and
+work the same in HTML, React and React Native, on a phone and a desktop, in light and dark.
+
+**A design looks the same in its three kinds, at every width.** `playground-same-design.mjs`
+checks that each word is in the same place in all three, on a phone, a tablet and a wide screen:
+
+- The same breakpoints everywhere. React Native has no grid: use rows, `flex-[…]` and widths,
+  and for Atelier's work grid, places worked out in `native/lib/grid.ts`.
+- What's in a sidebar on a wide screen (`lg:`) is behind a menu button on a narrow one, in
+  React Native too.
+- A phone can't balance lines (`text-balance`, `text-pretty`): where a line must break at a
+  place, use a no-break space in every kind, or a line break in React Native.
+- A finger's sizes match: `pointer-coarse:` on the web, the same size with no variant in
+  React Native.
+- The web kinds load Fraunces without its `opsz` axis: a phone's font file has only one.
+
+A design is a folder, `content/playground/<id>/`:
 
 - `kbach.config.js`: for its web kinds. `native/` has its own: the same colors, and a font
   name for each weight.
@@ -449,16 +559,16 @@ In a kind's folder:
   DOM), `lib/`, `data/`.
 - React: `index.html` (a Vite project's, used as it is: fonts go in its `<link>`s),
   `src/App.tsx`, and `src/components/`, `src/hooks/`, `src/lib/`.
-- React Native: `App.tsx`, `components/`, `hooks/`, `lib/`. On a tablet it keeps a
-  phone-wide column (`max-w-lg` or `max-w-2xl`, centered), as an app made for phones does;
-  a row that scrolls sideways still runs to the screen's sides.
+- React Native: `App.tsx`, `components/`, `hooks/`, `lib/`. A row that scrolls sideways runs
+  to the screen's sides, and nothing is past the edge on any phone, foldable or tablet,
+  closed, open or turned.
 
 Change a design in all three kinds. `scripts/example-folder.cjs` puts a project together
 for everything that reads one: `scripts/example-loader.cjs` (a Turbopack rule in
 `next.config.ts`, for `example.json?example`), the tests and the pictures. A link opens one
 with `#example=<id>&mode=<kind>`. The first
 example is the first one `examples.ts` imports; `examplesMore.ts` imports the rest. The
-gallery shows the open kind's nine, with `public/playground/<id>-<kind>.jpg` and
+gallery shows the open kind's three, with `public/playground/<id>-<kind>.jpg` and
 `<id>-<kind>-dark.jpg` (a phone for React Native).
 
 - **Every `.tsx`/`.ts` in a React or React Native example has a twin,** `.jsx`/`.js`: the
@@ -486,6 +596,9 @@ gallery shows the open kind's nine, with `public/playground/<id>-<kind>.jpg` and
   tablet): a glow, a 3D tilt or a turning shape that does is cut by a full-width
   `overflow-x-clip` wrapper around its section. Not on `<body>`: a body's overflow goes to
   the page, which still scrolls when dragged.
+- **Nothing scrolls through the clock.** Each design's header stays at the top while the rest
+  scrolls, in every kind, its color behind the status bar: `sticky top-0` with `pt-safe` on
+  the web; in React Native it's above the ScrollView, inside the SafeAreaView.
 - **Keep clear of the notch and the home bar.** A web example has `viewport-fit=cover` in
   its viewport tag, with `px-safe`, `pt-safe`, `pb-safe` (or `px-safe-or-6`: the larger of
   the two) on what reaches an edge: fixed bars, full-height drawers, the main content. A
@@ -596,14 +709,28 @@ since a busy computer can make a wait too short. The fast checks with no browser
 | `page-meta.mjs` | Titles, share tags, sitemap, icon, old addresses |
 | `home.mjs`, `mobile.mjs`, `layout-shift.mjs` | The home page, phones, nothing jumps |
 | `uninherited.mjs` | The engine: a shadow, ring, transform or filter doesn't reach the element's children, in three browsers |
+| `playground-inspect-designs.mjs` | Every element of the three designs in each kind: Inspect lists real classes only, a group as the classes it stands for (`LOCKED=1` lists what can only be changed in the code) |
+| `playground-inspect-drag.mjs` | With Inspect on, a drag scrolls a phone or a tablet and picks nothing; a click picks |
+| `playground-speed.mjs` | Animations in the React Native preview move without drawing the app again, a file has no editor until it's opened, the divider's drag moves the panes and the device |
+| `playground-sticky-header.mjs` | On Desktop, scaled down, no line of the scrolled page shows above a sticky header (the toolbar’s edge covers one screen pixel: `data-bar-edge` in `DeviceFrame.tsx`) |
+| `playground-same-design.mjs` | Each design in its three kinds, word by word in the same places at 360, 390, 820 and 1280, with the menus and Tempo's player open too (`ONLY=ledger` for one, `SHOTS=1` for pictures) |
+| `playground-atelier.mjs` | Atelier Nord on a small screen, in each kind: its menu, its filters in one row to swipe; the status bar and the header over its dark part, upright and turned; no Desktop for React Native |
+| `playground-style-guide.mjs` | The beginner's guide to their own styles, followed step by step in each kind, by the names it gives, with the code it shows; on a phone too |
+| `playground-own-styles.mjs` | The line that says readers can write their own styles, in each kind and on a phone; done as it says, their CSS file works |
+| `playground-phone-feel.mjs` | In Chromium and Firefox: what a drag scrolls and what it leaves alone, the bars' colors around a web page, the 3 buttons' clicks, the iPhone Duo's camera, a mouse on Atelier's journal |
+| `playground-foldables.mjs`, `tests/devices.mjs` (part of `npm test`) | The three React Native designs on every phone, foldable and tablet, closed, open and turned; the list, Unfold; the sizes and safe areas |
+| `playground-errors.mjs`, `tests/errors.mjs` (part of `npm test`) | The error screen in three browsers and on a phone; the words, places and code frames in it |
 | `icon-motion.mjs` | The site's own icons playing on hover, focus, a tap, a copy and in view, and not with reduced motion |
 | `responsive.mjs` | Every kind of page, menu, drawer and popup on 23 screens (320 to 2560px, touch and mouse): nothing cut off, out of reach or past the side, short labels on one line, and tab rows a mouse wheel can scroll |
 | `overlays-close.mjs` | Every menu, popup, sheet and drawer closes with a movement, in three browsers, and at once with reduced motion |
 | `animations.mjs` | Every ready-made animation starts once when pointed at, moves, ends, and plays again on a tap, in three browsers |
 | `sliders.mjs` | A slider keeps the browser's own look under Kbach's reset, colored by `accent-*`, in three browsers |
 | `scroll-reveal.mjs` | Blocks and the icon browser's tiles rise in once, and nothing stays hidden |
-| `icons.mjs` | The Icons page (setup and use, no list of icons: `/kbach-icons` has them) and its examples, and the examples' icons in the playground, three designs in each kind |
-| `playground-*.mjs` | The playground, a file per feature; `playground-examples-work.mjs`: all 27 examples open and work, on a desktop and a phone (`EXAMPLE=ledger/native` for one); `playground-touch.mjs`: every example's targets on a phone, and a React Native app's safe area |
+| `icons.mjs` | The Icons page (setup and use, no list of icons: `/kbach-icons` has them) and its examples, and the examples' icons in the playground |
+| `playground-*.mjs` | The playground, a file per feature; `playground-examples-work.mjs`: all nine examples open and work, on a desktop and a phone (`EXAMPLE=ledger/native` for one); `playground-touch.mjs`: every example's targets on a phone, and a React Native app's safe area |
+
+`studio.js` has the playground's controls (`menu(p, id)`, `openFile`, `EDIT`, `allFiles`,
+`problemsText`): use them, so a moved button is fixed in one place.
 
 A new test starts from `check.js` (`check`, `pageErrors`, `siteErrors`, `finish`), as the others do.
 Tests that put an HTML page in the playground use `cdnPage(body)`, since a page without

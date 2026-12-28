@@ -4,6 +4,7 @@ import { readFileSync } from 'fs';
 import { strFromU8, unzipSync } from 'fflate';
 import { cdnPage, openExample } from './example-link.js';
 import { check, finish, pageErrors } from './check.js';
+import { menu, openFile } from './studio.js';
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'], acceptDownloads: true });
@@ -26,12 +27,12 @@ const inCanvas = async (fn, arg) => {
 };
 const box = (sel) => p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; });
 const code = 'section[aria-label="Code"]';
-const out = 'section[aria-label="Output"]';
+const out = 'section[aria-label="Result"]';
 const doc = () => p.evaluate(() => localStorage.getItem('kbach-playground-code'));
 const setFiles = async (htmlCode, scriptCode) => {
-  await p.click('button[role="tab"]:has-text("script")');
+  await openFile(p, 'script');
   await p.fill('.cm-editor:visible .cm-content', scriptCode);
-  await p.click('button[role="tab"]:has-text("index.html")');
+  await openFile(p, 'index.html');
   // a whole page, as HTML mode has one: Kbach from its CDN script (a snippet alone would have none)
   await p.fill('.cm-editor:visible .cm-content', cdnPage(htmlCode));
   await p.waitForTimeout(1300);
@@ -42,7 +43,6 @@ const statusText = () => p.$$eval('[role="status"]', (els) => els.map((e) => e.t
 let c = await box(code);
 let o = await box(out);
 check(o.x > c.x + c.w - 1 && Math.abs(o.y - c.y) <= 1 && Math.abs(o.h - c.h) <= 1 && c.y + c.h >= 1000 - 16, 'side by side: code and preview next to each other, both down to the bottom of the window (' + JSON.stringify({ c, o }) + ')');
-check(!(await p.$('button[aria-label="Side by side"], button[aria-label="Stacked"]')), 'no old Stacked / Side by side buttons (the Layout menu has the choices)');
 const handle = await p.$('[role="separator"]');
 const hb = await handle.boundingBox();
 await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
@@ -59,11 +59,11 @@ const narrow = await b.newPage({ viewport: { width: 700, height: 900 } });
 await narrow.goto('http://localhost:5176/playground', { waitUntil: 'networkidle' });
 await narrow.waitForTimeout(800);
 const n = await narrow.evaluate(() => {
-  const cd = document.querySelector('section[aria-label="Code"]').getBoundingClientRect();
-  const op = document.querySelector('section[aria-label="Output"]').getBoundingClientRect();
-  return { stacked: op.top >= cd.bottom, fits: Math.round(op.bottom) <= innerHeight };
+  const cd = document.querySelector('section[aria-label="Code"]').offsetParent;
+  const op = document.querySelector('section[aria-label="Result"]').getBoundingClientRect();
+  return { alone: cd === null, wide: op.width === innerWidth, fits: Math.round(op.bottom) <= innerHeight };
 });
-check(n.stacked && n.fits, 'on a narrow window the preview goes under the code, still within the window (' + JSON.stringify(n) + ')');
+check(n.alone && n.wide && n.fits, 'on a narrow window the preview is alone, within the window (' + JSON.stringify(n) + ')');
 await narrow.close();
 
 // --- scroll memory ---
@@ -77,7 +77,7 @@ for (let i = 0; i < 60 && (await inCanvas(() => getComputedStyle(document.getEle
 await inCanvas(() => document.getElementById('p20').scrollIntoView());
 await p.waitForTimeout(300);
 const y1 = await inCanvas(() => Math.round(scrollY));
-await p.click('button[role="tab"]:has-text("script")');
+await openFile(p, 'script');
 await p.click('.cm-editor:visible .cm-content');
 await p.keyboard.press('Control+End');
 await p.keyboard.type('\n// a comment');
@@ -97,7 +97,7 @@ await p.keyboard.type('function notThere() {}\n');
 await p.waitForTimeout(1600);
 check((await p.$$('.cm-editor:visible .cm-kb-errline')).length === 0, 'and it goes once the next run has no error');
 await p.fill('.cm-editor:visible .cm-content', '');
-await p.click('button[role="tab"]:has-text("index.html")');
+await openFile(p, 'index.html');
 
 // --- fix all ---
 await setFiles('<div class="bg-blue-500 p-4 text-red-600 rounded-xl">x</div>', '');
@@ -107,37 +107,36 @@ await fixBtn.click();
 await p.waitForTimeout(700);
 check((await doc()).includes('bg-blue-6 p-4 text-red-7'), 'Fix all replaces both: ' + (await doc()));
 
-// --- auto-run off ---
-await p.click('[role="switch"]:has-text("Auto")');
+// --- waiting for Run ---
+await menu(p, 'autorun');
 await p.waitForTimeout(200);
 await setFiles('<h1 id="t" class="text-3xl">Before</h1>', '');
 await p.click('button[aria-label^="Run"]'); // show it
 await p.waitForTimeout(800);
 await p.fill('.cm-editor:visible .cm-content', '<h1 id="t" class="text-3xl">After</h1>');
 await p.waitForTimeout(1200);
-check((await inCanvas(() => document.getElementById('t')?.textContent)) === 'Before', 'auto-run off: typing leaves the preview as it was');
+check((await inCanvas(() => document.getElementById('t')?.textContent)) === 'Before', 'waiting for Run: typing leaves the preview as it was');
 check((await p.getAttribute('button[aria-label^="Run"]', 'aria-label')) === 'Run (there are changes)', 'and Run says there are changes waiting');
 // Reload: the page as it last ran, fresh; the waiting change still waits
-await p.click('button[aria-label="Reload"]');
+await menu(p, 'reload');
 await p.waitForTimeout(900);
-check((await inCanvas(() => document.getElementById('t')?.textContent)) === 'Before' && (await p.getAttribute('button[aria-label^="Run"]', 'aria-label')) === 'Run (there are changes)', 'Reload runs the page as it was; the change still waits for Run');
+check((await inCanvas(() => document.getElementById('t')?.textContent)) === 'Before' && (await p.getAttribute('button[aria-label^="Run"]', 'aria-label')) === 'Run (there are changes)', 'Play it from the start runs the page as it was; the change still waits for Run');
 await p.click('.cm-editor:visible .cm-content');
 await p.keyboard.press('Control+Enter');
 await p.waitForTimeout(900);
 check((await inCanvas(() => document.getElementById('t')?.textContent)) === 'After' && (await p.getAttribute('button[aria-label^="Run"]', 'aria-label')) === 'Run', 'Ctrl+Enter runs it, and the waiting mark goes');
 await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(800);
-check((await p.getAttribute('[role="switch"]', 'aria-checked')) === 'false', 'the setting is remembered');
-await p.click('[role="switch"]:has-text("Auto")'); // back on
+check(await p.isVisible('button[aria-label^="Run"]'), 'the setting is remembered');
+await menu(p, 'autorun'); // back on
 await p.waitForTimeout(200);
 
 // --- undo after resetting to the example ---
 await setFiles('<p class="text-sky-7">My own work</p>', '');
-await p.click('button[aria-label="More"]');
-await p.click('[role="menuitem"]:has-text("Reset")');
+await menu(p, 'reset');
 await p.waitForTimeout(400);
 const st = await statusText();
-check(st.includes('Loaded Aurora') && (await p.locator('[role="status"] button:has-text("Undo")').count()) === 1, 'resetting your code to the example says so, with Undo: ' + st);
+check(st.includes('Loaded Atelier Nord') && (await p.locator('[role="status"] button:has-text("Undo")').count()) === 1, 'resetting your code to the example says so, with Undo: ' + st);
 await p.click('[role="status"] button:has-text("Undo")');
 await p.waitForTimeout(700);
 check((await doc()).includes('My own work'), 'Undo puts your code back');
@@ -145,9 +144,8 @@ check((await doc()).includes('My own work'), 'Undo puts your code back');
 // --- export (a TypeScript test page, opened as a shared link) ---
 await openExample(p, 'http://localhost:5176', 'checklist');
 await p.waitForTimeout(700);
-await p.click('button[aria-label="More"]');
 const dl = p.waitForEvent('download');
-await p.click('[role="menuitem"]:has-text("Download")');
+await menu(p, 'download');
 const file = await dl;
 // Download is a .zip, each file on its own: a plain page's index.html, kbach.config.js,
 // the script and style.css; TypeScript as script.ts and the script.js it compiles to (index.html loads that)
@@ -167,9 +165,8 @@ check(inZip('script.ts').includes('interface Step') && !inZip('script.js').inclu
 // a React page: a Vite project, as the Installation page sets one up
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("React")');
 await p.waitForTimeout(2500);
-await p.click('button[aria-label="More"]');
 const reactDl = p.waitForEvent('download');
-await p.click('[role="menuitem"]:has-text("Download")');
+await menu(p, 'download');
 const vite = await unzipped(await reactDl);
 const v = (name) => vite['kbach-playground/' + name] ?? '';
 const pkg = JSON.parse(v('package.json') || '{}');
@@ -180,9 +177,8 @@ check(v('vite.config.ts').includes("import { kbach } from '@kbach/react/vite'") 
 check(v('src/kbach.css').startsWith('/* kbach:start */') && v('kbach.config.js').includes('module.exports = {') && v('src/App.tsx').includes('export default function App'), 'src/kbach.css as the plugin writes it, kbach.config.js the plugin’s kind, src/App.tsx the page');
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("HTML")');
 await p.waitForTimeout(1500);
-await p.click('button[aria-label="More"]');
 const popup = p.waitForEvent('popup');
-await p.click('[role="menuitem"]:has-text("Open in a new tab")');
+await menu(p, 'tab');
 const tab = await popup;
 await tab.waitForLoadState();
 await tab.waitForTimeout(1200);
@@ -193,12 +189,12 @@ const tabInfo = {
   ranScript: await inner.evaluate(() => document.querySelectorAll('#list li').length),
   outerScripts: await tab.$$eval('script', (s) => s.length),
 };
-check(tabInfo.title === 'Set up Kbach' && tabInfo.ranScript === 5, 'Open in a new tab shows the page, its script running (' + JSON.stringify(tabInfo) + ')');
+check(tabInfo.title === 'Set up Kbach' && tabInfo.ranScript === 5, 'Open it in a new tab shows the page, its script running (' + JSON.stringify(tabInfo) + ')');
 check(!tabInfo.sandbox.includes('allow-same-origin') && tabInfo.outerScripts === 0, 'inside a sandboxed frame: the script can\'t reach this site');
 await tab.close();
 
 // --- copy the CSS ---
-await p.click('[role="tablist"][aria-label="Files"] [role="tab"]:has-text("kbach.css")');
+await menu(p, 'css');
 await p.click('section[aria-label="Code"] button[aria-label="Copy code"]');
 await p.waitForTimeout(200);
 const clip = await p.evaluate(() => navigator.clipboard.readText());

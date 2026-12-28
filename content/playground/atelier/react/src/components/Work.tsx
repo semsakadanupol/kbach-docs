@@ -18,7 +18,7 @@ export function Work() {
     else setKind(k);
   };
   return (
-    <section id="work" className="mx-auto max-w-7xl scroll-mt-8 px-6 py-20">
+    <section id="work" className="mx-auto max-w-7xl scroll-mt-8 px-safe-offset-6 py-20">
       <div className="flex flex-col justify-between gap-6 md:(flex-row items-end)">
         <div>
           <p className="kicker">Selected work</p>
@@ -26,7 +26,12 @@ export function Work() {
             Six buildings, six skies
           </h2>
         </div>
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+        {/* (one row to swipe where it doesn't fit, out to the screen's edges) */}
+        <div
+          role="group"
+          aria-label="Show"
+          className="-mx-6 flex gap-2 overflow-x-auto px-6 [scrollbar-width:none] md:(mx-0 shrink-0 px-0)"
+        >
           {KINDS.map((k) => (
             <button
               key={k}

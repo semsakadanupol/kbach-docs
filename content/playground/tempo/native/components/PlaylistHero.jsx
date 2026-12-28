@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { memo } from 'react';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useColors, useTheme } from '@kbach/react-native';
 import { Icon } from '@kbach/icons/react-native';
@@ -8,20 +9,28 @@ import { count } from '../lib/time';
 import { Cover } from './Cover';
 
 /** The playlist's head: its cover, its name in big letters, and the big play button. */
-export function PlaylistHero({ player, total }) {
+export const PlaylistHero = memo(function PlaylistHero({ player, total }) {
   const colors = useColors();
+  const { width } = useWindowDimensions();
   return (
-    <View className="px-6 pt-16 pb-6">
-      <Cover art={PLAYLIST.art} size={176} className="rounded-xl shadow-2xl" />
-      <Text className="mt-6 font-sans-semibold text-sm leading-5 text-ink">Playlist</Text>
-      <Text className="mt-2 font-sans-heavy text-5xl leading-[48px] tracking-[-1.2px] text-ink">
-        {PLAYLIST.title}
-      </Text>
-      <Text className="mt-4 font-sans text-sm leading-5 text-ink/70">{PLAYLIST.blurb}</Text>
-      <Text className="mt-2 font-sans text-sm leading-5 text-ink/70">
-        <Text className="font-sans-semibold text-ink">{PLAYLIST.owner}</Text> ·{' '}
-        {count(PLAYLIST.likes)} saves · {total} songs
-      </Text>
+    <View className="px-6 pt-8 pb-6 sm:px-8">
+      <PlaylistGlow />
+      <View className="gap-6 sm:flex-row sm:items-end">
+        <Cover art={PLAYLIST.art} size={width < 640 ? 176 : 224} className="rounded-xl shadow-xl" />
+        <View className="sm:flex-1">
+          <Text className="font-sans-semibold text-sm leading-5 text-ink">Playlist</Text>
+          <Text className="mt-2 font-sans-heavy text-5xl leading-[48px] tracking-[-1.2px] text-ink sm:(text-7xl leading-[72px] tracking-[-1.8px]) xl:(text-8xl leading-[96px] tracking-[-2.4px])">
+            {PLAYLIST.title}
+          </Text>
+          <Text className="mt-4 max-w-xl font-sans text-sm leading-5 text-ink/70">
+            {PLAYLIST.blurb}
+          </Text>
+          <Text className="mt-2 font-sans text-sm leading-5 text-ink/70">
+            <Text className="font-sans-semibold text-ink">{PLAYLIST.owner}</Text> ·{' '}
+            {count(PLAYLIST.likes)} saves · {total} songs
+          </Text>
+        </View>
+      </View>
       <View className="mt-8 flex-row items-center gap-5">
         <Pressable
           onPress={player.toggle}
@@ -44,10 +53,10 @@ export function PlaylistHero({ player, total }) {
       </View>
     </View>
   );
-}
+});
 
-/** The cover's colors, blurred into the screen behind the head, as wide as the screen. */
-export function PlaylistGlow() {
+/** The cover's colors, fading into the screen behind the head and the first songs. */
+function PlaylistGlow() {
   const colors = useColors();
   const { isDark } = useTheme();
   return (
@@ -57,7 +66,7 @@ export function PlaylistGlow() {
         colors.get('violet-8/20'),
         colors.get('violet-8/0'),
       ]}
-      className="absolute inset-x-0 top-0 h-[880px]"
+      className="absolute inset-x-0 top-0 h-[150%]"
     />
   );
 }

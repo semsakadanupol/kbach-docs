@@ -15,19 +15,26 @@
   <body class="bg-stage p-0 font-sans text-ink antialiased">
     <!-- stage, deck, ink, faint, hairline and pulse come from kbach.config.js and follow light and
          dark mode by themselves; so does animate-eq, the equalizer's bars. The page fills the screen
-         a phone shows (h-dvh) and keeps beside the notch (px-safe) -->
-    <div class="grid h-dvh grid-rows-[1fr_auto]">
-      <div class="flex min-h-0 px-safe">
-        <!-- the library, wide screens only: components/library-list.js -->
-        <library-list class="hidden w-72 shrink-0 flex-col gap-2 p-2 lg:flex"></library-list>
+         a phone shows (h-dvh) and keeps clear of the status bar and
+         the notch (pt-safe, px-safe) -->
+    <div class="grid h-dvh grid-rows-[1fr_auto] pt-safe">
+      <div class="flex min-h-0 px-safe lg:pl-0">
+        <!-- the library, a drawer on a narrow screen: components/library-list.js -->
+        <library-list class="contents"></library-list>
         <main class="my-2 mr-2 min-w-0 flex-1 overflow-y-auto rounded-2xl bg-deck max-lg:ml-2">
+          <!-- it stays while the playlist scrolls under it: components/top-bar.js -->
+          <top-bar
+            class="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-hairline bg-deck px-3 sm:px-5 lg:px-8"
+          ></top-bar>
           <!-- components/playlist-hero.js and components/track-list.js -->
-          <playlist-hero class="relative isolate block px-6 pt-16 pb-6 sm:px-8"></playlist-hero>
+          <playlist-hero class="relative isolate block px-6 pt-8 pb-6 sm:px-8"></playlist-hero>
           <track-list class="block px-3 pb-8 sm:px-5"></track-list>
         </main>
       </div>
       <!-- components/now-playing.js -->
       <now-playing></now-playing>
+      <!-- the whole player, from the bar on a phone: components/player-sheet.js -->
+      <player-sheet></player-sheet>
     </div>
   </body>
 </html>

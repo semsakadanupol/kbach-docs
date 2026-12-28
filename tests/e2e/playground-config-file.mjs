@@ -2,6 +2,7 @@
 // typing and pasting leave, in the editor and on the page. The rules: tests/config-file.mjs.
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
+import { menu, openFile } from './studio.js';
 
 const BASE = process.env.BASE ?? 'http://localhost:5176';
 const b = await chromium.launch();
@@ -17,7 +18,7 @@ const when = async (ok) => {
   for (let i = 0; i < 100; i++) if (ok((t = await text()))) break; else await p.waitForTimeout(50);
   return t;
 };
-const open = (name) => p.click(`[role="tablist"][aria-label="Files"] [role="tab"]:has-text("${name}")`);
+const open = (name) => openFile(p, name);
 const problems = () => p.$$eval('.cm-editor:visible .cm-kb-errmsg', (ms) => ms.map((m) => m.textContent));
 const noProblems = async () => { for (let i = 0; i < 100 && (await problems()).length; i++) await p.waitForTimeout(50); return (await problems()).length === 0; };
 const paste = (t) =>
@@ -101,8 +102,7 @@ for (const kind of ['HTML', 'React']) {
   const kept = await text();
   check(kept.includes(opens) && /\}\s*;?\s*$/.test(kept) && (await noProblems()), kind + ': Backspace after the opening line and at the end of the file doesn’t eat the frame ' + JSON.stringify(kept.slice(-12)));
   // Format still works on it
-  // (by its whole name: a project can have a format.js of its own in the Explorer)
-  await p.getByRole('button', { name: 'Format', exact: true }).click();
+  await menu(p, 'format');
   check(/\};\n?$/.test(await when((t) => /\};\n?$/.test(t))) && (await noProblems()), kind + ': Format still formats the file');
 }
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));

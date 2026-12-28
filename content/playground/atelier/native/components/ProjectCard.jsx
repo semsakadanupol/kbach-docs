@@ -4,20 +4,20 @@ import { useTheme } from '@kbach/react-native';
 
 import { Building } from './Building';
 
-/** One project: its building, its kind, and where and when. */
+/** One project: its building, its kind, and where and when, as tall as the box it's in. */
 export function ProjectCard({ project }) {
   const { title, place, year, kind, shape, sky } = project;
   const { isDark } = useTheme();
   return (
-    <Pressable className="active:opacity-80">
-      <View className="h-[272px] items-start overflow-hidden rounded-[20px] p-4">
+    <Pressable className="h-full active:opacity-80">
+      <View className="min-h-64 flex-1 items-start overflow-hidden rounded-[20px] p-4">
         <Building shape={shape} sky={sky} />
         <BlurView
           intensity={40}
           tint={isDark ? 'dark' : 'light'}
           className="overflow-hidden rounded-full bg-bone/85 px-3 py-1"
         >
-          <Text className="font-sans-semibold text-xs leading-4 text-ink">{kind}</Text>
+          <Text className="font-sans-semibold text-xs leading-4 text-ink capitalize">{kind}</Text>
         </BlurView>
       </View>
       <View className="mt-4 flex-row items-baseline justify-between gap-4">

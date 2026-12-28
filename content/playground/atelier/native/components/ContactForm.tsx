@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { clsx } from '@kbach/react-native';
 import { Icon } from '@kbach/icons/react-native';
 import { Appear } from './Appear';
@@ -10,6 +10,7 @@ import { Field } from './Field';
  * sending swaps the fields for a thank-you.
  */
 export function ContactForm() {
+  const phone = useWindowDimensions().width < 640;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [about, setAbout] = useState('');
@@ -21,16 +22,16 @@ export function ContactForm() {
 
   return (
     <View className="px-6 pb-24">
-      <View className="gap-12 rounded-[32px] bg-white p-8 shadow-lg dark:bg-seam/40">
-        <View>
+      <View className="gap-12 rounded-[32px] bg-white p-8 shadow-lg sm:p-14 lg:flex-row dark:bg-seam/40">
+        <View className="lg:flex-1">
           <Text className="kicker">Contact</Text>
-          <Text className="title mt-3">Tell us about the place.</Text>
-          <Text className="mt-4 font-sans text-base leading-6 text-ash">
+          <Text className="title mt-3">{'Tell us about the\u00a0place.'}</Text>
+          <Text className="mt-4 max-w-sm font-sans text-base leading-6 text-ash">
             A site, a sketch, a feeling about light. We answer every letter within a week.
           </Text>
         </View>
         {sent ? (
-          <Appear>
+          <Appear className="lg:flex-[1.2] lg:self-center">
             <Text className="font-serif-light text-4xl leading-10 text-ink">
               Thank you,{' '}
               <Text className="font-serif-italic text-clay">{name.trim().split(' ')[0]}</Text>.
@@ -38,7 +39,7 @@ export function ContactForm() {
             </Text>
           </Appear>
         ) : (
-          <View className="gap-6">
+          <View className="gap-6 lg:flex-[1.2]">
             <Field
               label="Your name"
               value={name}
@@ -61,7 +62,7 @@ export function ContactForm() {
               value={about}
               onChange={setAbout}
               placeholder="A house by the sea, about 200 m²…"
-              lines={2}
+              lines={phone ? 2 : 1}
             />
             <Pressable
               onPress={() => (nameOk && emailOk ? setSent(true) : setTried(true))}

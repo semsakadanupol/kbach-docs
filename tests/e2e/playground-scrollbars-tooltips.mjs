@@ -2,6 +2,7 @@
 import { chromium } from 'playwright';
 import { cdnPage } from './example-link.js';
 import { check, finish, pageErrors } from './check.js';
+import { menu, openFile } from './studio.js';
 
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -12,7 +13,6 @@ await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(1200);
 
 const ed = '.cm-editor:visible';
-const tab = (name) => p.locator('[role="tablist"][aria-label="Files"] [role="tab"]', { hasText: name });
 const bars = () =>
   p.$eval(ed, (e) => {
     const s = e.querySelector('.cm-scroller');
@@ -92,7 +92,8 @@ await p.waitForTimeout(400);
 const afterWheel = await bars();
 check(afterWheel.st < s.st && afterWheel.thumbTop < s.thumbTop, 'scrolling with the wheel moves the thumb');
 
-// horizontal: a long line, wrap off
+// horizontal: a long line, wrap off (it’s on until the reader turns it off)
+await menu(p, 'wrap');
 await p.fill(ed + ' .cm-content', '<p class="p-4">' + 'word '.repeat(60) + '</p>\n<p>short</p>');
 await p.waitForTimeout(500);
 s = await bars();
@@ -104,15 +105,15 @@ await p.mouse.move(ht.x + ht.width / 2 + 120, ht.y + ht.height / 2, { steps: 5 }
 await p.mouse.up();
 await p.waitForTimeout(200);
 check((await bars()).sl > 100, 'dragging it scrolls sideways');
-await p.click('button[aria-label="Wrap long lines"]');
+await menu(p, 'wrap');
 await p.waitForTimeout(400);
 check((await bars()).h === 'none', 'with wrap on there is nothing to scroll sideways, and no bar');
-await p.click('button[aria-label="Wrap long lines"]');
+await menu(p, 'wrap');
 
 // run errors show on the script's ruler (the page loads its script, as a real one has to: cdnPage's tag)
-await tab('index.html').click();
+await openFile(p, 'index.html');
 await p.fill(ed + ' .cm-content', cdnPage('<p>x</p>'));
-await tab('script').click();
+await openFile(p, 'script');
 // (distinct names: the script must be valid apart from the one error on line 31)
 await p.fill(ed + ' .cm-content', Array.from({ length: 30 }, (_, i) => 'const a' + i + ' = ' + i + ';').join('\n') + '\nbroken();\n' + Array.from({ length: 20 }, (_, i) => 'const z' + i + ' = ' + i + ';').join('\n'));
 await p.waitForTimeout(1700);
@@ -120,7 +121,7 @@ s = await bars();
 // (the error color is the editor's: --ed-error, #c72e0f in light mode)
 check(s.marks.some((m) => m.includes('199, 46, 15') || m.includes('--ed-error')), 'a script error from the last run is marked on the ruler (red)');
 await p.fill(ed + ' .cm-content', '');
-await tab('index.html').click();
+await openFile(p, 'index.html');
 
 // --- tooltips ---
 await p.fill(ed + ' .cm-content', '<p class="shadow-lg font-sans transition bg-[url(/images/a-very-long-file-name-for-the-hero-background-image-of-the-landing-page.png)] p-4">x</p>');

@@ -33,14 +33,12 @@ await Promise.all(
       const { id, kind } = next;
       const native = kind === 'native';
       for (const dark of [false, true]) {
-        // the site's mode too, so the preview's background matches the page in the picture
+        // the site's mode, which the preview follows
         await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
         const name = `${id}-${kind}${dark ? '-dark' : ''}`;
         // (a query of its own: changing only the #hash would keep the page that is already open)
         await page.goto(`http://localhost:${PORT}/playground?thumbnail=${name}#example=${id}&mode=${kind}`, { waitUntil: 'networkidle' });
-        await page.locator(`button[aria-label="${native ? 'Phone' : 'Desktop'}"]`).click();
-        const toggle = page.locator(dark ? 'button[aria-label="Preview in dark mode"]' : 'button[aria-label="Preview in light mode"]');
-        if (await toggle.count()) await toggle.click();
+        await page.locator(`[aria-label="Size"] button:text-is("${native ? 'Phone' : 'Desktop'}")`).click();
         const frame = page.locator('iframe[title="Playground canvas"]');
         if (native) await frame.contentFrame().locator('#root > *').first().waitFor({ timeout: 30000 });
         // the page's fonts, entrance animations and script

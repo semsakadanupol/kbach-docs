@@ -41,6 +41,29 @@ export function writtenFix(cls: string, written: string, fix: string): string | 
   return fix.startsWith(prefix) ? fix.slice(prefix.length) : null;
 }
 
+/**
+ * A class list as it's written, without the flat classes in `remove` and with `add` at the end. Its
+ * groups stay groups (one left empty goes); one class replaced by another that fits its group
+ * is replaced where it is.
+ */
+export function editClassList(written: string, remove: string[], add: string[]): string {
+  let out = written;
+  let rest = add;
+  for (const c of classesWithOffsets(written).reverse()) {
+    if (!remove.includes(c.cls)) continue;
+    const swap = remove.length === 1 && add.length === 1 ? writtenFix(c.cls, written.slice(c.start, c.end), add[0]) : null;
+    if (swap !== null) rest = [];
+    out = out.slice(0, c.start) + (swap ?? '') + out.slice(c.end);
+  }
+  // (from the inside out: md:(hover:()) is empty too)
+  for (let before = ''; before !== out; ) {
+    before = out;
+    out = out.replace(/(^|[\s(])[^\s()]+:\(\s*\)!?(?=[\s)]|$)/g, '$1');
+  }
+  if (remove.length) out = out.replace(/[ \t]{2,}/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')').trim();
+  return [out.trimEnd(), ...rest].filter(Boolean).join(' ');
+}
+
 /** `code` with each grouped class that `fixes` names (flat class → its fix) fixed where it's written. */
 export function fixInGroups(code: string, fixes: Map<string, string>): string {
   if (!hasGroup(code) || fixes.size === 0) return code;

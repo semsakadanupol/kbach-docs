@@ -6,15 +6,20 @@
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
 import { openExample } from './example-link.js';
+import { menu, menuEntries, problemsText, withAllFiles } from './studio.js';
 
 const U = 'http://localhost:5176/playground';
 const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+await withAllFiles(ctx);
 const errors = [];
 
 const open = async (hash) => {
-  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
   pageErrors(p, errors);
   await p.goto(U + hash, { waitUntil: 'networkidle' });
+  // (drawn: code typed before the page is ready would land in the wrong place)
+  await p.frameLocator('iframe[title="Playground canvas"]').locator('h1, button, #root > *').first().waitFor({ state: 'attached' });
   await p.waitForTimeout(2500);
   return p;
 };
@@ -28,7 +33,7 @@ const scriptTab = (p) => p.locator('[role="tablist"][aria-label="Files"] [role="
 const frame = (p) => p.frameLocator('iframe').first();
 const dialog = (p) => p.locator('[role="alertdialog"]');
 // (by its whole name: "React" is also in "React Native")
-const kind = (p, name) => p.locator('[aria-label="Kind of page"] button[aria-label="' + name + '"]');
+const kind = (p, name) => p.locator('[aria-label="Kind of page"] button:text-is("' + name + '")');
 const notice = (p) => p.locator('text=/Now JavaScript|TypeScript is back/').first().textContent({ timeout: 3000 }).catch(() => null);
 
 // the project's files, as the Explorer lists them (an untouched example isn't saved)
@@ -39,7 +44,7 @@ const savedFiles = async (p) => {
 
 // --- TS → JS on an HTML page: the checklist's script.ts, without its types, still runs
 {
-  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
   pageErrors(p, errors);
   await openExample(p, 'http://localhost:5176', 'checklist');
   await p.waitForTimeout(1500);
@@ -59,7 +64,6 @@ const savedFiles = async (p) => {
 }
 
 // --- JSX ↔ TSX on an example as it is: its own typed files come in (no problems), and back
-const problemsTitle = (p) => p.locator('button[title="No problems"], button[title="Show the problems"]').first().getAttribute('title');
 const lang = (p, name) => p.locator('[aria-label="Script language"] button', { hasText: name });
 {
   const p = await open('#example=ledger');
@@ -68,7 +72,7 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await p.waitForTimeout(6000);
   const files = await savedFiles(p);
   check((await scriptTab(p).textContent()).includes('App.tsx') && files.includes('src/components/StatCard.tsx') && files.includes('src/lib/data.ts') && !files.some((f) => /^src\/(?:components|lib)\/.*\.jsx?$/.test(f)), 'React example → TSX: App.tsx, and every component and lib file is its typed twin (' + files.slice(0, 4).join(', ') + ' …)');
-  check((await problemsTitle(p)) === 'No problems', 'React example → TSX: TypeScript finds no problems (' + (await problemsTitle(p)) + ')');
+  check((await problemsText(p)) === 'No problems', 'React example → TSX: TypeScript finds no problems (' + (await problemsText(p)) + ')');
   check(!(await p.locator('text=/Now JavaScript|TypeScript is back/').count()), 'React example → TSX: no Undo notice (the example is as it was)');
   check(((await frame(p).locator('#root').innerText().catch(() => '')) ?? '').includes('Transactions'), 'React example → TSX: the preview draws it');
   await lang(p, 'JSX').click();
@@ -80,15 +84,15 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await p.close();
 }
 {
-  const p = await open('#example=mint');
+  const p = await open('#example=tempo&mode=native');
   await scriptTab(p).click();
   await lang(p, 'TSX').click();
   await p.waitForTimeout(6000);
-  check((await scriptTab(p).textContent()).includes('App.tsx') && (await savedFiles(p)).includes('components/SendSheet.tsx') && (await problemsTitle(p)) === 'No problems', 'React Native example → TSX: the typed files, no problems');
-  // then React keeps the design and TypeScript: Mint's React version
+  check((await scriptTab(p).textContent()).includes('App.tsx') && (await savedFiles(p)).includes('components/PlayerSheet.tsx') && (await problemsText(p)) === 'No problems', 'React Native example → TSX: the typed files, no problems');
+  // then React keeps the design and TypeScript: Tempo's React version
   await kind(p, 'React').click();
   await p.waitForTimeout(3500);
-  check((await scriptTab(p).textContent()).includes('App.tsx') && (await savedFiles(p)).includes('src/components/SendSheet.tsx'), 'then React: the same design (Mint) as a React app, in TypeScript too');
+  check((await scriptTab(p).textContent()).includes('App.tsx') && (await savedFiles(p)).includes('src/components/TrackRow.tsx'), 'then React: the same design (Tempo) as a React app, in TypeScript too');
   await p.close();
 }
 // edited code is kept as written: to TS nothing changes (and TypeScript then says what needs types)
@@ -103,7 +107,7 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await p.waitForTimeout(6000);
   const text = await editorText(p);
   check(text.includes('// my change') && text.includes('(n) =>'), 'edited code → TSX: kept as written');
-  check((await problemsTitle(p)) === 'Show the problems', 'edited code → TSX: TypeScript shows what needs types');
+  check(/^\d+ problem/.test(await problemsText(p)), 'edited code → TSX: TypeScript shows what needs types');
   // and back to JSX: the types come out, and the page still draws
   await lang(p, 'JSX').click();
   await p.waitForTimeout(4500);
@@ -114,7 +118,7 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
 
 // --- asking first
 {
-  const p = await open('#example=aurora');
+  const p = await open('#example=atelier');
   // nothing changed: React at once, no question
   await kind(p, 'React').click();
   await p.waitForTimeout(1500);
@@ -141,21 +145,17 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await p.waitForTimeout(400);
   check((await dialog(p).count()) === 0 && (await kind(p, 'React').getAttribute('aria-pressed')) === 'true', 'Esc: closes the question, still React');
 
-  // a blank page from the command palette asks the same
-  await p.keyboard.press('Control+Shift+P');
-  await p.keyboard.type('New blank page');
-  await p.keyboard.press('Enter');
+  // a blank page from the menu asks the same
+  await menu(p, 'blank');
   await p.waitForTimeout(500);
   check(/Start a blank page\?/.test((await dialog(p).textContent().catch(() => '')) ?? ''), 'a blank page asks first');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(300);
 
   // another example from the gallery asks the same
-  await p.keyboard.press('Control+Shift+P');
-  await p.keyboard.type('Open the examples');
-  await p.keyboard.press('Enter');
+  await menu(p, 'gallery');
   await p.waitForTimeout(800);
-  await p.locator('[role="dialog"][aria-label="Examples"] button', { hasText: 'Tempo' }).first().click();
+  await p.locator('[role="dialog"][aria-label="Designs"] button', { hasText: 'Tempo' }).first().click();
   await p.waitForTimeout(500);
   check(/Open Tempo.*\?/.test((await dialog(p).textContent().catch(() => '')) ?? ''), 'another example asks first (' + ((await dialog(p).textContent().catch(() => '')) ?? '').slice(0, 40) + ')');
 
@@ -168,10 +168,8 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
 
 // --- a blank page asks only once the reader has changed it
 {
-  const p = await open('#example=aurora');
-  await p.keyboard.press('Control+Shift+P');
-  await p.keyboard.type('New blank page');
-  await p.keyboard.press('Enter');
+  const p = await open('#example=atelier');
+  await menu(p, 'blank');
   await p.waitForTimeout(1500);
   await kind(p, 'React').click();
   await p.waitForTimeout(2500);
@@ -187,27 +185,28 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
 }
 
 // --- leaving with changes asks first: the logo, a link of the site, and closing or
-// reloading the tab (the browser's own question); the code is kept for "Restore my last code"
+// reloading the tab (the browser's own question); the code is kept for "Bring back my last code"
 {
-  const p = await open('#example=aurora');
+  const p = await open('#example=atelier');
   const back = p.getByRole('link', { name: 'Kbach home' });
   // unchanged: the logo goes at once
   await back.click();
   await p.waitForURL((u) => !u.pathname.startsWith('/playground'), { timeout: 5000 }).catch(() => {});
   check(!new URL(p.url()).pathname.startsWith('/playground'), 'unchanged: the logo leaves at once (' + new URL(p.url()).pathname + ')');
-  await p.goto(U + '#example=aurora', { waitUntil: 'networkidle' });
+  await p.goto(U + '#example=atelier', { waitUntil: 'networkidle' });
   await p.waitForTimeout(2500);
 
   // changed: the logo asks, no "undo it right after" line (leaving has no Undo); Keep editing stays
   // (typed inside <body>: after </html> the skeleton lock keeps only whitespace)
   await p.locator('.cm-editor:visible .cm-line', { hasText: '<body' }).first().click();
   await p.keyboard.press('End');
+  await p.keyboard.press('End'); // (the line wraps: the first goes to the end of its row)
   await p.keyboard.type('\n<!-- leaving -->');
   await p.waitForTimeout(800);
   await back.click();
   await p.waitForTimeout(400);
   const asked = (await dialog(p).textContent().catch(() => '')) ?? '';
-  check(/Leave the playground\?/.test(asked) && /Restore my last code/.test(asked) && !/undo it right after/.test(asked), 'changed: the logo asks first, saying the code can be restored (' + asked.slice(0, 60) + ')');
+  check(/Leave the playground\?/.test(asked) && /Bring back my last code/.test(asked) && !/undo it right after/.test(asked), 'changed: the logo asks first, saying the code can be restored (' + asked.slice(0, 60) + ')');
   await p.getByRole('button', { name: 'Keep editing' }).click();
   await p.waitForTimeout(300);
   check(new URL(p.url()).pathname === '/playground', 'Keep editing: still in the playground');
@@ -233,9 +232,9 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   // back in the playground: the code can be restored
   await p.goto(U, { waitUntil: 'networkidle' });
   await p.waitForTimeout(2500);
-  await p.getByRole('button', { name: 'Restore my last code' }).click();
+  await p.getByRole('button', { name: 'Bring back my last code' }).click();
   await p.waitForTimeout(1500);
-  check((await saved(p)).includes('<!-- leaving -->'), '“Restore my last code” brings the code back');
+  check((await saved(p)).includes('<!-- leaving -->'), '“Bring back my last code” brings the code back');
 
   // closing or reloading the tab with changes: the page asks the browser for its "leave site?"
   // question (a cancelable beforeunload, prevented). (Whether Chromium then shows it also depends on
@@ -248,7 +247,7 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   check(await blocks(), 'closing or reloading the tab with changes: the browser is asked to check first');
   await p.close();
   // and without changes, it isn't
-  const q = await open('#example=aurora');
+  const q = await open('#example=atelier');
   check(!(await q.evaluate(() => {
     const e = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(e);
@@ -259,7 +258,7 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
 
 // --- a whole page pasted into index.html takes its place, not inside <body>
 {
-  const p = await open('#example=aurora');
+  const p = await open('#example=atelier');
   const paste = (text) =>
     p.locator('.cm-editor:visible .cm-content').evaluate((el, t) => {
       el.focus();
@@ -272,22 +271,23 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await p.waitForTimeout(2500);
   const doc = await saved(p);
   check((doc.match(/<html/gi) ?? []).length === 1 && (doc.match(/<body/gi) ?? []).length === 1, 'pasted page: one <html> and one <body>, not a page inside a page');
-  check(doc.includes('Pasted page') && doc.includes('lang="km"') && doc.includes('<title>Mine</title>') && !doc.includes('Notes that'), 'pasted page: it replaced index.html, its own lang and title kept');
+  check(doc.includes('Pasted page') && doc.includes('lang="km"') && doc.includes('<title>Mine</title>') && !doc.includes('Quiet rooms'), 'pasted page: it replaced index.html, its own lang and title kept');
   check(doc.includes('cdn.jsdelivr.net/npm/@kbach/browser') && doc.includes('kbach.config.js') && /<script[^>]*src="script\.js"/.test(doc), 'pasted page: Kbach’s CDN setup and script.js are still loaded');
   check((await frame(p).locator('h1').first().textContent().catch(() => '')).trim() === 'Pasted page', 'pasted page: the preview shows it');
   await p.keyboard.press('Control+z');
   await p.waitForTimeout(1500);
-  check((await frame(p).locator('h1').first().textContent().catch(() => '')).includes('Notes that'), 'pasted page: Ctrl+Z brings the old index.html back');
+  check((await frame(p).locator('h1').first().textContent().catch(() => '')).includes('Quiet rooms'), 'pasted page: Ctrl+Z brings the old index.html back');
 
   // a snippet (no <html>) pastes where the cursor is, as usual (from the top: the undo scrolled away)
   await p.keyboard.press('Control+Home');
   await p.waitForTimeout(300);
   await p.locator('.cm-editor:visible .cm-line', { hasText: '<body' }).first().click();
   await p.keyboard.press('End');
+  await p.keyboard.press('End'); // (the line wraps: the first goes to the end of its row)
   await paste('\n<p>snippet</p>');
   await p.waitForTimeout(800);
   const after = await saved(p);
-  check(after.includes('<p>snippet</p>') && after.includes('Notes that') && (after.match(/<html/gi) ?? []).length === 1, 'a snippet pastes where the cursor is, the page kept');
+  check(after.includes('<p>snippet</p>') && after.includes('Quiet rooms') && (after.match(/<html/gi) ?? []).length === 1, 'a snippet pastes where the cursor is, the page kept');
 
   // Ctrl+A, Backspace: the page Clear all makes, Kbach's setup and the script tag kept
   await p.locator('.cm-editor:visible .cm-content').click();
@@ -296,32 +296,32 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await p.waitForTimeout(1500);
   const cleared = await saved(p);
   check(
-    !cleared.includes('Notes that') && !cleared.includes('snippet') && cleared.includes('cdn.jsdelivr.net/npm/@kbach/browser') && cleared.includes('kbach.config.js') && /<script[^>]*src="script\.js"/.test(cleared),
+    !cleared.includes('Quiet rooms') && !cleared.includes('snippet') && cleared.includes('cdn.jsdelivr.net/npm/@kbach/browser') && cleared.includes('kbach.config.js') && /<script[^>]*src="script\.js"/.test(cleared),
     'Ctrl+A, Backspace: the page is emptied, Kbach’s CDN setup and script.js kept',
   );
-  // and the same text the Clear all button leaves
+  // and the same text Clear all in the menu leaves
   await p.keyboard.press('Control+z');
   await p.waitForTimeout(800);
-  check((await saved(p)).includes('Notes that'), 'Ctrl+Z after it brings the page back');
-  await p.getByRole('button', { name: 'Clear all' }).click();
+  check((await saved(p)).includes('Quiet rooms'), 'Ctrl+Z after it brings the page back');
+  await menu(p, 'clear');
   await p.waitForTimeout(1500);
-  check((await saved(p)) === cleared, 'it leaves index.html as the Clear all button does');
+  check((await saved(p)) === cleared, 'it leaves index.html as Clear all in the menu does');
   await p.close();
 }
 
-// --- the site's theme: the header's sun and moon, in ⋯ under 20rem; the preview follows it
+// --- the site's theme: the header's sun and moon, in the menu too, for the smallest phones; the preview follows it
 {
   const p = await open('');
   const siteDark = () => p.evaluate(() => document.documentElement.classList.contains('dark'));
-  const previewDark = async () => (await p.locator('button[aria-label^="Preview in"]').first().getAttribute('aria-label')) === 'Preview in light mode';
+  const previewDark = () => frame(p).locator('html').evaluate((el) => el.classList.contains('dark'));
   const toggle = p.getByRole('button', { name: 'Switch between light and dark' });
   check(await toggle.isVisible(), 'the playground header has the site’s light and dark button');
   await toggle.click();
   await p.waitForTimeout(400);
   check((await siteDark()) && (await previewDark()), 'Dark: the playground turns dark, and the preview with it');
-  await p.locator('button[aria-label^="Preview in"]').first().click();
+  await menu(p, 'dark');
   await p.waitForTimeout(300);
-  check((await siteDark()) && !(await previewDark()), 'the preview’s own sun/moon still switches only the preview');
+  check((await siteDark()) && !(await previewDark()), 'the menu’s dark mode for the result switches only the result');
   await toggle.click();
   await p.waitForTimeout(400);
   check(!(await siteDark()) && !(await previewDark()), 'Light: the playground turns light');
@@ -332,12 +332,11 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await p.setViewportSize({ width: 320, height: 640 });
   await p.waitForTimeout(400);
   check(!(await toggle.isVisible()), 'the smallest phone: it leaves the header');
-  await p.getByRole('button', { name: 'More' }).click();
-  const item = p.getByRole('menuitemradio', { name: 'Dark theme' });
-  check(await item.isVisible(), '…and ⋯ has Light / System / Dark theme');
-  await item.click();
+  const themes = (await menuEntries(p)).filter((i) => i.id.startsWith('site-'));
+  check(themes.some((i) => i.id === 'site-dark'), '…and the menu has it (' + themes.map((i) => i.text).join(' / ') + ')');
+  await menu(p, 'site-dark');
   await p.waitForTimeout(400);
-  check(await siteDark(), 'Dark theme in ⋯ turns the playground dark');
+  check(await siteDark(), 'dark in the menu turns the playground dark');
   await p.evaluate(() => localStorage.clear());
   await p.close();
 }

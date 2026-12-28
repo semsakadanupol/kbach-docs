@@ -4,6 +4,7 @@
 // @types/react and @kbach/react's own .d.ts (src/playground/ts/).
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
+import { menu, openFile } from './studio.js';
 
 const encode = (t) => Buffer.from(t, 'utf-8').toString('base64url');
 const b = await chromium.launch();
@@ -25,7 +26,7 @@ export default function App() {
 `;
 await p.goto('http://localhost:5176/playground?typescript#code=' + encode(page) + '&js=' + encode(app) + '&lang=ts&mode=react', { waitUntil: 'networkidle' });
 // auto-run off: what's typed half-way doesn't run (and throw) while the checks type
-await p.click('[role="switch"]');
+await menu(p, 'autorun');
 await p.waitForTimeout(7000);
 
 const lines = () => p.$$eval('.cm-editor:visible .cm-line', (ls) => ls.map((l) => l.textContent));
@@ -102,7 +103,7 @@ const renamed = (await lines()).join('\n');
 check(/const total = double\(2\)/.test(renamed) && /\{total \+ total\}/.test(renamed) && !/\bcount\b/.test(renamed), 'F2 renames count to total everywhere in the file');
 
 // --- kbach.config.js: its keys come from @kbach/react's KbachConfig type
-await p.click('[role="tablist"][aria-label="Files"] [role="tab"]:has-text("Config")');
+await openFile(p, 'kbach.config.js');
 await p.waitForTimeout(800);
 await p.click('.cm-editor:visible .cm-line:has-text("extend: {")');
 await p.keyboard.press('End');

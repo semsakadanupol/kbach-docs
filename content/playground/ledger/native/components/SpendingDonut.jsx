@@ -24,7 +24,7 @@ export function SpendingDonut({ categories }) {
   const focus = categories.find((c) => c.name === active);
 
   return (
-    <View className="card p-5">
+    <View className="card p-5 sm:p-6 xl:w-[32.3%]">
       <Text className="caption">Spending this month</Text>
       <View className="my-6 size-48 items-center justify-center self-center">
         {/* (turned back a quarter: a circle starts at its right side, the first arc at the top) */}
@@ -39,9 +39,8 @@ export function SpendingDonut({ categories }) {
                 fill="none"
                 stroke={colors.get(a.tone + '-5')}
                 strokeWidth={active === a.name ? 22 : 16}
-                strokeDasharray={`${Math.max(0, a.length - 4)} ${CIRCLE}`}
+                strokeDasharray={`${Math.max(0, a.length - 3)} ${CIRCLE}`}
                 strokeDashoffset={-a.offset}
-                strokeLinecap="round"
                 opacity={active && active !== a.name ? 0.25 : 1}
               />
             ))}
@@ -52,23 +51,25 @@ export function SpendingDonut({ categories }) {
           {formatMoney(focus ? focus.amount : total, true)}
         </Text>
       </View>
-      {categories.map((c) => (
-        <Pressable
-          key={c.name}
-          onPress={() => setActive((a) => (a === c.name ? null : c.name))}
-          aria-pressed={active === c.name}
-          className={clsx(
-            'h-11 flex-row items-center gap-3 rounded-lg px-2 active:bg-raised',
-            active === c.name && 'bg-raised',
-          )}
-        >
-          <View className={clsx('size-2.5 rounded-full', toneFill(c.tone))} />
-          <Text className="flex-1 font-sans text-sm leading-5 text-ink">{c.name}</Text>
-          <Text className="font-mono text-sm leading-5 text-muted">
-            {Math.round((c.amount / total) * 100)}%
-          </Text>
-        </Pressable>
-      ))}
+      <View className="mt-auto gap-1">
+        {categories.map((c) => (
+          <Pressable
+            key={c.name}
+            onPress={() => setActive((a) => (a === c.name ? null : c.name))}
+            aria-pressed={active === c.name}
+            className={clsx(
+              'h-11 flex-row items-center gap-3 rounded-lg px-2 active:bg-raised',
+              active === c.name && 'bg-raised',
+            )}
+          >
+            <View className={clsx('size-2.5 rounded-full', toneFill(c.tone))} />
+            <Text className="flex-1 font-sans text-sm leading-5 text-ink">{c.name}</Text>
+            <Text className="font-mono text-sm leading-5 text-muted">
+              {Math.round((c.amount / total) * 100)}%
+            </Text>
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }

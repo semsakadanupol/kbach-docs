@@ -1,5 +1,6 @@
 {
   "name": "Atelier Nord",
   "hint": "A studio's portfolio app: buildings drawn with plain boxes and gradients, a filter, a form that checks itself",
-  "tags": ["forms", "states", "dark", "components"]
+  "tags": ["forms", "states", "dark", "components"],
+  "shared": ["data/projects.js", "data/projects.ts", "data/studio.js", "data/studio.ts"]
 }

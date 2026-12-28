@@ -1,40 +1,62 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useReducer } from 'react';
 
 /**
  * What's playing and where in it: the clock ticks while playing, and the next song starts when one
  * ends. There's no sound: it's the state a real player keeps around its <audio>.
+ *
+ * `position` changes every second, `player` only when something is pressed or a song ends. Apart,
+ * so the parts that don't show the time (in memo()) aren't drawn again at every tick.
  */
 export function usePlayer(tracks) {
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [position, setPosition] = useState(42);
-  const track = tracks[index];
+  const [{ index, playing, position }, send] = useReducer(
+    (now, action) => {
+      const play = (i) => ({
+        index: (i + tracks.length) % tracks.length,
+        playing: true,
+        position: 0,
+      });
+      const { length } = tracks[now.index];
+      switch (action.type) {
+        case 'tick':
+          return now.position + 1 < length
+            ? { ...now, position: now.position + 1 }
+            : play(now.index + 1);
+        case 'toggle':
+          return { ...now, playing: !now.playing };
+        case 'next':
+          return play(now.index + 1);
+        case 'previous':
+          return now.position > 3 ? { ...now, position: 0 } : play(now.index - 1);
+        case 'select':
+          return action.index === now.index
+            ? { ...now, playing: !now.playing }
+            : play(action.index);
+        case 'seek':
+          return { ...now, position: Math.min(length - 1, Math.max(0, action.seconds)) };
+      }
+    },
+    { index: 0, playing: true, position: 42 },
+  );
 
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(() => setPosition((p) => p + 1), 1000);
+    const timer = setInterval(() => send({ type: 'tick' }), 1000);
     return () => clearInterval(timer);
   }, [playing]);
 
-  const play = (i) => {
-    setIndex((i + tracks.length) % tracks.length);
-    setPosition(0);
-    setPlaying(true);
-  };
-
-  // the song ended: on to the next (state set while rendering, as React allows for this)
-  if (position >= track.length) play(index + 1);
-
-  return {
-    track,
-    index,
-    playing,
-    position,
-    /** play this song (the same one: pause or go on) */
-    select: (i) => (i === index ? setPlaying((p) => !p) : play(i)),
-    toggle: () => setPlaying((p) => !p),
-    next: () => play(index + 1),
-    previous: () => (position > 3 ? setPosition(0) : play(index - 1)),
-    seek: (seconds) => setPosition(Math.min(track.length - 1, Math.max(0, seconds))),
-  };
+  const player = useMemo(
+    () => ({
+      track: tracks[index],
+      index,
+      playing,
+      /** play this song (the same one: pause or go on) */
+      select: (i) => send({ type: 'select', index: i }),
+      toggle: () => send({ type: 'toggle' }),
+      next: () => send({ type: 'next' }),
+      previous: () => send({ type: 'previous' }),
+      seek: (seconds) => send({ type: 'seek', seconds }),
+    }),
+    [tracks, index, playing],
+  );
+  return { player, position };
 }

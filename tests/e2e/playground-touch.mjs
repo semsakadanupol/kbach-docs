@@ -1,4 +1,4 @@
-// Touch: all 27 examples (nine designs in three kinds) on a phone, in real Chromium.
+// Touch: all 9 examples (three designs in three kinds) on a phone, in real Chromium.
 //
 // - every button, link and field is at least 44px each way, a finger's size: the box itself, or
 //   with the hit area an absolute ::after grows past it (Kbach's after:absolute after:-inset-3)
@@ -55,20 +55,19 @@ const smallTargets = (page) =>
 /** Opens an example on the phone (the reader's last device is remembered, so once is enough). */
 async function open(id, kind, page = p) {
   await page.goto('about:blank');
-  await page.goto(BASE + '/playground?touch=' + id + kind + '#example=' + id + '&mode=' + kind, { waitUntil: 'networkidle' });
-  await page.waitForSelector('iframe[title="Playground canvas"]');
-  const phone = page.locator('[role="group"][aria-label="Canvas size"] button[aria-label="Phone"]');
+  await page.goto(BASE + '/playground?touch=' + id + kind + '#example=' + id + '&mode=' + kind);
+  // (until the design is drawn: React and the fonts come from the network, which may never be idle)
+  await page.frameLocator('iframe[title="Playground canvas"]').locator('h1, button, input, #root > *').first().waitFor({ state: 'attached', timeout: 60000 });
+  const phone = page.locator('[aria-label="Size"] button:text-is("Phone")');
   if ((await phone.getAttribute('aria-pressed')) !== 'true') await phone.click();
   await inCanvas(() => document.fonts.ready.then(() => true), undefined, page);
   await page.waitForTimeout(1500);
 }
-const tapIn = (text, page) => frame(page).getByText(text, { exact: true }).first().click();
 
-// --- every example's first screen, and the second one of two; none scrolls sideways, on a phone or
+// --- every example's first screen; none scrolls sideways, on a phone or
 // a tablet (a glow or a turning badge past the edge would make it). Three at a time.
-const SECOND = { mint: ['Send', 'the send sheet'], basil: ['Green goddess bowl', 'a recipe'] };
 const examples = folders.listExamples(fileURLToPath(new URL('../../content/playground/', import.meta.url)));
-const size = (page, name) => page.click('[role="group"][aria-label="Canvas size"] button[aria-label="' + name + '"]');
+const size = (page, name) => page.click('[role="group"][aria-label="Size"] button:text-is("' + name + '")');
 // (a React Native screen scrolls in a box of its own: that one may not go sideways either; a row meant to has no height to scroll)
 const wide = (page) =>
   inCanvas(() => {
@@ -87,13 +86,6 @@ await Promise.all(
       const small = await smallTargets(page);
       check(small?.length === 0, name + ': every target is at least 44×44 on a phone (' + JSON.stringify(small) + ')');
       const phone = await wide(page);
-      if (SECOND[id]) {
-        const [tap, what] = SECOND[id];
-        await tapIn(tap, page);
-        await page.waitForTimeout(900);
-        const more = await smallTargets(page);
-        check(more?.length === 0, name + ', ' + what + ': every target is at least 44×44 (' + JSON.stringify(more) + ')');
-      }
       await size(page, 'Tablet');
       await page.waitForTimeout(1000);
       const tablet = await wide(page);
@@ -105,24 +97,31 @@ await Promise.all(
 );
 check(sideways.length === 0, 'no example is wider than the screen, on a phone or a tablet (' + JSON.stringify(sideways) + ')');
 
-// --- the safe area: a web page's is zero
-await open('aurora', 'html');
-check(JSON.stringify(await inCanvas(() => window.__kbSafeArea)) === '{"top":0,"right":0,"bottom":0,"left":0}', 'a web page on a phone: its safe area is zero (the bars are around it)');
+// --- the safe area: a web page with viewport-fit=cover runs under the bars, and gets their room as an app does
+await open('atelier', 'html');
+check(JSON.stringify(await inCanvas(() => window.__kbSafeArea)) !== '{"top":0,"right":0,"bottom":0,"left":0}' && (await inCanvas(() => parseFloat(getComputedStyle(document.querySelector('footer')).paddingBottom) === window.__kbSafeArea.bottom)), 'a web page with viewport-fit=cover: env(safe-area-inset-*) in its classes is the bars’ room (' + JSON.stringify(await inCanvas(() => window.__kbSafeArea)) + ')');
 
-// --- a React Native app's: the bars' room, and Stride's tab bar floats above the home bar
-await open('stride', 'native');
+// --- a React Native app's: the bars' room, and Tempo's player keeps clear of the home bar
+await open('tempo', 'native');
 const style = (sys) => p.click('[aria-label="Device style"] button:nth-child(' + (sys === 'apple' ? 1 : 2) + ')');
 const app = () =>
   inCanvas(() => {
-    // (the open tab's name, beside its icon; the week chart's caption says Today too)
-    const label = [...document.querySelectorAll('div')].find((d) => d.childElementCount === 0 && d.textContent === 'Today' && d.previousElementSibling?.tagName === 'svg');
-    const bar = label?.parentElement?.parentElement?.getBoundingClientRect();
-    const greeting = [...document.querySelectorAll('div')].find((d) => d.childElementCount === 0 && d.textContent === 'Tuesday, Dec 24')?.getBoundingClientRect();
+    const button = document.querySelector('[aria-label="Next"]');
+    let bar = button;
+    while (getComputedStyle(bar).borderTopWidth === '0px') bar = bar.parentElement;
+    const song = bar.firstElementChild.getBoundingClientRect();
+    // (on a wide screen the volume is at the end, not Next)
+    const last = [...bar.children].filter((d) => d.offsetWidth).at(-1).getBoundingClientRect();
+    const next = { bottom: button.getBoundingClientRect().bottom, right: last.right };
+    // the playlist's card, over the player
+    const list = [...document.querySelectorAll('#root div')].find((d) => d.offsetHeight && getComputedStyle(d).borderTopLeftRadius === '16px').getBoundingClientRect();
     return {
       safe: window.__kbSafeArea,
-      bar: bar && { bottom: Math.round(innerHeight - bar.bottom), left: Math.round(bar.left), right: Math.round(innerWidth - bar.right) },
-      top: greeting && Math.round(greeting.top),
-      left: greeting && Math.round(greeting.left),
+      // under the buttons, beside the player's song and buttons (less its own 16), and over the card
+      under: Math.round(innerHeight - next.bottom),
+      left: Math.round(song.left) - 16,
+      right: Math.round(innerWidth - next.right) - 16,
+      top: Math.round(list.top),
     };
   });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -130,64 +129,52 @@ await style('apple');
 await p.waitForTimeout(700);
 let now = await app();
 check(same(now.safe, { top: 47, right: 0, bottom: 34, left: 0 }), 'iPhone: the safe area is the status bar and the home bar (' + JSON.stringify(now.safe) + ')');
-check(now.bar?.bottom === 42 && now.bar.left === 20 && now.bar.right === 20 && now.top >= 47 + 16, 'iPhone: the tabs float 8px over the home bar, the screen starts under the status bar (' + JSON.stringify(now) + ')');
-await p.click('button[aria-label="Rotate to landscape"]');
+check(now.under >= 34 && now.under <= 48 && now.top === 47 + 8, 'iPhone: the player’s buttons are over the home bar, the screen starts under the status bar (' + JSON.stringify(now) + ')');
+await p.click('button[aria-label="Turn it on its side"]');
 await p.waitForTimeout(1000);
 now = await app();
 check(same(now.safe, { top: 24, right: 0, bottom: 21, left: 48 }), 'iPhone, turned: the camera’s side, a shorter status bar and home bar (' + JSON.stringify(now.safe) + ')');
-// (turned, the phone is wide: the tabs and the screen keep a phone's width, centered in the safe area)
-const centered = (n) => n.bar && Math.abs(n.bar.left - n.safe.left - (n.bar.right - n.safe.right)) <= 1;
-check(now.bar?.bottom === 29 && centered(now) && now.left >= 48 + 20, 'iPhone, turned: the tabs and the screen keep beside the camera, without a reload (' + JSON.stringify(now) + ')');
-await p.click('button[aria-label="Rotate to portrait"]');
+check(now.left === 48 && now.top === 24 + 8 && now.under >= 21, 'iPhone, turned: the screen and the player keep beside the camera, without a reload (' + JSON.stringify(now) + ')');
+await p.click('button[aria-label="Turn it upright"]');
 await style('android');
 await p.click('[aria-label="Android navigation"] button:has-text("3 buttons")');
 await p.waitForTimeout(900);
 now = await app();
-check(same(now.safe, { top: 32, right: 0, bottom: 48, left: 0 }) && now.bar?.bottom === 56, 'Android, 3 buttons: the buttons’ bar is the bottom inset, and the tabs float above it (' + JSON.stringify(now) + ')');
-await p.click('button[aria-label="Rotate to landscape"]');
+check(same(now.safe, { top: 32, right: 0, bottom: 48, left: 0 }) && now.under >= 48, 'Android, 3 buttons: the buttons’ bar is the bottom inset, and the player is above it (' + JSON.stringify(now) + ')');
+await p.click('button[aria-label="Turn it on its side"]');
 await p.waitForTimeout(1000);
 now = await app();
-check(same(now.safe, { top: 26, right: 48, bottom: 0, left: 32 }) && now.bar?.bottom === 16 && centered(now), 'Android, 3 buttons, turned: the buttons on the right are the right inset, and with none below the tabs keep 16px (' + JSON.stringify(now) + ')');
-await p.click('button[aria-label="Rotate to portrait"]');
+check(same(now.safe, { top: 26, right: 48, bottom: 0, left: 32 }) && now.right === 48 && now.under >= 12, 'Android, 3 buttons, turned: the buttons on the right are the right inset, and with none below the player keeps its own room (' + JSON.stringify(now) + ')');
+await p.click('button[aria-label="Turn it upright"]');
 await p.click('[aria-label="Android navigation"] button:has-text("Gestures")');
 
-// --- a tablet: Stride's bars stay bars, its tabs keep a phone's width; Mint keeps a phone's column
-await p.click('[role="group"][aria-label="Canvas size"] button[aria-label="Tablet"]');
+// --- a tablet: Tempo's songs have their Plays, and its library is beside them once it's turned
+const sees = (text) => inCanvas((t) => [...document.querySelectorAll('#root *')].some((e) => !e.childElementCount && e.textContent === t && e.checkVisibility()), text);
+await p.click('[aria-label="Size"] button:text-is("Tablet")');
 await p.waitForTimeout(1500);
-const tablet = await inCanvas(() => {
-  const label = [...document.querySelectorAll('div')].find((d) => d.childElementCount === 0 && d.textContent === 'Today' && d.previousElementSibling?.tagName === 'svg');
-  // (the chart's row holds the dashed goal line and a pressable per day, each with its bar)
-  const goal = [...document.querySelectorAll('div')].find((d) => getComputedStyle(d).borderTopStyle === 'dashed').parentElement;
-  const bars = [...goal.parentElement.children].filter((d) => d !== goal).map((d) => d.firstElementChild);
-  return { bar: Math.round(label.parentElement.parentElement.getBoundingClientRect().width), widest: Math.max(...bars.map((d) => Math.round(d.getBoundingClientRect().width))), bars: bars.length };
-});
-check(tablet?.bars === 7 && tablet.widest <= 36 && tablet.bar <= 448, 'Stride on a tablet: the week’s bars stay slim, the tabs keep a phone’s width (' + JSON.stringify(tablet) + ')');
-await open('mint', 'native');
-const card = await inCanvas(() => {
-  const name = [...document.querySelectorAll('div')].find((d) => d.childElementCount === 0 && d.textContent === 'Everyday');
-  let box = name;
-  while (box && !/28px/.test(getComputedStyle(box).borderTopLeftRadius)) box = box.parentElement;
-  return box && Math.round(box.getBoundingClientRect().width);
-});
-check(card > 300 && card <= 472, 'Mint on a tablet: the card keeps a card’s shape, in a phone-wide column (' + card + 'px)');
+check((await sees('Plays')) && !(await sees('Golden Hour')), 'Tempo on a tablet: the Plays column, and the library behind the menu button');
+await p.click('button[aria-label="Turn it on its side"]');
+await p.waitForTimeout(1000);
+check((await sees('Golden Hour')) && (await inCanvas(() => !document.querySelector('[aria-label="Menu"]').checkVisibility())), 'turned: the library is beside the playlist, with no menu button');
+await p.click('button[aria-label="Turn it upright"]');
 
 // --- Ledger's drawer, on a phone: a ✕, Escape and a link close it
-await p.click('[role="group"][aria-label="Canvas size"] button[aria-label="Phone"]');
+await p.click('[aria-label="Size"] button:text-is("Phone")');
 await open('ledger', 'react');
 const drawer = () => inCanvas(() => Math.round(document.querySelector('aside').getBoundingClientRect().right));
-const menu = () => frame().getByRole('button', { name: 'Menu', exact: true }).click();
-await menu();
+const openMenu = () => frame().getByRole('button', { name: 'Menu', exact: true }).click();
+await openMenu();
 await p.waitForTimeout(500);
 const opened = await drawer();
 await frame().getByRole('button', { name: 'Close menu' }).click();
 await p.waitForTimeout(500);
 const closed = await drawer();
-await menu();
+await openMenu();
 await p.waitForTimeout(500);
 await frame().locator('body').press('Escape');
 await p.waitForTimeout(500);
 const escaped = await drawer();
-await menu();
+await openMenu();
 await p.waitForTimeout(500);
 await frame().getByRole('link', { name: 'Cards' }).click();
 await p.waitForTimeout(500);

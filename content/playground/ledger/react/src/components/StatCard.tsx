@@ -24,13 +24,13 @@ export function StatCard({ stat }: { stat: Stat }) {
         </span>
       </div>
       <div className="mt-4 flex items-end justify-between gap-3">
-        <p className="font-mono text-2xl font-medium tracking-tight tabular-nums">
+        <p className="font-mono text-2xl font-medium tracking-tight tabular-nums xl:text-xl 2xl:text-2xl">
           {stat.kind === 'money' ? formatMoney(stat.value) : formatCount(stat.value)}
         </p>
         <Sparkline
           values={stat.series}
           className={clsx(
-            'h-9 w-24 min-w-0 shrink transition group-hover:scale-110',
+            'h-9 w-24 shrink-0 transition sm:w-14 2xl:w-24 group-hover:scale-110',
             good ? 'text-gain' : 'text-loss',
           )}
         />

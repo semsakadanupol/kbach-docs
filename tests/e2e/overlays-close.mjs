@@ -8,7 +8,7 @@ import { check, finish, pageErrors } from './check.js';
 const BASE = 'http://localhost:5176';
 const button = (name) => (p) => p.getByRole('button', { name }).filter({ visible: true }).first().click();
 const escape = (p) => p.keyboard.press('Escape');
-const palette = (p) => p.keyboard.press('Control+Shift+P');
+const files = (p) => p.keyboard.press('Control+p');
 const PHONE = { width: 390, height: 844 };
 const WIDE = { width: 1720, height: 1000 }; // (WebKit's Windows build lays a page out about 10% narrower)
 /** [what it is, page, screen, how it opens, the part that moves, how it closes] */
@@ -20,19 +20,21 @@ const OVERLAYS = [
   ['version menu', '/installation', WIDE, button(/^Version/), '[data-leave]:has([aria-label="Versions"])', escape],
   ['on this page', '/installation', PHONE, button(/^On this page/), '#on-this-page', escape],
   ['groups drawer', '/kbach-icons', PHONE, button(/^Groups:/), '.kb-drawer [data-panel]', button('Close the groups')],
-  ['examples', '/playground', WIDE, (p) => p.click('button[aria-haspopup="dialog"]'), '[role="dialog"][aria-label="Examples"] [data-leave]', escape],
-  ['examples sheet, phone', '/playground', PHONE, (p) => p.click('button[aria-haspopup="dialog"]'), '[role="dialog"][aria-label="Examples"] [data-leave]', escape],
+  ['designs', '/playground', WIDE, (p) => p.click('button[aria-haspopup="dialog"]'), '[role="dialog"][aria-label="Designs"] [data-leave]', escape],
+  ['designs sheet, phone', '/playground', PHONE, (p) => p.click('button[aria-haspopup="dialog"]'), '[role="dialog"][aria-label="Designs"] [data-leave]', escape],
   ['playground navigation', '/playground', PHONE, button('Open navigation'), '.z-40.fixed > .touch-pan-y', button('Close navigation')],
-  ['⋯ menu', '/playground', WIDE, button('More'), '[role="menu"][aria-label="More"]', escape],
-  ['layout menu', '/playground', WIDE, button('Layout'), '[role="menu"][aria-label="Layout"]', escape],
-  ['command palette', '/playground', WIDE, palette, '[role="dialog"][aria-label="Command palette"]', escape],
-  ['file menu', '/playground', WIDE, (p) => p.click('nav[aria-label="Explorer"] button[data-path="index.html"]', { button: 'right' }), '[role="menu"][aria-label="index.html"]', escape],
+  ['playground menu', '/playground', WIDE, (p) => p.click('button:text-is("Menu")'), '[role="dialog"][aria-label="Menu"]', escape],
+  ['playground menu, phone', '/playground', PHONE, (p) => p.click('button:text-is("Menu")'), '[role="dialog"][aria-label="Menu"]', escape],
+  ['file list', '/playground', WIDE, files, '[role="dialog"][aria-label="Go to a file"]', escape],
+  ['file menu', '/playground', WIDE, async (p) => { await p.click('button[aria-label="All files"]'); await p.click('nav[aria-label="Explorer"] button[data-path="index.html"]', { button: 'right' }); }, '[role="menu"][aria-label="index.html"]', escape],
 ];
-const REDUCED = ['search', 'groups drawer', 'examples', '⋯ menu'];
+const REDUCED = ['search', 'groups drawer', 'designs', 'playground menu'];
 
 async function watch(p, [name, , , , selector, close], what, reduced) {
   const panel = await p.waitForSelector(selector, { state: 'visible', timeout: 10000 });
   await p.waitForTimeout(500);
+  // (opened all the way: a busy computer can still be at it)
+  await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))));
   // the animation (leave.ts) or the transition (the drawers) that takes it away, by its own events:
   // counting frames would depend on how busy the computer is
   await panel.evaluate((el) => {
