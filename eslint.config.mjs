@@ -31,7 +31,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // @kbach/browser's build, copied here (scripts/kbach-browser.mjs)
+    // kbach-browser's build, copied here (scripts/kbach-browser.mjs)
     "public/kbach/**",
   ]),
 ]);

@@ -30,7 +30,7 @@ my-app/
 A [plain HTML page](/plain-html#your-colors-and-settings) has no such file. There, the same settings go in a script.
 
 > [!TIP] Let the editor help
-> Put `/** @type {import('@kbach/react').KbachConfig} */` on the line above `export default`. Your editor then suggests the settings.
+> Put `/** @type {import('kbach-react').KbachConfig} */` on the line above `export default`. Your editor then suggests the settings.
 
 ## Every setting {#every-setting}
 

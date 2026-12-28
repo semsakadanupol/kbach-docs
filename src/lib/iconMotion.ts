@@ -1,4 +1,4 @@
-// The site's icons play their own @kbach/icons motion ("auto") once:
+// The site's icons play their own kbach-icons motion ("auto") once:
 //
 // - when the link or button they're in is hovered, reached with the keyboard, or tapped;
 // - when a [data-icon-view] block (a callout, the home page's icons) scrolls into view;
@@ -37,7 +37,7 @@ export async function playIcon(svg: SVGSVGElement, delay = 0): Promise<void> {
     }
     const css = (await load())[name];
     if (!css) return;
-    const id = 'kb-own-' + name; // the id @kbach/icons gives it too, so a page has one copy
+    const id = 'kb-own-' + name; // the id kbach-icons gives it too, so a page has one copy
     if (!document.getElementById(id)) document.head.append(Object.assign(document.createElement('style'), { id, textContent: css }));
     svg.style.setProperty('--kb-icon-repeat', '1');
     svg.style.setProperty('--kb-icon-delay', delay + 'ms');

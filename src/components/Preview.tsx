@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { CodeLines, CopyButton } from './CodeBlock';
-import { classesWithOffsets } from '@kbach/react/tools';
+import { classesWithOffsets } from 'kbach-react/tools';
 import { enableDragScroll } from '../lib/dragScroll';
 import { ChevronDownIcon, ReloadIcon } from './icons';
 
@@ -96,7 +96,7 @@ export function Preview({ html, title, mark, replay }: { html: string; title?: s
   // Interactivity page's script lets it on a reader's own page
   useEffect(() => (html.includes('data-drag-scroll') && box.current ? enableDragScroll(box.current) : undefined), [html]);
 
-  // <kb-icon> and <kb-brand> in an example: @kbach/icons' elements, as its CDN scripts define them on a
+  // <kb-icon> and <kb-brand> in an example: kbach-icons' elements, as its CDN scripts define them on a
   // plain page. The scripts hold every icon and logo, so they load as an example comes near the
   // screen, and each example's icons are drawn only then (withIconsWaiting).
   useEffect(() => {
@@ -106,8 +106,8 @@ export function Preview({ html, title, mark, replay }: { html: string; title?: s
         if (!e.isIntersecting) return;
         io.disconnect();
         setNear(true);
-        if (html.includes('<kb-icon')) import('@kbach/icons/element').then((m) => m.defineIconElement(window));
-        if (html.includes('<kb-brand')) import('@kbach/icons/brands/element').then((m) => m.defineBrandElement(window));
+        if (html.includes('<kb-icon')) import('kbach-icons/element').then((m) => m.defineIconElement(window));
+        if (html.includes('<kb-brand')) import('kbach-icons/brands/element').then((m) => m.defineBrandElement(window));
       },
       { rootMargin: '600px 0px' },
     );

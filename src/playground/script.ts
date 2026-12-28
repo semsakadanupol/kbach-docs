@@ -29,7 +29,7 @@ export async function compileScript(source: string, lang: ScriptLang, opts: { gu
       js = transform(source, {
         transforms: opts.jsx ? (lang === 'ts' ? ['jsx', 'typescript'] : ['jsx']) : ['typescript'],
         jsxRuntime: 'automatic',
-        // React Native: JSX goes through @kbach/react-native's runtime, as its babel plugin does
+        // React Native: JSX goes through kbach-react-native's runtime, as its babel plugin does
         ...(opts.jsxImportSource ? { jsxImportSource: opts.jsxImportSource } : {}),
         production: true,
         disableESTransforms: true,

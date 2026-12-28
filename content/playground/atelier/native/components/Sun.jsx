@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { clsx, useColors } from '@kbach/react-native';
+import { clsx, useColors } from 'kbach-react-native';
 
 /**
  * The sun, or the moon: a disc with a soft edge, blur points of it (a phone has no blur for a View,

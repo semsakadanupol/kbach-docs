@@ -1,4 +1,4 @@
-import { initKbach, kb } from '@kbach/react';
+import { initKbach, kb } from 'kbach-react';
 
 // The site is styled by the CSS its PostCSS plugin writes at build time, the previews' classes
 // included. Only `next dev` loads the engine, for a preview written since it started. (The

@@ -1,4 +1,4 @@
-/** @type {import('@kbach/react').KbachConfig} */
+/** @type {import('kbach-react').KbachConfig} */
 module.exports = {
   darkMode: 'class',
   extend: {

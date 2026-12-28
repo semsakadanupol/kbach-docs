@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { clsx, useColors } from '@kbach/react-native';
+import { clsx, useColors } from 'kbach-react-native';
 
 import { Appear } from './Appear';
 import { TransactionRow } from './TransactionRow';

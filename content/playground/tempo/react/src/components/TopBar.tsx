@@ -1,4 +1,4 @@
-import { Icon } from '@kbach/icons/react';
+import { Icon } from 'kbach-icons/react';
 import { PLAYLIST } from '../lib/tracks';
 
 /** The playlist's name, at the top while the songs scroll. On a narrow screen its menu button

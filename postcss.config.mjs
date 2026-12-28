@@ -7,7 +7,7 @@
 // classes the "::animations" tiles play.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { classesWithOffsets } from '@kbach/react/tools';
+import { classesWithOffsets } from 'kbach-react/tools';
 import { expandClasses } from './src/reference/expand.ts';
 
 // (Next.js runs this from this folder)
@@ -29,5 +29,5 @@ function previewClasses() {
   return [...out].sort();
 }
 
-const config = { plugins: { '@kbach/react/postcss': { safelist: previewClasses() } } };
+const config = { plugins: { 'kbach-react/postcss': { safelist: previewClasses() } } };
 export default config;

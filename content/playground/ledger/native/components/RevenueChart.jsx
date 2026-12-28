@@ -9,7 +9,7 @@ import Svg, {
   Stop,
   Text as Label,
 } from 'react-native-svg';
-import { clsx, useColors } from '@kbach/react-native';
+import { clsx, useColors } from 'kbach-react-native';
 
 import { areaPath, formatMoney, smoothPath, toPoints } from '../lib/format';
 

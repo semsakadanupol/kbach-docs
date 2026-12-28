@@ -1,4 +1,4 @@
-import { Icon } from '@kbach/icons/react';
+import { Icon } from 'kbach-icons/react';
 
 /** Words on the left; on the right, an arch against the evening, drawn with CSS alone. */
 export function Hero() {

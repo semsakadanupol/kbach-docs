@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import type { Status, Transaction } from '../lib/data';
 import { formatMoney } from '../lib/format';
 import { toneSoft } from '../lib/tones';

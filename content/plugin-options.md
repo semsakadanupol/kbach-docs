@@ -1,6 +1,6 @@
 ---
 title: Plugin options
-description: Options for the Vite plugin and the PostCSS plugin in @kbach/react.
+description: Options for the Vite plugin and the PostCSS plugin in kbach-react.
 ---
 
 `kbach()` needs no options. These are for when your project isn't like the others.
@@ -8,7 +8,7 @@ description: Options for the Vite plugin and the PostCSS plugin in @kbach/react.
 The Vite and the PostCSS plugin take the same ones:
 
 ```ts title="vite.config.ts"
-import { kbach } from '@kbach/react/vite';
+import { kbach } from 'kbach-react/vite';
 
 kbach({
   include: ['src', 'app', 'lib/ui'],
@@ -19,7 +19,7 @@ kbach({
 ```js title="postcss.config.js"
 module.exports = {
   plugins: {
-    '@kbach/react/postcss': { include: ['src', 'app'], safelist: ['bg-red-6'] },
+    'kbach-react/postcss': { include: ['src', 'app'], safelist: ['bg-red-6'] },
   },
 };
 ```

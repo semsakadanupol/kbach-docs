@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { listItems, type PrettyBlock } from '../reference/prettyCss';
 import { WebOnly, WorksIn, type TableSupport } from './Support';
 import { ChevronDownIcon } from './icons';

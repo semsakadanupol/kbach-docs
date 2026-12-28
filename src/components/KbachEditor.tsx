@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { useTheme } from "@kbach/react";
+import { useTheme } from "kbach-react";
 import { basicSetup } from "codemirror";
 import {
   Decoration,
@@ -73,7 +73,7 @@ import {
   BASE_UTILITIES,
   COLOR_PREFIXES,
   classesWithOffsets,
-} from "@kbach/react/tools";
+} from "kbach-react/tools";
 import {
   colorForClass,
   cssForClass,

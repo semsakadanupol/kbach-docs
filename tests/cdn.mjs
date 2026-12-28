@@ -12,11 +12,11 @@ const check = (ok, msg) => {
 };
 
 const page = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>Page</title>\n  </head>\n  <body>\n    <p class="bg-brand">x</p>\n  </body>\n</html>\n';
-const config = "/** @type {import('@kbach/react').KbachConfig} */\nmodule.exports = {\n  darkMode: 'class',\n  extend: { colors: { brand: '#ff6b35' } }, // the brand\n};\n";
+const config = "/** @type {import('kbach-react').KbachConfig} */\nmodule.exports = {\n  darkMode: 'class',\n  extend: { colors: { brand: '#ff6b35' } }, // the brand\n};\n";
 
 // --- the two kinds of kbach.config.js: the same object, the @type line and comments kept
 const plain = configAsScript(config);
-check(plain.startsWith("/** @type {import('@kbach/react').KbachConfig} */\nwindow.kbachConfig = {") && plain.includes('// the brand'), 'configAsScript: window.kbachConfig = { … }, its @type line and comments kept');
+check(plain.startsWith("/** @type {import('kbach-react').KbachConfig} */\nwindow.kbachConfig = {") && plain.includes('// the brand'), 'configAsScript: window.kbachConfig = { … }, its @type line and comments kept');
 check(scriptAsConfig(plain) === config && scriptAsConfig(configAsScript(DEFAULT_CONFIG)) === DEFAULT_CONFIG, 'scriptAsConfig gives back the build plugin’s file, the same text');
 check(isModuleConfig(config) && !isModuleConfig(plain), 'isModuleConfig tells the two apart');
 check(parseConfig(plain).config?.extend?.colors?.brand === '#ff6b35', 'the plain page’s file reads as data too (parseConfig)');
@@ -36,7 +36,7 @@ const withIcons = set.replace('</head>', '<script src="' + ICONS_CDN_SRC + '"></
 check(withLocalCdn(withIcons, 'http://x').includes('<script src="http://x' + LOCAL_ICONS_PATH + '"></script>') && !withLocalCdn(withIcons, 'http://x').includes(ICONS_CDN_SRC), 'withLocalCdn: the icons script too, to the site’s ' + LOCAL_ICONS_PATH);
 const withBrands = withIcons.replace('</head>', '<script src="' + BRANDS_CDN_SRC + '"></script>\n</head>');
 const brandsLocal = withLocalCdn(withBrands, 'http://x');
-check(brandsLocal.includes('<script src="http://x' + LOCAL_BRANDS_PATH + '"></script>') && brandsLocal.includes('<script src="http://x' + LOCAL_ICONS_PATH + '"></script>') && !brandsLocal.includes('jsdelivr.net/npm/@kbach/icons'), 'withLocalCdn: the brand logos\u2019 script to the site\u2019s ' + LOCAL_BRANDS_PATH + ', next to the icons\u2019');
+check(brandsLocal.includes('<script src="http://x' + LOCAL_BRANDS_PATH + '"></script>') && brandsLocal.includes('<script src="http://x' + LOCAL_ICONS_PATH + '"></script>') && !brandsLocal.includes('jsdelivr.net/npm/kbach-icons'), 'withLocalCdn: the brand logos\u2019 script to the site\u2019s ' + LOCAL_BRANDS_PATH + ', next to the icons\u2019');
 
 // --- the preview and a download: the file's text where its tag was
 const inline = withConfigInline(set, plain);
@@ -55,7 +55,7 @@ check(cdnProblems(ownConfig).length === 0 && hasConfigScript(ownConfig), 'a page
 const late = set.replace(/(\s*<script src="kbach\.config\.js"><\/script>)(\s*<script src="https[^\n]*)/, '$2$1');
 const lateProblems = cdnProblems(late);
 check(lateProblems.length === 1 && /before the Kbach script/.test(lateProblems[0].message) && late.split('\n')[lateProblems[0].line - 1].includes('kbach.config.js'), 'the config after the script: flagged on its line');
-check(packageImports("import { clsx } from '@kbach/react';\nconst x = 1;").map((p) => p.line).join() === '1' && packageImports('const k = window.Kbach;').length === 0, 'an import from @kbach/… in a plain page’s script is flagged; window.Kbach isn’t');
+check(packageImports("import { clsx } from 'kbach-react';\nconst x = 1;").map((p) => p.line).join() === '1' && packageImports('const k = window.Kbach;').length === 0, 'an import from kbach-… in a plain page’s script is flagged; window.Kbach isn’t');
 
 // --- the page's own script: a module tag before </body>, renamed with the language, the compiled
 // script in its place for the preview; no tag, no run

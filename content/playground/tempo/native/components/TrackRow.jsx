@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { clsx } from '@kbach/react-native';
-import { Icon } from '@kbach/icons/react-native';
+import { clsx } from 'kbach-react-native';
+import { Icon } from 'kbach-icons/react-native';
 
 import { clock, count } from '../lib/time';
 import { Cover } from './Cover';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { clsx } from '@kbach/react-native';
-import { Icon } from '@kbach/icons/react-native';
+import { clsx } from 'kbach-react-native';
+import { Icon } from 'kbach-icons/react-native';
 import { Appear } from './Appear';
 import { Field } from './Field';
 

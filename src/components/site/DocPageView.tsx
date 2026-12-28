@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { NAV, SECTION_REDIRECTS, hrefFor, type DocPage } from '../../lib/docs';
 import { editUrl, issueUrl } from '../../lib/site';
 import { RenderBlocks } from '../../markdown/render';

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { clsx } from "@kbach/react";
+import { clsx } from "kbach-react";
 import { SiteLink } from "./SiteLink";
 import { Logo } from "./Logo";
 import { BrandIcon, type Brand } from "./BrandIcon";
@@ -11,8 +11,8 @@ import { BrandIcon, type Brand } from "./BrandIcon";
 // engine and says below how Kbach plugs in there. Every node is a link.
 //
 // Positions are in % of a square box (x right, y down), placed by hand: the web on the left
-// (@kbach/react and its four setups), React Native above the plain page on the right. The four
-// lines from @kbach/react fan out four ways, so none crosses another label. tests/e2e/home.mjs
+// (kbach-react and its four setups), React Native above the plain page on the right. The four
+// lines from kbach-react fan out four ways, so none crosses another label. tests/e2e/home.mjs
 // checks that every label fits, none touches another, and no line runs within 6px of a label it
 // doesn't join, down to a 320px phone. On a phone the map is 3:4.
 //
@@ -24,13 +24,13 @@ type PackageId = "react" | "native" | "browser";
 const ENGINE = { x: 50, y: 50 };
 
 export const PACKAGES: { id: PackageId; name: string; x: number; y: number; href: string; says: string }[] = [
-  { id: "react", name: "@kbach/react", x: 27, y: 50, href: "/web", says: "For React on the web, with Vite, Next.js or PostCSS." },
-  { id: "native", name: "@kbach/react-native", x: 68, y: 26, href: "/react-native", says: "For React Native and Expo, on Android and iOS." },
-  { id: "browser", name: "@kbach/browser", x: 68, y: 74, href: "/plain-html", says: "For a plain HTML page: one script tag, no build." },
+  { id: "react", name: "kbach-react", x: 27, y: 50, href: "/web", says: "For React on the web, with Vite, Next.js or PostCSS." },
+  { id: "native", name: "kbach-react-native", x: 68, y: 26, href: "/react-native", says: "For React Native and Expo, on Android and iOS." },
+  { id: "browser", name: "kbach-browser", x: 68, y: 74, href: "/plain-html", says: "For a plain HTML page: one script tag, no build." },
 ];
 
 export const TOOLS: { name: string; brand: Brand; pkg: PackageId; x: number; y: number; href: string; says: string }[] = [
-  { name: "Next.js", brand: "nextjs", pkg: "react", x: 45, y: 16, href: "/installation?tab=nextjs", says: "The PostCSS plugin fills globals.css. npx @kbach/cli init sets it up." },
+  { name: "Next.js", brand: "nextjs", pkg: "react", x: 45, y: 16, href: "/installation?tab=nextjs", says: "The PostCSS plugin fills globals.css. npx kbach-cli init sets it up." },
   { name: "React", brand: "react", pkg: "react", x: 11, y: 26, href: "/installation?tab=vite", says: "Any React site. You write className, and that's all." },
   { name: "Vite", brand: "vite", pkg: "react", x: 11, y: 74, href: "/installation?tab=vite", says: "The plugin writes one CSS file when you build." },
   { name: "PostCSS", brand: "postcss", pkg: "react", x: 45, y: 84, href: "/plugin-options", says: "For any other project that uses PostCSS." },

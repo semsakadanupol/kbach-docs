@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { clsx } from '@kbach/react-native';
-import { Icon } from '@kbach/icons/react-native';
+import { clsx } from 'kbach-react-native';
+import { Icon } from 'kbach-icons/react-native';
 import { JOURNAL } from '../data/studio';
 
 /** The journal, in a row to swipe: it stops at each card (320 wide, 24 apart). */

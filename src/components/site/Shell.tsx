@@ -2,7 +2,7 @@
 
 import { createContext, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { applyKbachConfig, useTheme } from '@kbach/react';
+import { applyKbachConfig, useTheme } from 'kbach-react';
 import config from '../../../kbach.config.js';
 import { loadFullCssOnFirstUse } from '../../lib/fullCss';
 import { playIconsInView, startIconMotion } from '../../lib/iconMotion';

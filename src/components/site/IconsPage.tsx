@@ -1,9 +1,9 @@
 'use client';
 
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { clsx } from '@kbach/react';
-import { Icon, ICON_ANIMATIONS, ICON_MOTION_CSS, iconGroups, iconNames, iconSvg, type IconAnimation, type IconName, type IconVariant } from '@kbach/icons/react';
-import { BrandIcon, BRAND_ICONS, brandGroups, brandNames, brandSvg, brandTitle, hasBrandArt, isMonochrome, luminance, type BrandName, type BrandVariant } from '@kbach/icons/brands/react';
+import { clsx } from 'kbach-react';
+import { Icon, ICON_ANIMATIONS, ICON_MOTION_CSS, iconGroups, iconNames, iconSvg, type IconAnimation, type IconName, type IconVariant } from 'kbach-icons/react';
+import { BrandIcon, BRAND_ICONS, brandGroups, brandNames, brandSvg, brandTitle, hasBrandArt, isMonochrome, luminance, type BrandName, type BrandVariant } from 'kbach-icons/brands/react';
 import { ICON_WORDS } from '../../lib/iconWords';
 import { leave } from '../../lib/leave';
 import { useScrollLock } from '../../lib/scrollLock';
@@ -14,7 +14,7 @@ import { SiteLink } from '../SiteLink';
 import { BackToTop } from './BackToTop';
 import { Footer } from './Footer';
 
-// The icon browser, /kbach-icons: every icon and brand logo in @kbach/icons, drawn by the package.
+// The icon browser, /kbach-icons: every icon and brand logo in kbach-icons, drawn by the package.
 // The groups are where the docs' sidebar is, and the icons fill the rest. A picked icon opens in a
 // popup over the page, laid out to fit without scrolling; its header stays put where it can't.
 // Search (names, groups and other words for them, lib/iconWords.ts) and the look
@@ -31,14 +31,14 @@ const ICON_LOOKS: Record<IconVariant, string> = { outline: 'Outline', solid: 'So
 const BRAND_LOOKS: Record<BrandVariant, string> = { mono: 'Mono', brand: 'Brand color', badge: 'Badge' };
 const IMPORTS: Record<Shelf, Record<Exclude<Kind, 'svg'>, string>> = {
   icons: {
-    react: "import { Icon } from '@kbach/icons/react';",
-    native: "import { Icon } from '@kbach/icons/react-native';",
-    html: '<script src="https://cdn.jsdelivr.net/npm/@kbach/icons"></script>',
+    react: "import { Icon } from 'kbach-icons/react';",
+    native: "import { Icon } from 'kbach-icons/react-native';",
+    html: '<script src="https://cdn.jsdelivr.net/npm/kbach-icons"></script>',
   },
   brands: {
-    react: "import { BrandIcon } from '@kbach/icons/brands/react';",
-    native: "import { BrandIcon } from '@kbach/icons/brands/react-native';",
-    html: '<script src="https://cdn.jsdelivr.net/npm/@kbach/icons/dist/kb-brands.js"></script>',
+    react: "import { BrandIcon } from 'kbach-icons/brands/react';",
+    native: "import { BrandIcon } from 'kbach-icons/brands/react-native';",
+    html: '<script src="https://cdn.jsdelivr.net/npm/kbach-icons/dist/kb-brands.js"></script>',
   },
 };
 

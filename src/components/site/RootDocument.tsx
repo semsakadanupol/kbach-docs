@@ -14,7 +14,7 @@ const BEFORE_PAINT = `
 (function () {
   var head = document.head;
   // (the tab icon's dark tile: IconFollowsBrowser, once React has started)
-  // the saved theme: the same key @kbach/react uses
+  // the saved theme: the same key kbach-react uses
   var dark = false;
   try {
     var saved = localStorage.getItem('kbach-theme');

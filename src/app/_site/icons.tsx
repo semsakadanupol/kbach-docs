@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { iconNames } from '@kbach/icons';
-import { brandNames } from '@kbach/icons/brands';
+import { iconNames } from 'kbach-icons';
+import { brandNames } from 'kbach-icons/brands';
 import { docTitle, pageMetadata } from '../../lib/metadata';
 import { IconsPage } from '../../components/site/IconsPage';
 

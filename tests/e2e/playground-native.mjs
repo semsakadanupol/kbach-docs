@@ -75,12 +75,12 @@ const fromExplorer = async (path) => {
 await fromExplorer('babel.config.js');
 check((await tabNames()).includes('babel.config.js'), 'a setup file opened from the Explorer gets a tab');
 const babel = await editorText();
-check(babel.includes("presets: ['babel-preset-expo']") && babel.includes("plugins: ['@kbach/react-native/babel-plugin']"), 'babel.config.js has Expo’s preset and Kbach’s plugin');
+check(babel.includes("presets: ['babel-preset-expo']") && babel.includes("plugins: ['kbach-react-native/babel-plugin']"), 'babel.config.js has Expo’s preset and Kbach’s plugin');
 await p.keyboard.type('x');
 check((await editorText()) === babel, 'a setup file is read-only');
 await fromExplorer('package.json');
 const pkg = JSON.parse(await editorText());
-check(pkg.main === 'index.js' && pkg.scripts?.start === 'expo start' && /^\^\d/.test(pkg.dependencies?.['@kbach/react-native'] ?? '') && pkg.dependencies?.expo && pkg.dependencies?.['react-native'], 'package.json: an Expo app with @kbach/react-native ' + JSON.stringify(pkg.dependencies));
+check(pkg.main === 'index.js' && pkg.scripts?.start === 'expo start' && /^\^\d/.test(pkg.dependencies?.['kbach-react-native'] ?? '') && pkg.dependencies?.expo && pkg.dependencies?.['react-native'], 'package.json: an Expo app with kbach-react-native ' + JSON.stringify(pkg.dependencies));
 await fromExplorer('index.js');
 check((await editorText()).includes('registerRootComponent(App)'), 'index.js starts the app from App');
 

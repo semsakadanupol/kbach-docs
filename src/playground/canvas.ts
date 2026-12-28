@@ -55,7 +55,7 @@ export function canvasDocument(opts: {
   scroll?: { x: number; y: number } | null;
   /** React or React Native: the import map for react and react-dom goes first (react.ts) */
   react?: boolean;
-  /** more in the import map: @kbach/react (kbachModule.ts), or React Native's modules (nativeModule.ts) */
+  /** more in the import map: kbach-react (kbachModule.ts), or React Native's modules (nativeModule.ts) */
   imports?: Record<string, string>;
   /** a phone or tablet in the device view (touch), or Desktop; none for Fill (canvas-runtime.js) */
   device?: CanvasDevice | null;
@@ -141,7 +141,7 @@ export function exportDocument(opts: { html: string; css: string; dark: boolean;
     opts.dark ? darkHtmlTag(page.htmlTag).replace(/ data-theme="dark">$/, '>') : page.htmlTag,
     page.headTag,
     ...(opts.sandboxed ? ['<script>' + storage + '</script>'] : []),
-    // React mode: react and react-dom, from esm.sh (and @kbach/react, when the code imports it;
+    // React mode: react and react-dom, from esm.sh (and kbach-react, when the code imports it;
     // a React Native page's modules)
     ...(opts.react || opts.imports ? [importMap(opts.imports)] : []),
     // index.html's own head (its meta tags and title); a page from before index.html had one gets these

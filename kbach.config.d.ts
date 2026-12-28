@@ -1,4 +1,4 @@
-import type { KbachConfig } from '@kbach/react';
+import type { KbachConfig } from 'kbach-react';
 
 declare const config: KbachConfig;
 export default config;

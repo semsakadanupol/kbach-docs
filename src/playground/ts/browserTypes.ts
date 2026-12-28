@@ -1,13 +1,13 @@
-// What an HTML page's script sees once Kbach's CDN script (@kbach/browser) has loaded, for the
+// What an HTML page's script sees once Kbach's CDN script (kbach-browser) has loaded, for the
 // editor's TypeScript service (HTML pages only: a React page has no window.Kbach). The shapes are
-// @kbach/browser's own (packages/browser/src/index.ts and runtime.ts), written out here because the
+// kbach-browser's own (packages/browser/src/index.ts and runtime.ts), written out here because the
 // package ships no type declarations.
 export const BROWSER_TYPES_PATH = '/kbach-browser.d.ts';
 
-export const BROWSER_TYPES = `import type { KbachConfig } from '@kbach/react';
+export const BROWSER_TYPES = `import type { KbachConfig } from 'kbach-react';
 
 declare global {
-  /** What Kbach's CDN script (@kbach/browser) exposes as window.Kbach, once it has loaded. */
+  /** What Kbach's CDN script (kbach-browser) exposes as window.Kbach, once it has loaded. */
   interface KbachCdnApi {
     /** Resolves once the engine is loaded and the page's existing classes have been styled. */
     ready: Promise<void>;

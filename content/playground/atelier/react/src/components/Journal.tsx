@@ -1,4 +1,4 @@
-import { Icon } from '@kbach/icons/react';
+import { Icon } from 'kbach-icons/react';
 import { JOURNAL } from '../data/studio';
 import { dragRow } from '../lib/dragRow';
 

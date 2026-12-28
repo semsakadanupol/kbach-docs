@@ -156,7 +156,7 @@ const inZip = (name) => zip['kbach-playground/' + name] ?? '';
 check(file.suggestedFilename() === 'kbach-playground.zip', 'Download names the file (' + file.suggestedFilename() + ')');
 check(['index.html', 'kbach.config.js', 'kbach.css', 'script.ts', 'script.js', 'style.css', 'README.md'].every((n) => ('kbach-playground/' + n) in zip), 'the .zip has the page’s files apart, in one folder: ' + Object.keys(zip).join(', '));
 check(
-  inZip('index.html').includes('<script src="kbach.config.js"></script>') && inZip('index.html').includes('<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>') && inZip('index.html').includes('<script type="module" src="script.js"></script>') && inZip('index.html').includes('<link rel="stylesheet" href="style.css" />') && inZip('index.html').includes('<ul id="list"'),
+  inZip('index.html').includes('<script src="kbach.config.js"></script>') && inZip('index.html').includes('<script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>') && inZip('index.html').includes('<script type="module" src="script.js"></script>') && inZip('index.html').includes('<link rel="stylesheet" href="style.css" />') && inZip('index.html').includes('<ul id="list"'),
   'index.html loads kbach.config.js, Kbach’s CDN script, style.css and script.js (what script.ts compiles to)',
 );
 check(inZip('kbach.config.js').includes('window.kbachConfig = {') && inZip('index.html').includes('<link rel="stylesheet" href="kbach.css" />'), 'kbach.config.js sets window.kbachConfig, and index.html loads kbach.css');
@@ -172,8 +172,8 @@ const v = (name) => vite['kbach-playground/' + name] ?? '';
 const pkg = JSON.parse(v('package.json') || '{}');
 check(['package.json', 'vite.config.ts', 'tsconfig.json', 'index.html', 'src/main.tsx', 'src/App.tsx', 'src/kbach.css', 'kbach.config.js', '.gitignore', 'README.md'].every((n) => ('kbach-playground/' + n) in vite), 'a React page downloads as a Vite project (TypeScript: with tsconfig.json): ' + Object.keys(vite).join(', '));
 check(JSON.parse(v('tsconfig.json') || '{}').compilerOptions?.jsx === 'react-jsx' && pkg.devDependencies?.typescript, 'its tsconfig.json: a Vite + React project’s; TypeScript in devDependencies');
-check(pkg.scripts?.dev === 'vite' && /^\^\d+\./.test(pkg.dependencies?.['@kbach/react'] ?? '') && pkg.dependencies?.react && pkg.devDependencies?.vite && pkg.devDependencies?.['@vitejs/plugin-react'], 'its package.json: npm run dev, @kbach/react, React and Vite ' + JSON.stringify(pkg.dependencies));
-check(v('vite.config.ts').includes("import { kbach } from '@kbach/react/vite'") && v('vite.config.ts').includes('plugins: [kbach(), react()]') && v('src/main.tsx').includes("import './kbach.css';") && v('index.html').includes('<script type="module" src="/src/main.tsx"></script>'), 'the plugin in vite.config.ts, kbach.css imported in src/main.tsx, which index.html loads');
+check(pkg.scripts?.dev === 'vite' && /^\^\d+\./.test(pkg.dependencies?.['kbach-react'] ?? '') && pkg.dependencies?.react && pkg.devDependencies?.vite && pkg.devDependencies?.['@vitejs/plugin-react'], 'its package.json: npm run dev, kbach-react, React and Vite ' + JSON.stringify(pkg.dependencies));
+check(v('vite.config.ts').includes("import { kbach } from 'kbach-react/vite'") && v('vite.config.ts').includes('plugins: [kbach(), react()]') && v('src/main.tsx').includes("import './kbach.css';") && v('index.html').includes('<script type="module" src="/src/main.tsx"></script>'), 'the plugin in vite.config.ts, kbach.css imported in src/main.tsx, which index.html loads');
 check(v('src/kbach.css').startsWith('/* kbach:start */') && v('kbach.config.js').includes('module.exports = {') && v('src/App.tsx').includes('export default function App'), 'src/kbach.css as the plugin writes it, kbach.config.js the plugin’s kind, src/App.tsx the page');
 await p.click('[role="group"][aria-label="Kind of page"] button:has-text("HTML")');
 await p.waitForTimeout(1500);

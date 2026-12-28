@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { clsx } from '@kbach/react-native';
+import { clsx } from 'kbach-react-native';
 import type { Status, Transaction } from '../lib/data';
 import { formatMoney } from '../lib/format';
 import { toneSoft, toneText } from '../lib/tones';

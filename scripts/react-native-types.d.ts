@@ -1,7 +1,7 @@
 // The playground's types for 'react-native' (scripts/ts-files.mjs puts this file at
 // /node_modules/react-native/index.d.ts). The real package isn't installed here, and its types
 // are large: this is the part a playground app uses: its components, with the prop interfaces
-// @kbach/react-native adds className to, and the everyday APIs. Props it doesn't list are let
+// kbach-react-native adds className to, and the everyday APIs. Props it doesn't list are let
 // through (the index signatures), so a real app's code never shows an error that isn't one.
 import type * as React from 'react';
 

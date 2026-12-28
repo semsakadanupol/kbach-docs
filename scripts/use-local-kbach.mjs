@@ -1,5 +1,5 @@
 // Installs Kbach from the Kbach repository this folder sits in (../../packages), packed as npm
-// would publish it: @kbach/core-engine, @kbach/react, @kbach/browser, @kbach/react-native and @kbach/icons.
+// would publish it: kbach-core-engine, kbach-react, kbach-browser, kbach-react-native and kbach-icons.
 // Build them there first (npm run build in each). Then:
 //
 //   npm run kbach:update

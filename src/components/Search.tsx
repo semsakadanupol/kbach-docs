@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import type { SearchEntry } from '../lib/content';
 import { CloseIcon, FileIcon, HashIcon, SearchIcon } from './icons';
 import { usePageInfo } from './site/SiteData';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { clsx } from '@kbach/react-native';
+import { clsx } from 'kbach-react-native';
 import { PROJECTS, type Kind } from '../data/projects';
 import { gridPlaces } from '../lib/grid';
 import { Appear } from './Appear';

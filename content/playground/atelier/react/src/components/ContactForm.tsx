@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '@kbach/icons/react';
+import { Icon } from 'kbach-icons/react';
 
 /**
  * The contact form: the browser checks each field (required, type, minLength), and the classes show

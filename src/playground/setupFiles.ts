@@ -47,12 +47,12 @@ export const SAFE_AREA_PACKAGE = 'react-native-safe-area-context';
 export const usesSafeArea = (code: string) => code.includes("'" + SAFE_AREA_PACKAGE + "'") || code.includes('"' + SAFE_AREA_PACKAGE + '"');
 
 /** Kbach's icons, and the package that draws them on a phone (the playground has stand-ins, iconsModule.ts). */
-export const ICONS_PACKAGE = '@kbach/icons';
+export const ICONS_PACKAGE = 'kbach-icons';
 export const SVG_PACKAGE = 'react-native-svg';
-/** Whether code imports @kbach/icons (its root or a subpath, `@kbach/icons/brands/react` too). */
-export const usesIcons = (code: string) => /['"]@kbach\/icons(?:\/[\w-]+)*['"]/.test(code);
-/** Whether code imports the brand logos (`@kbach/icons/brands…`): they're added to the import map only then. */
-export const usesBrands = (code: string) => /['"]@kbach\/icons\/brands(?:\/[\w-]+)?['"]/.test(code);
+/** Whether code imports kbach-icons (its root or a subpath, `kbach-icons/brands/react` too). */
+export const usesIcons = (code: string) => /['"]kbach-icons(?:\/[\w-]+)*['"]/.test(code);
+/** Whether code imports the brand logos (`kbach-icons/brands…`): they're added to the import map only then. */
+export const usesBrands = (code: string) => /['"]kbach-icons\/brands(?:\/[\w-]+)?['"]/.test(code);
 /** Whether code imports react-native-svg itself (a drawing of its own). */
 export const usesSvg = (code: string) => code.includes("'" + SVG_PACKAGE + "'") || code.includes('"' + SVG_PACKAGE + '"');
 
@@ -127,20 +127,20 @@ export function setupFiles(kind: Kind, lang: 'js' | 'ts', name: string, kbachVer
         path: 'vite.config.' + lang,
         name: 'vite.config.' + lang,
         about: 'vite.config.' + lang + ': Kbach’s build plugin, kbach(), reads kbach.config.js and writes kbach.css (read-only)',
-        text: "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nimport { kbach } from '@kbach/react/vite';\n\nexport default defineConfig({\n  plugins: [kbach(), react()],\n});\n",
+        text: "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nimport { kbach } from 'kbach-react/vite';\n\nexport default defineConfig({\n  plugins: [kbach(), react()],\n});\n",
       },
       {
         id: 'pkg',
         path: 'package.json',
         name: 'package.json',
-        about: 'package.json: @kbach/react with React and Vite (read-only)',
+        about: 'package.json: kbach-react with React and Vite (read-only)',
         text: json({
           name: packageName(name),
           private: true,
           version: '0.0.0',
           type: 'module',
           scripts: { dev: 'vite', build: 'vite build', preview: 'vite preview' },
-          dependencies: { '@kbach/react': '^' + kbachVersion, ...(opts.icons ? { [ICONS_PACKAGE]: '^' + kbachVersion } : {}), react: '^19.2.0', 'react-dom': '^19.2.0' },
+          dependencies: { 'kbach-react': '^' + kbachVersion, ...(opts.icons ? { [ICONS_PACKAGE]: '^' + kbachVersion } : {}), react: '^19.2.0', 'react-dom': '^19.2.0' },
           devDependencies: { '@vitejs/plugin-react': '^6.3.0', vite: '^8.4.0', ...(ts ? { typescript: '~6.0.3', '@types/react': '^19.2.0', '@types/react-dom': '^19.2.0' } : {}) },
         }),
       },
@@ -215,7 +215,7 @@ export function setupFiles(kind: Kind, lang: 'js' | 'ts', name: string, kbachVer
         path: 'babel.config.js',
         name: 'babel.config.js',
         about: 'babel.config.js: Kbach’s plugin makes className work and applies kbach.config.js (read-only)',
-        text: "module.exports = function (api) {\n  api.cache(true);\n  return {\n    presets: ['babel-preset-expo'],\n    plugins: ['@kbach/react-native/babel-plugin'],\n  };\n};\n",
+        text: "module.exports = function (api) {\n  api.cache(true);\n  return {\n    presets: ['babel-preset-expo'],\n    plugins: ['kbach-react-native/babel-plugin'],\n  };\n};\n",
       },
       {
         id: 'entry',
@@ -228,7 +228,7 @@ export function setupFiles(kind: Kind, lang: 'js' | 'ts', name: string, kbachVer
         id: 'pkg',
         path: 'package.json',
         name: 'package.json',
-        about: 'package.json: @kbach/react-native with Expo (read-only)',
+        about: 'package.json: kbach-react-native with Expo (read-only)',
         text: json({
           name: packageName(name),
           version: '1.0.0',
@@ -236,7 +236,7 @@ export function setupFiles(kind: Kind, lang: 'js' | 'ts', name: string, kbachVer
           main: 'index.' + lang,
           scripts: { start: 'expo start', android: 'expo start --android', ios: 'expo start --ios' },
           dependencies: {
-            '@kbach/react-native': '^' + kbachVersion,
+            'kbach-react-native': '^' + kbachVersion,
             ...opts.packages,
             ...(opts.icons ? { [ICONS_PACKAGE]: '^' + kbachVersion } : {}),
             expo: EXPO_VERSIONS.expo,

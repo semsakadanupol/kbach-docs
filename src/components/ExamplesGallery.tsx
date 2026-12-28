@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { EXAMPLES } from '../playground/examples';
 import type { PlaygroundMode } from '../playground/share';
 import { leave } from '../lib/leave';

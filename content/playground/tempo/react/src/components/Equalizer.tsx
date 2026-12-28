@@ -1,4 +1,4 @@
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 
 /** Four bars that dance while the song plays, and rest when it's paused (animate-paused). */
 export function Equalizer({ playing, className }: { playing: boolean; className?: string }) {

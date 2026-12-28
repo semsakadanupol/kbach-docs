@@ -1,6 +1,6 @@
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon } from '@kbach/icons/react-native';
+import { Icon } from 'kbach-icons/react-native';
 
 import { clock } from '../lib/time';
 import { Appear } from './Appear';

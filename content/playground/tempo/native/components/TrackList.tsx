@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Text, View } from 'react-native';
-import { Icon } from '@kbach/icons/react-native';
+import { Icon } from 'kbach-icons/react-native';
 import type { Track } from '../lib/tracks';
 import type { Player } from '../hooks/usePlayer';
 import { Appear } from './Appear';

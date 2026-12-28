@@ -10,7 +10,7 @@ description: What's different when you style a phone app, which classes work the
 </View>
 ```
 
-The names are the same as on the web. The package is `@kbach/react-native`, and it's made for Expo. [Install it](/installation?tab=react-native) first.
+The names are the same as on the web. The package is `kbach-react-native`, and it's made for Expo. [Install it](/installation?tab=react-native) first.
 
 ## Three things to know {#three-things}
 

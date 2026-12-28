@@ -12,10 +12,10 @@ const b = await chromium.launch();
 const all = [];
 await Promise.all(
   [
-    ['React, .tsx', app('@kbach/icons/react'), '&lang=ts&mode=react'],
-    ['React, .jsx', app('@kbach/icons/react'), '&mode=react'],
-    ['React Native, .tsx', app('@kbach/icons/react-native'), '&lang=ts&mode=native'],
-    ['React Native, .jsx', app('@kbach/icons/react-native'), '&mode=native'],
+    ['React, .tsx', app('kbach-icons/react'), '&lang=ts&mode=react'],
+    ['React, .jsx', app('kbach-icons/react'), '&mode=react'],
+    ['React Native, .tsx', app('kbach-icons/react-native'), '&lang=ts&mode=native'],
+    ['React Native, .jsx', app('kbach-icons/react-native'), '&mode=native'],
   ].map(async ([kind, code, rest]) => {
     const p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
     const errors = pageErrors(p);

@@ -1,13 +1,13 @@
 ---
 title: React Native API
-description: Everything @kbach/react-native exports: the theme provider, resolveStyle, dynamic tokens, and components for Expo Web.
+description: Everything kbach-react-native exports: the theme provider, resolveStyle, dynamic tokens, and components for Expo Web.
 ---
 
 To style your app you need nothing from here: write `className`, and that's all. These are for the rest.
 
 ## The same as on the web {#shared-with-the-web}
 
-These work as in [@kbach/react](/react-api):
+These work as in [kbach-react](/react-api):
 
 `useTheme`, `useColors`, `clsx`, `applyKbachConfig`, `resolveKbachConfig`, `setTheme`, `getTheme`, `defaultTheme`, `getGlobalDarkMode`, `getGlobalThemeMode`, `setGlobalThemeMode`, `toggleGlobalDarkMode` and `subscribeGlobalDarkMode`.
 
@@ -15,7 +15,7 @@ These work as in [@kbach/react](/react-api):
 
 ```tsx
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ThemeProvider } from '@kbach/react-native';
+import { ThemeProvider } from 'kbach-react-native';
 
 <ThemeProvider defaultMode="system" persist={AsyncStorage}>
   <App />
@@ -36,7 +36,7 @@ On Expo Web the choice is saved without `persist`, in `localStorage['kbach-theme
 For Expo Web's server rendering (the `server` and `static` outputs). Wrap the app once, in the root `_layout.tsx`:
 
 ```tsx
-import { KbachStyles } from '@kbach/react-native';
+import { KbachStyles } from 'kbach-react-native';
 import { Slot } from 'expo-router';
 
 export default function RootLayout() {
@@ -57,7 +57,7 @@ The page then arrives with its Kbach CSS and the saved light/dark choice, so a r
 ## resolveStyle
 
 ```ts
-import { resolveStyle } from '@kbach/react-native';
+import { resolveStyle } from 'kbach-react-native';
 
 function resolveStyle(classString: string, pressed?: boolean): StyleObject;
 ```
@@ -69,7 +69,7 @@ Turns a class string into a style object yourself, for a component that takes a 
 The native counterpart of CSS custom properties. Set a value, and refer to it with `var()` in a class:
 
 ```tsx
-import { setDynamicToken, useDynamicToken } from '@kbach/react-native';
+import { setDynamicToken, useDynamicToken } from 'kbach-react-native';
 
 setDynamicToken('sidebar-width', '240px');
 
@@ -97,7 +97,7 @@ function Root({ children }) {
 On Expo Web, a plain `View` or `Text` renders as a `div` or `span`. These components set the role that makes react-native-web render the right HTML element. `className` works on all of them:
 
 ```tsx
-import { Button, Paragraph, H1, H2, H3, H4, H5, H6 } from '@kbach/react-native';
+import { Button, Paragraph, H1, H2, H3, H4, H5, H6 } from 'kbach-react-native';
 
 <H1 className="text-2xl font-bold">Page title</H1>
 <Paragraph className="text-sm text-gray-7">Body text.</Paragraph>
@@ -106,7 +106,7 @@ import { Button, Paragraph, H1, H2, H3, H4, H5, H6 } from '@kbach/react-native';
 
 ## Subpath exports
 
-`@kbach/react-native/babel-plugin`, `@kbach/react-native/jsx-runtime` and `@kbach/react-native/jsx-dev-runtime`.
+`kbach-react-native/babel-plugin`, `kbach-react-native/jsx-runtime` and `kbach-react-native/jsx-dev-runtime`.
 
 ## Types
 

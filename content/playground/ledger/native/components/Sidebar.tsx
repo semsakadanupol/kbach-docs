@@ -3,8 +3,8 @@ import { Animated, Easing, Modal, Platform, Pressable, ScrollView, Text, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { BlurView } from 'expo-blur';
-import { clsx, useColors } from '@kbach/react-native';
-import { Icon, type IconName } from '@kbach/icons/react-native';
+import { clsx, useColors } from 'kbach-react-native';
+import { Icon, type IconName } from 'kbach-icons/react-native';
 
 const NAV: { label: string; icon: IconName; count?: number }[] = [
   { label: 'Overview', icon: 'home' },

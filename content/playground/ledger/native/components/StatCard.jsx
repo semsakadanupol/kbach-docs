@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
-import { clsx } from '@kbach/react-native';
-import { Icon } from '@kbach/icons/react-native';
+import { clsx } from 'kbach-react-native';
+import { Icon } from 'kbach-icons/react-native';
 
 import { formatCount, formatMoney } from '../lib/format';
 import { Sparkline } from './Sparkline';

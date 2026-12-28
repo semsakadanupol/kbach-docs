@@ -38,7 +38,7 @@ export function cdnPage(body, lang = 'js') {
     '  <head>',
     '    <title>Test</title>',
     '    <script src="kbach.config.js"></script>',
-    '    <script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>',
+    '    <script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>',
     '  </head>',
     '  <body>',
     '    ' + body,

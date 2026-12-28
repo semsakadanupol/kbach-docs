@@ -1,4 +1,4 @@
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { hrefFor } from '../lib/docs';
 import { asset } from '../lib/versions';
 import { SiteLink } from './SiteLink';
@@ -40,12 +40,12 @@ export const WebOnly = ({ className }: { className?: string }) => (
   </span>
 );
 
-/** A browser's logo, from @kbach/icons (scripts/brand-marks.mjs); gray for one that doesn't have it. */
+/** A browser's logo, from kbach-icons (scripts/brand-marks.mjs); gray for one that doesn't have it. */
 function Logo({ of, missing }: { of: string; missing?: boolean }) {
   return <img src={asset('/brand/color/') + of + '.svg'} alt="" width={14} height={14} loading="lazy" className={clsx('inline-block size-3.5 shrink-0', missing && 'opacity-60 grayscale')} />;
 }
 
-/** The logos of all of them, then "Every browser". (Edge has no logo in @kbach/icons.) */
+/** The logos of all of them, then "Every browser". (Edge has no logo in kbach-icons.) */
 const EveryBrowser = ({ children }: { children: string }) => (
   <span className="inline-flex items-center gap-1.5">
     <span className="inline-flex gap-1">

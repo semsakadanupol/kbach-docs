@@ -1,13 +1,13 @@
 // Variant groups in the playground (src/playground/groups.ts, and canvas-groups.js inside the
 // canvas): both expanders give exactly what the engine's own expand_groups gives, for the cases
-// the engine, the Expo Go port and @kbach/react/tools share (core-engine/tests/variant-groups.json,
+// the engine, the Expo Go port and kbach-react/tools share (core-engine/tests/variant-groups.json,
 // copied here: this repo is separate) and a few more; and a fix lands inside its group. (No browser.)
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { editClassList, fixInGroups, flatClasses, flatHtml, writtenFix } from '../src/playground/groups.ts';
 
 const require = createRequire(import.meta.url);
-const { expand_groups } = require('@kbach/core-engine/node');
+const { expand_groups } = require('kbach-core-engine/node');
 const runtimeFlat = new Function(readFileSync(new URL('../src/playground/canvas-groups.js', import.meta.url), 'utf-8') + '\nreturn __kbFlatClasses;')();
 
 let failures = 0;

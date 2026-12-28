@@ -25,7 +25,7 @@ export default {
 Then the button:
 
 ```tsx title="ThemeButton.tsx"
-import { useTheme } from '@kbach/react'; // or '@kbach/react-native'
+import { useTheme } from 'kbach-react'; // or 'kbach-react-native'
 
 export function ThemeButton() {
   const { isDark, toggle } = useTheme();
@@ -52,7 +52,7 @@ Someone who chose dark shouldn't see a white page first. **With Vite, that's don
 Here the server makes the page, so you add that script yourself, first in the `<head>`:
 
 ```tsx title="app/layout.tsx" {5,7}
-import { KbachThemeScript } from '@kbach/react';
+import { KbachThemeScript } from 'kbach-react';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -73,7 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 For people who haven't chosen yet:
 
 ```tsx
-import { ThemeProvider } from '@kbach/react';
+import { ThemeProvider } from 'kbach-react';
 
 <ThemeProvider defaultMode="dark">
   <App />
@@ -98,7 +98,7 @@ A color can have a light and a dark value of its own. Then `bg-card text-ink` is
 
 ```tsx
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ThemeProvider } from '@kbach/react-native';
+import { ThemeProvider } from 'kbach-react-native';
 
 <ThemeProvider persist={AsyncStorage}>
   <App />

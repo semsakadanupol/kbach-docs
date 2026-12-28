@@ -1,4 +1,4 @@
-import { Icon } from '@kbach/icons/react';
+import { Icon } from 'kbach-icons/react';
 
 /**
  * The greeting, the search and the account, at the top as the page scrolls, in one row at any width: the

@@ -108,7 +108,7 @@ await openFile(p, 'index.html');
 // (the head is folded: its text is in the saved page)
 await p.click('.cm-editor:visible .cm-foldPlaceholder');
 const head = (await editorText()).split('</head>')[0];
-check(head.indexOf('<script src="kbach.config.js"></script>') > 0 && head.indexOf('<script src="kbach.config.js"></script>') < head.indexOf('<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>'), 'and index.html loads it, then Kbach’s CDN script');
+check(head.indexOf('<script src="kbach.config.js"></script>') > 0 && head.indexOf('<script src="kbach.config.js"></script>') < head.indexOf('<script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>'), 'and index.html loads it, then Kbach’s CDN script');
 
 // --- kbach.css is the file a project gets
 await openFile(p, 'kbach.css');
@@ -160,10 +160,10 @@ await setEditor("window.kbachConfig = {\n  darkMode: 'class',\n  extend: { color
 // the setup's mistakes, on their lines: no CDN script; no kbach.config.js; the config after the script
 await openFile(p, 'index.html');
 await setEditor('<!doctype html>\n<html lang="en">\n  <head>\n    <title>No Kbach</title>\n  </head>\n  <body>\n    <div class="p-4">x</div>\n  </body>\n</html>\n');
-check((await errMsgs()).some((m) => m.includes('Kbach isn’t loaded') && m.includes('cdn.jsdelivr.net/npm/@kbach/browser')), 'a page without the CDN script says so, naming the script: ' + (await errMsgs()).join(' | '));
-await setEditor('<!doctype html>\n<html lang="en">\n  <head>\n    <script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>\n  </head>\n  <body>\n    <div class="p-4">x</div>\n  </body>\n</html>\n');
+check((await errMsgs()).some((m) => m.includes('Kbach isn’t loaded') && m.includes('cdn.jsdelivr.net/npm/kbach-browser')), 'a page without the CDN script says so, naming the script: ' + (await errMsgs()).join(' | '));
+await setEditor('<!doctype html>\n<html lang="en">\n  <head>\n    <script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>\n  </head>\n  <body>\n    <div class="p-4">x</div>\n  </body>\n</html>\n');
 check((await errMsgs()).some((m) => /kbach\.config\.js isn’t loaded/.test(m)), 'a page that doesn’t load kbach.config.js says so');
-await setEditor('<!doctype html>\n<html lang="en">\n  <head>\n    <script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>\n    <script src="kbach.config.js"></script>\n  </head>\n  <body>\n    <div class="p-4">x</div>\n  </body>\n</html>\n');
+await setEditor('<!doctype html>\n<html lang="en">\n  <head>\n    <script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>\n    <script src="kbach.config.js"></script>\n  </head>\n  <body>\n    <div class="p-4">x</div>\n  </body>\n</html>\n');
 check((await errMsgs()).some((m) => /before the Kbach script/.test(m)), 'kbach.config.js loaded after the script is flagged: it’s read once, as the script loads');
 
 // --- darkMode 'media' follows the menu's dark mode: the CDN's prefers-color-scheme rules are switched

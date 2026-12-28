@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { clsx } from '@kbach/react';
-import { Icon } from '@kbach/icons/react';
+import { clsx } from 'kbach-react';
+import { Icon } from 'kbach-icons/react';
 
 import { clock } from '../lib/time';
 import { PLAYLIST } from '../lib/tracks';

@@ -1,6 +1,6 @@
 ---
 title: React API
-description: Everything @kbach/react exports, grouped by what you use it for.
+description: Everything kbach-react exports, grouped by what you use it for.
 ---
 
 To style your page you need nothing from here: write `className`, and that's all. These are for the rest.
@@ -29,7 +29,7 @@ To style your page you need nothing from here: write `className`, and that's all
 | `KbachThemeScript`, `themeScript` | component, function | Dark mode with no flash on load, for server rendering |
 | `getGlobalDarkMode`, `getGlobalThemeMode`, `setGlobalThemeMode`, `toggleGlobalDarkMode`, `subscribeGlobalDarkMode` | functions | Dark mode outside React |
 
-Subpath exports: `@kbach/react/vite`, `@kbach/react/postcss`, `@kbach/react/jsx-runtime`, `@kbach/react/jsx-dev-runtime`, [`@kbach/react/next`](#withkbach) and `@kbach/react/loader` (for variant groups on Next.js) and, for tools, [`@kbach/react/tools`](#tools).
+Subpath exports: `kbach-react/vite`, `kbach-react/postcss`, `kbach-react/jsx-runtime`, `kbach-react/jsx-dev-runtime`, [`kbach-react/next`](#withkbach) and `kbach-react/loader` (for variant groups on Next.js) and, for tools, [`kbach-react/tools`](#tools).
 
 ## useTheme
 
@@ -106,7 +106,7 @@ function resolveKbachConfig(config: KbachConfig): ThemeConfig;
 You don't need either for a normal build: the plugin reads `kbach.config.js` itself. Use `applyKbachConfig` to change the theme after startup, or to give `kb()` the same theme as the build:
 
 ```ts
-import { applyKbachConfig } from '@kbach/react';
+import { applyKbachConfig } from 'kbach-react';
 import config from '../kbach.config.js';
 
 applyKbachConfig(config);
@@ -167,20 +167,20 @@ subscribeGlobalDarkMode(listener: () => void): () => void; // returns unsubscrib
 ## withKbach {#withkbach}
 
 ```ts
-import { withKbach } from '@kbach/react/next';
+import { withKbach } from 'kbach-react/next';
 export default withKbach(nextConfig);
 ```
 
-From `@kbach/react/next`. Adds `@kbach/react/loader` to your Next.js config, for Turbopack and for webpack, so [variant groups](/variants#variant-groups) in your own files become the classes they stand for as the app builds. Your own Turbopack rules and webpack function are kept, and a typed `NextConfig` works. The CSS still comes from the PostCSS plugin. See [Installation](/installation#next-groups).
+From `kbach-react/next`. Adds `kbach-react/loader` to your Next.js config, for Turbopack and for webpack, so [variant groups](/variants#variant-groups) in your own files become the classes they stand for as the app builds. Your own Turbopack rules and webpack function are kept, and a typed `NextConfig` works. The CSS still comes from the PostCSS plugin. See [Installation](/installation#next-groups).
 
-`@kbach/react/loader` is the loader itself: it rewrites the groups in a file's strings. `withKbach` is the usual way to add it.
+`kbach-react/loader` is the loader itself: it rewrites the groups in a file's strings. `withKbach` is the usual way to add it.
 
-## For tools: @kbach/react/tools {#tools}
+## For tools: kbach-react/tools {#tools}
 
 For editors, playgrounds and other tools built on Kbach. It is the code the build plugin and the VS Code extension run, so a tool shows the same CSS and suggests the same classes. An app doesn't need it.
 
 ```ts
-import { formatKbachCSS, withColorVariables, BASE_UTILITIES, COLOR_PREFIXES } from '@kbach/react/tools';
+import { formatKbachCSS, withColorVariables, BASE_UTILITIES, COLOR_PREFIXES } from 'kbach-react/tools';
 
 formatKbachCSS(rules, theme): string;      // rules: Map<class, RuleEntry[]> from the engine
 withColorVariables(theme): ThemeConfig;    // colors as CSS variables, as the build gives the engine

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { clsx, useColors } from '@kbach/react-native';
+import { clsx, useColors } from 'kbach-react-native';
 
 /**
  * An input with its label, a line under it, and its problem in words. The line is in the accent

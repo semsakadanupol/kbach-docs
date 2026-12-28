@@ -1,4 +1,4 @@
-// `import … from '@kbach/react'` in the playground: in React mode the canvas gets the package's own
+// `import … from 'kbach-react'` in the playground: in React mode the canvas gets the package's own
 // code (src/playground/kbachModule.ts) with the playground's kbach.config.js applied. An HTML page
 // is a plain page: no packages (an import is flagged), Kbach is window.Kbach. A sandboxed page gets
 // an in-memory localStorage (canvas-storage.js), which the dark mode store uses.
@@ -26,7 +26,7 @@ const config = "module.exports = { darkMode: 'class', extend: { colors: { brand:
 // --- React: clsx, kb, useTheme, useColors and the dark mode toggle, from the real package
 const reactPage = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>React page</title>\n  </head>\n  <body>\n    <div id="root"></div>\n  </body>\n</html>\n';
 const app = `import { useState } from 'react';
-import { clsx, kb, useColors, useTheme } from '@kbach/react';
+import { clsx, kb, useColors, useTheme } from 'kbach-react';
 
 export default function App() {
   const [on, setOn] = useState(false);
@@ -52,7 +52,7 @@ const r = await canvas().evaluate(() => {
 });
 check(
   s.problems === 'No problems' && s.errors === '0' && r.cls === 'rounded-lg px-4 py-2 bg-emerald-6 text-white font-bold' && r.bg === 'rgb(16, 185, 129)' && r.weight === '700' && r.pad === '24px',
-  'React: clsx and kb from @kbach/react give the classes, and the playground styles them ' + JSON.stringify({ ...s, ...r }),
+  'React: clsx and kb from kbach-react give the classes, and the playground styles them ' + JSON.stringify({ ...s, ...r }),
 );
 check(r.brand.toLowerCase() === '#123456' && r.mode === 'light', "useColors() sees kbach.config.js's brand, useTheme() the mode " + JSON.stringify({ brand: r.brand, mode: r.mode }));
 await canvas().click('#d');
@@ -76,13 +76,13 @@ await menu(p, 'dark');
 // import is flagged on its line; window.Kbach works. (An older link: its &config= goes into the
 // page's <head>, before the CDN script.)
 const htmlPage = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>Page</title>\n  </head>\n  <body>\n    <p id="x">…</p>\n  </body>\n</html>\n';
-const importing = "import { clsx } from '@kbach/react';\n\ndocument.getElementById('x').className = clsx('text-rose-6');\n";
+const importing = "import { clsx } from 'kbach-react';\n\ndocument.getElementById('x').className = clsx('text-rose-6');\n";
 await open('#code=' + encode(htmlPage) + '&js=' + encode(importing) + '&config=' + encode(config));
 await openFile(p, 'script.js');
 await p.waitForTimeout(400);
 const flagged = await p.$$eval('.cm-editor:visible .cm-kb-errmsg', (ms) => ms.map((m) => m.textContent));
 const map = await canvas().evaluate(() => document.querySelector('script[type="importmap"]')?.textContent ?? '');
-check(flagged.some((m) => /no packages/.test(m) && /window\.Kbach/.test(m)) && !map.includes('@kbach/react'), "HTML: an import from @kbach/react is flagged on its line (use window.Kbach), and the page gets none: " + flagged.join(' | '));
+check(flagged.some((m) => /no packages/.test(m) && /window\.Kbach/.test(m)) && !map.includes('kbach-react'), "HTML: an import from kbach-react is flagged on its line (use window.Kbach), and the page gets none: " + flagged.join(' | '));
 const script = "await Kbach.ready;\nconst x = document.getElementById('x');\nx.className = 'text-brand font-semibold';\nx.textContent = 'from the CDN';\nKbach.setMode('dark');\nlocalStorage.setItem('seen', 'yes');\nx.dataset.seen = localStorage.getItem('seen');\n";
 await open('#code=' + encode(htmlPage) + '&js=' + encode(script) + '&config=' + encode(config));
 s = await status();
@@ -99,10 +99,10 @@ check(s.problems === 'No problems' && s.errors === '0' && h.kbach === 'object' &
 check(h.dark, 'Kbach.setMode(\'dark\') puts the page in dark mode (darkMode: \'class\')');
 check(h.seen === 'yes', 'localStorage works in the canvas (in memory, canvas-storage.js: the CDN script needs it too)');
 
-// --- without the import, no @kbach/react in the page (the import map stays as small as it was)
+// --- without the import, no kbach-react in the page (the import map stays as small as it was)
 await open('#code=' + encode(htmlPage) + '&js=' + encode("document.getElementById('x').textContent = 'plain';"));
 const plain = await canvas().evaluate(() => ({ map: document.querySelector('script[type="importmap"]')?.textContent ?? '', text: document.getElementById('x').textContent }));
-check(plain.text === 'plain' && !plain.map.includes('@kbach/react'), 'a page that doesn’t import it gets no @kbach/react');
+check(plain.text === 'plain' && !plain.map.includes('kbach-react'), 'a page that doesn’t import it gets no kbach-react');
 
 await b.close();
 finish();

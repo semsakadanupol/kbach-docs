@@ -1,6 +1,6 @@
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon } from '@kbach/icons/react-native';
+import { Icon } from 'kbach-icons/react-native';
 
 import { PLAYLIST } from '../lib/tracks';
 import { Cover } from './Cover';

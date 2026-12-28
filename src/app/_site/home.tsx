@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { iconNames, iconSvg, type IconVariant } from '@kbach/icons';
-import { brandNames, brandSvg, type BrandName } from '@kbach/icons/brands';
+import { iconNames, iconSvg, type IconVariant } from 'kbach-icons';
+import { brandNames, brandSvg, type BrandName } from 'kbach-icons/brands';
 import type { IconRows } from '../../components/Landing';
 import HOME_ICONS from '../../lib/homeIcons.json';
 import { HOME_META, pageMetadata } from '../../lib/metadata';

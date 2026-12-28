@@ -1,5 +1,5 @@
-import { clsx } from '@kbach/react';
-import { Icon } from '@kbach/icons/react';
+import { clsx } from 'kbach-react';
+import { Icon } from 'kbach-icons/react';
 import type { Stat } from '../lib/data';
 import { formatCount, formatMoney } from '../lib/format';
 import { Sparkline } from './Sparkline';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { clsx, useTheme } from '@kbach/react';
+import { clsx, useTheme } from 'kbach-react';
 import { GITHUB } from '../../lib/site';
 import { useModKey, useTouch } from '../../lib/browser';
 import { Logo } from '../Logo';

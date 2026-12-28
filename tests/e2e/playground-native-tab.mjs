@@ -57,7 +57,7 @@ check(
 );
 check(js.includes("  // <a class=\"text-sky-7 transition hover:underline\"> ×2\n"), 'elements with the same classes show once, with a count');
 check(/\/\/ web only: [^\n]*\btransition\b/.test(js) && /\/\/ web only: [^\n]*grid-cols-3/.test(js), 'classes with no React Native style are marked web only');
-// hover: (like focus:, disabled:, data-*, aria-*) is applied by @kbach/react-native from the element's props, not by the engine
+// hover: (like focus:, disabled:, data-*, aria-*) is applied by kbach-react-native from the element's props, not by the engine
 check(js.includes('×2\n  // web only: transition\n'), 'hover:underline is not web only: React Native applies it on hover (only transition is listed)');
 check(js.includes('active:, hover:, focus:, disabled:, data-*: and aria-*: apply on a phone'), 'the header says which variants depend on the element (not shown in the objects)');
 check(js.includes("// React Native ignores: display: 'grid'") && !/\n {4}display: 'grid'/.test(js), "a property React Native doesn't have (display: grid) is listed as ignored, not in the object");
@@ -95,14 +95,14 @@ await p.waitForTimeout(400);
 check((await file()) === before, 'it is read-only');
 
 // with no colors of its own in kbach.config.js, bg-surface does nothing on a phone:
-// the web defaults add a surface color, @kbach/react-native's don't
+// the web defaults add a surface color, kbach-react-native's don't
 await openFile(p, 'kbach.config.js');
 await p.fill(shown + ' .cm-content', 'window.kbachConfig = {};');
 await p.waitForTimeout(900);
 await openFile(p, 'native-styles.js');
 await p.waitForTimeout(300);
 js = await file();
-check(surfaceEntry().includes('gap: 16,') && !surfaceEntry().includes('backgroundColor'), "with an empty config, bg-surface has no color, as in @kbach/react-native: " + JSON.stringify(surfaceEntry()));
+check(surfaceEntry().includes('gap: 16,') && !surfaceEntry().includes('backgroundColor'), "with an empty config, bg-surface has no color, as in kbach-react-native: " + JSON.stringify(surfaceEntry()));
 
 // it follows the HTML
 await setHtml('<p class="text-center">Hi</p>');

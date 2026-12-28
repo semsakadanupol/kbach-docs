@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: npx @kbach/cli init sets Kbach up in an existing project, doctor checks a project that's already set up, and ai teaches your AI assistant Kbach's rules.
+description: npx kbach-cli init sets Kbach up in an existing project, doctor checks a project that's already set up, and ai teaches your AI assistant Kbach's rules.
 ---
 
 Run it in your project's folder. `npx` gets it for you, so there's nothing to install.
@@ -14,29 +14,29 @@ Run it in your project's folder. `npx` gets it for you, so there's nothing to in
 ## init
 
 ```sh
-npx @kbach/cli init
+npx kbach-cli init
 ```
 
 `init` reads your `package.json` to tell which framework the project uses, shows what it's going to do, asks its questions, and only then:
 
 | Framework | Installs | Changes |
 | :-- | :-- | :-- |
-| Vite | `@kbach/react` | Adds `kbach()` to `vite.config.ts` and `import './kbach.css'` to your entry file |
-| Next.js | `@kbach/react` | Adds the plugin to `postcss.config.js` and the markers to `globals.css` |
-| Expo | `@kbach/react-native` | Adds the Babel plugin to `babel.config.js`, or creates the file |
+| Vite | `kbach-react` | Adds `kbach()` to `vite.config.ts` and `import './kbach.css'` to your entry file |
+| Next.js | `kbach-react` | Adds the plugin to `postcss.config.js` and the markers to `globals.css` |
+| Expo | `kbach-react-native` | Adds the Babel plugin to `babel.config.js`, or creates the file |
 
 In a React Native app without Expo, `init` changes nothing and says how to add Expo (`npx install-expo-modules@latest`).
 
 The questions are how [dark mode](/dark-mode) should switch (Vite and Next.js only; on a phone it follows the device), and whether to add Kbach's rules for AI assistants (see [ai](#ai)). It writes `kbach.config.js` only if you pick something other than following the system, and the file doesn't exist yet. Press Ctrl+C at a question and nothing has changed.
 
-In a monorepo, name the app: `npx @kbach/cli init apps/web`. Run at the root, it lists the apps it found and asks which one.
+In a monorepo, name the app: `npx kbach-cli init apps/web`. Run at the root, it lists the apps it found and asks which one.
 
 Edits keep your existing formatting and comments. If a config file has a shape the CLI doesn't recognize, it changes nothing and prints the snippet to add by hand. Running `init` again on a project that's set up changes nothing.
 
 ## doctor
 
 ```sh
-npx @kbach/cli doctor
+npx kbach-cli doctor
 ```
 
 `doctor` only reads. It checks that:
@@ -52,7 +52,7 @@ It exits with code `0` when everything passes and `1` when something fails, so i
 ## ai {#ai}
 
 ```sh
-npx @kbach/cli ai
+npx kbach-cli ai
 ```
 
 It writes [Kbach's rules](/ai-assistants) into the files that AI assistants read:
@@ -77,7 +77,7 @@ kbach <init|doctor|ai> [folder] [--dry-run] [-y|--yes] [--pm <npm|pnpm|yarn|bun>
 | `--pm` | The package manager to use. By default it's detected from the lockfile |
 | `--cwd` | Run in another folder, the same as naming it after the command: `--cwd apps/web` |
 | `--json` | `doctor` only: print the results as JSON |
-| `-h`, `--help` | Show the help. `npx @kbach/cli help init` explains one command |
+| `-h`, `--help` | Show the help. `npx kbach-cli help init` explains one command |
 | `-v`, `--version` | Show the version |
 
 Without a terminal, in CI for example, `init` takes the default answers on its own and says so. If it can't tell which framework a project uses, it stops rather than guess. A mistyped command or option exits with code `2` and suggests the one you probably meant.
@@ -85,6 +85,6 @@ Without a terminal, in CI for example, `init` takes the default answers on its o
 ## Install it globally
 
 ```sh
-npm install -g @kbach/cli
+npm install -g kbach-cli
 kbach doctor
 ```

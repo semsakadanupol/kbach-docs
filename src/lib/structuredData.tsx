@@ -33,7 +33,7 @@ export function siteJsonLd(): object | null {
         name: 'Kbach',
         url: SITE + '/',
         logo: SITE + '/kbach-logo-256.png',
-        sameAs: [GITHUB, 'https://www.npmjs.com/package/@kbach/react'],
+        sameAs: [GITHUB, 'https://www.npmjs.com/package/kbach-react'],
       },
       {
         '@type': 'SoftwareSourceCode',

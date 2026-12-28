@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { KBACH_VERSION } from '../lib/docs';
 import { leave } from '../lib/leave';
 import { BASE, IS_OLD, loadVersions, pageIn, type Version } from '../lib/versions';

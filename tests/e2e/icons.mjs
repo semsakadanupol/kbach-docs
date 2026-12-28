@@ -1,10 +1,10 @@
-// Kbach's icons (@kbach/icons), in real Chromium:
+// Kbach's icons (kbach-icons), in real Chromium:
 //
 // - the Icons page: it says how to set them up and use them, lists no icons (Kbach icons, linked
 //   once, has them), and its examples' <kb-icon> draw (Preview defines the element)
 // - its brand logos: the examples' <kb-brand> draw, in full color where the brand has it; the
 //   site serves kb-brands.js
-// - every example draws its icons in the playground: React's <Icon> (@kbach/icons/react), React
+// - every example draws its icons in the playground: React's <Icon> (kbach-icons/react), React
 //   Native's on the phone build through the react-native-svg stand-in, and a plain page's
 //   <kb-icon> from the package's CDN script, which the preview loads from this site
 // - an icon's classes size and color it in each kind, and fill-current makes it solid

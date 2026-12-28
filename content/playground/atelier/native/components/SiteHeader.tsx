@@ -1,4 +1,4 @@
-import { Icon } from '@kbach/icons/react-native';
+import { Icon } from 'kbach-icons/react-native';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PARTS, type Part } from '../data/parts';

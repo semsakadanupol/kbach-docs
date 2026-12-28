@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { clsx } from '@kbach/react';
-import { Icon } from '@kbach/icons/react';
+import { clsx } from 'kbach-react';
+import { Icon } from 'kbach-icons/react';
 
 import { clock, count } from '../lib/time';
 import { Cover } from './Cover';

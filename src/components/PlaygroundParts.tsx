@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { preloadEditor } from './CodeEditor';
 import type { EditorHandle, EditorStatus } from './KbachEditor';
 import { useTouch } from '../lib/browser';

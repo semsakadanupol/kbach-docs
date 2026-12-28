@@ -6,8 +6,8 @@
 //
 //   node tests/example-classes.mjs [id]
 import { readFileSync } from 'node:fs';
-import { generate_css, expand_groups } from '@kbach/core-engine/node';
-import { withColorVariables } from '@kbach/react/tools';
+import { generate_css, expand_groups } from 'kbach-core-engine/node';
+import { withColorVariables } from 'kbach-react/tools';
 import { parseConfig, themeFromConfig } from '../src/playground/config.ts';
 import { listExamples } from '../scripts/example-folder.cjs';
 

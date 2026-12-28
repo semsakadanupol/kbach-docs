@@ -1,4 +1,4 @@
-/** @type {import('@kbach/react').KbachConfig} */
+/** @type {import('kbach-react').KbachConfig} */
 module.exports = {
   // 'class' (the preview's moon button), 'attribute' or 'media'
   darkMode: 'class',

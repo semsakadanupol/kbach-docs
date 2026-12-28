@@ -42,7 +42,7 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
 // the setup command: Copy copies it
 {
   const init = await p.$eval('[data-init]', (c) => c.textContent);
-  check(init === 'npx @kbach/cli init', 'the hero gives the setup command (' + init + ')');
+  check(init === 'npx kbach-cli init', 'the hero gives the setup command (' + init + ')');
   await p.click('[data-init] + button[aria-label="Copy code"]');
   await p.waitForTimeout(200);
   check((await p.evaluate(() => navigator.clipboard.readText())) === init, 'Copy copies it');
@@ -53,8 +53,8 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
 // up.
 {
   const require = createRequire(import.meta.url);
-  const engine = require('@kbach/core-engine/node');
-  const { defaultTheme } = require('@kbach/react');
+  const engine = require('kbach-core-engine/node');
+  const { defaultTheme } = require('kbach-react');
   const theme = JSON.stringify(defaultTheme);
   const shown = await p.evaluate(() => ({
     words: [...document.querySelectorAll('[data-word] code')].map((c) => c.textContent),
@@ -66,7 +66,7 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
   check(shown.words.length === 6 && unknown.length === 0, 'the class read word by word: six words the engine knows ' + JSON.stringify(shown.words) + (unknown.length ? ' unknown: ' + unknown : ''));
   // the terminal: the build plugin's own wording, and the engine's own suggestion
   // (the built plugin writes the two dashes as escapes: \u2014 and \u2013)
-  const source = readFileSync(require.resolve('@kbach/react/vite'), 'utf-8').replace(/\\u2014/g, '—').replace(/\\u2013/g, '–');
+  const source = readFileSync(require.resolve('kbach-react/vite'), 'utf-8').replace(/\\u2014/g, '—').replace(/\\u2013/g, '–');
   check(
     shown.terminal.includes('Unknown class bg-blue-600 — did you mean bg-blue-7? Kbach color shades run 1–12, not 50–950.') &&
       engine.suggest_class('bg-blue-600', theme) === 'bg-blue-7' &&
@@ -96,8 +96,8 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
 // the icons: each look and the logos, the package's own drawings and counts, each opening the icons page on it
 {
   const require = createRequire(import.meta.url);
-  const { iconNames } = require('@kbach/icons');
-  const { brandNames } = require('@kbach/icons/brands');
+  const { iconNames } = require('kbach-icons');
+  const { brandNames } = require('kbach-icons/brands');
   const t = await ctx.newPage();
   await t.goto(BASE + '/', { waitUntil: 'networkidle' });
   const rows = await t.$$eval('[data-icon-row]', (rs) => rs.map((r) => [r.querySelector('a > span').textContent, r.querySelector('a').getAttribute('href'), r.querySelectorAll('svg').length].join(' ')));
@@ -584,7 +584,7 @@ for (const [w, beside] of [[1440, true], [1024, true], [390, false]]) {
     await t.hover('[data-package="native"]');
     await t.waitForTimeout(350);
     const native = await lit();
-    check(native.lines === 3 && native.says.includes('React Native and Expo'), 'pointing at @kbach/react-native lights it and its two setups (3 lines) ' + JSON.stringify(native));
+    check(native.lines === 3 && native.says.includes('React Native and Expo'), 'pointing at kbach-react-native lights it and its two setups (3 lines) ' + JSON.stringify(native));
     await t.mouse.move(5, 5);
     await t.waitForTimeout(350);
     check((await lit()).lines === 0, 'and moving away puts the map back');

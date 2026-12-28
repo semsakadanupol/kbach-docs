@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { clsx, defaultTheme } from "@kbach/react";
+import { clsx, defaultTheme } from "kbach-react";
 import { KBACH_VERSION } from "../lib/docs";
 import { SiteLink } from "./SiteLink";
 import { CopyButton } from "./CopyButton";
@@ -43,7 +43,7 @@ const PLATFORMS: { brand: Brand; name: string; text: string; command: string; pr
     name: "React (web)",
     text: "With Vite or Next.js. You get one small CSS file when you build, and nothing else runs.",
     prompt: "$",
-    command: "npm install @kbach/react",
+    command: "npm install kbach-react",
     href: "/web",
     link: "Set up React",
   },
@@ -52,7 +52,7 @@ const PLATFORMS: { brand: Brand; name: string; text: string; command: string; pr
     name: "React Native",
     text: "With Expo, on Android and iOS. The same class names, on real native views.",
     prompt: "$",
-    command: "npm install @kbach/react-native",
+    command: "npm install kbach-react-native",
     href: "/react-native",
     link: "Set up React Native",
   },
@@ -61,14 +61,14 @@ const PLATFORMS: { brand: Brand; name: string; text: string; command: string; pr
     name: "Plain HTML",
     text: "One script tag. Nothing to install and nothing to build.",
     prompt: "<>",
-    command: '<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>',
+    command: '<script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>',
     href: "/plain-html",
     link: "Use the script",
   },
 ];
 
 /** The class names and commands the home page's sentences mention. */
-const CODE_IN_TEXT = /(bg-blue-\d+|npm run dev|npx @kbach\/cli ai)/;
+const CODE_IN_TEXT = /(bg-blue-\d+|npm run dev|npx kbach-cli ai)/;
 
 /** A sentence with its class names and commands in code type, each kept on one line (a phone broke bg- / blue-1). */
 function withCode(text: string): ReactNode[] {
@@ -88,10 +88,10 @@ const CATCHERS = [
   "In the terminal, while npm run dev runs.",
   "In VS Code, while you type, with a fix in one click.",
   "In the playground, which can fix a whole page at once.",
-  "By your AI assistant, once npx @kbach/cli ai has taught it.",
+  "By your AI assistant, once npx kbach-cli ai has taught it.",
 ];
 
-export const INIT_COMMAND = "npx @kbach/cli init";
+export const INIT_COMMAND = "npx kbach-cli init";
 
 // ---------------------------------------------------------------------------
 
@@ -255,7 +255,7 @@ function PaletteStrip() {
   );
 }
 
-/** The icons section's pictures, drawn on the server (src/app/_site/home.tsx): importing @kbach/icons here would put the whole set in this page's script. */
+/** The icons section's pictures, drawn on the server (src/app/_site/home.tsx): importing kbach-icons here would put the whole set in this page's script. */
 export type IconRows = { icons: number; logos: number; rows: { label: string; href: string; svgs: string[] }[] };
 
 /** The same icons in each look, line under line, then the logos. A line opens the icons page on that look. */

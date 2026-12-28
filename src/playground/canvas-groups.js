@@ -1,9 +1,9 @@
 // Runs inside the playground canvas (imported ?raw and inlined before canvas-runtime.js). Classes
 // the page writes while it runs (React's className, classList, the morphed body) may hold groups
 // like `hover:(bg-blue-7 underline)`; this writes them flat before the browser paints, as
-// @kbach/browser does on a real page.
+// kbach-browser does on a real page.
 //
-// The same rules as @kbach/react/tools' classesWithOffsets and the engine's groups.rs, without the
+// The same rules as kbach-react/tools' classesWithOffsets and the engine's groups.rs, without the
 // offsets. tests/groups.mjs runs this file against the engine's expand_groups.
 var __kbFlatClasses = (function () {
   /** Whitespace-separated pieces of s[from..to) outside every (…) and […]. */

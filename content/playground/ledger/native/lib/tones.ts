@@ -1,4 +1,4 @@
-import { clsx } from '@kbach/react-native';
+import { clsx } from 'kbach-react-native';
 import type { Tone } from './data';
 
 // The one place that names the tones' colors. Each class is written out whole in the clsx call:

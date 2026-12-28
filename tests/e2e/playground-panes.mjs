@@ -1,5 +1,5 @@
 // Where the code and the result go (from the menu), waiting for Run, and turning the phone.
-import { iconSvg } from '@kbach/icons';
+import { iconSvg } from 'kbach-icons';
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
 import { menu, menuEntries } from './studio.js';

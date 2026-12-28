@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Polygon, Rect } from 'react-native-svg';
-import { clsx, useColors, useTheme } from '@kbach/react-native';
+import { clsx, useColors, useTheme } from 'kbach-react-native';
 
 import { Sky } from './Sky';
 import { Sun } from './Sun';

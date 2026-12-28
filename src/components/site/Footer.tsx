@@ -22,11 +22,11 @@ const FOOTER_LINKS: { title: string; links: { label: string; href: string }[] }[
   {
     title: 'Packages',
     links: [
-      { label: '@kbach/react', href: '/react-api' },
-      { label: '@kbach/react-native', href: '/react-native-api' },
-      { label: '@kbach/browser', href: '/browser-api' },
-      { label: '@kbach/cli', href: '/cli' },
-      { label: '@kbach/icons', href: '/icons' },
+      { label: 'kbach-react', href: '/react-api' },
+      { label: 'kbach-react-native', href: '/react-native-api' },
+      { label: 'kbach-browser', href: '/browser-api' },
+      { label: 'kbach-cli', href: '/cli' },
+      { label: 'kbach-icons', href: '/icons' },
     ],
   },
   {
@@ -116,7 +116,7 @@ export function Footer() {
               Released under the MIT License.
             </a>
           </p>
-          <p className="font-mono text-xs">@kbach/react {KBACH_VERSION}</p>
+          <p className="font-mono text-xs">kbach-react {KBACH_VERSION}</p>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="text-xs font-semibold tracking-[0.08em] text-ink uppercase">Built with</p>

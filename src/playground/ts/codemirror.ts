@@ -66,7 +66,7 @@ const KIND: Record<string, string> = {
 
 /**
  * TypeScript's suggestions where the cursor is: names in scope, members after a dot, exports of
- * '@kbach/react' and 'react' (picking one that isn't imported yet adds its import, as VS Code
+ * 'kbach-react' and 'react' (picking one that isn't imported yet adds its import, as VS Code
  * does), JSX attributes, string values a parameter takes. `inClassText`: Kbach's own, instead.
  */
 export function tsCompletions(inClassText: (state: EditorState, pos: number) => boolean) {
@@ -240,7 +240,7 @@ const signaturePlugin = ViewPlugin.fromClass(
 
 /**
  * F12: where the name under the cursor is defined. In the reader's own files, the cursor goes
- * there (`onOpen` opens another file); a library's (React, @kbach/react) is named in `onExternal`.
+ * there (`onOpen` opens another file); a library's (React, kbach-react) is named in `onExternal`.
  */
 export async function goToDefinition(view: EditorView, onOpen: (path: string, from: number, to: number) => void, onExternal: (text: string) => void) {
   const path = await synced(view.state);

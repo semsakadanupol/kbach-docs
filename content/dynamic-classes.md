@@ -47,7 +47,7 @@ const BADGE = {
 It joins classes, and leaves out what's false:
 
 ```tsx
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 
 <button className={clsx('rounded-lg px-4 py-2', wide && 'w-full', { 'opacity-50': busy })} />
 ```
@@ -73,13 +73,13 @@ For a color someone picks, or how far a bar has got, no class is needed. Use a s
 `kb()` makes the CSS in the browser, for a class that nobody could know before:
 
 ```tsx title="main.tsx"
-import { initKbach } from '@kbach/react';
+import { initKbach } from 'kbach-react';
 
 await initKbach(); // once, before the first kb()
 ```
 
 ```tsx
-import { kb } from '@kbach/react';
+import { kb } from 'kbach-react';
 
 <span className={kb('bg-' + color + '-2 text-' + color + '-10')}>New</span>;
 ```
@@ -88,4 +88,4 @@ It downloads the engine, about 230 KB. Try the other ways first.
 
 ### For every className {#every-classname-at-runtime}
 
-Set `"jsxImportSource": "@kbach/react"` in `tsconfig.json`, and every `className` goes through `kb()`. Few apps need it.
+Set `"jsxImportSource": "kbach-react"` in `tsconfig.json`, and every `className` goes through `kb()`. Few apps need it.

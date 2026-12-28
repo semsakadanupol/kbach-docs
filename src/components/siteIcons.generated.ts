@@ -1,4 +1,4 @@
-// Written by scripts/site-icons.mjs from @kbach/icons. Don't edit by hand.
+// Written by scripts/site-icons.mjs from kbach-icons. Don't edit by hand.
 // What goes inside each <svg>; $id stands for an id of its own, for the masks.
 
 export const SITE_ICONS = {

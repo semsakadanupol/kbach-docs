@@ -1,4 +1,4 @@
-/** @type {import('@kbach/react-native').KbachConfig} */
+/** @type {import('kbach-react-native').KbachConfig} */
 module.exports = {
   darkMode: 'class',
   extend: {

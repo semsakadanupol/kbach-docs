@@ -1,4 +1,4 @@
-// Written by scripts/site-icons.mjs from @kbach/icons. Don't edit by hand.
+// Written by scripts/site-icons.mjs from kbach-icons. Don't edit by hand.
 // Each icon's own motion, as CSS. Only src/lib/iconMotion.ts loads this, when an icon plays.
 
 export const SITE_MOTIONS: Record<string, string> = {

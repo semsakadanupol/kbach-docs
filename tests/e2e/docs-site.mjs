@@ -36,7 +36,7 @@ async function unstyled() {
       if (typeof c === 'string') c.split(/\s+/).forEach((t) => t && tokens.add(t));
     });
     // cm-* and ͼ* are CodeMirror's own classes, styled through adoptedStyleSheets
-    // kb-all, kb-i0…: @kbach/icons marks every part of a moving icon, and only the parts that move have a rule
+    // kb-all, kb-i0…: kbach-icons marks every part of a moving icon, and only the parts that move have a rule
     return [...tokens].filter((t) => !IGNORE.has(t) && !t.startsWith('group/') && !/^(cm-|ͼ|kb-(all|i\d+)$)/.test(t) && !text.includes('.' + CSS.escape(t)));
   });
 }
@@ -93,7 +93,7 @@ check((await codeTabs.nth(1).getAttribute('aria-selected')) === 'true' && code.i
 // copy button
 await page.locator('button[aria-label="Copy code"]').first().click();
 const clip = await page.evaluate(() => navigator.clipboard.readText());
-check(clip.includes('@kbach/'), 'copy button copies the code (' + clip.slice(0, 40) + ')');
+check(clip.includes('kbach-'), 'copy button copies the code (' + clip.slice(0, 40) + ')');
 
 // setup picker: one page, four setups
 const setups = await page.$$eval('[role="tablist"][aria-label="Choose your setup"] [role="tab"]', (els) => els.map((e) => e.textContent));

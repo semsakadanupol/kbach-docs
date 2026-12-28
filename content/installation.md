@@ -4,7 +4,7 @@ description: Pick what you make, and follow three short steps. Or run one comman
 ---
 
 ```sh
-npx @kbach/cli init
+npx kbach-cli init
 ```
 
 Run this in your project's folder. It finds out what kind of project it is, shows you its plan, and sets Kbach up. Vite, Next.js and Expo work. To do it by hand, pick a tab below.
@@ -30,19 +30,19 @@ Then go into its folder: `cd my-app`.
 ## Install the package {#vite-install}
 
 ```sh tab="npm"
-npm install @kbach/react
+npm install kbach-react
 ```
 
 ```sh tab="pnpm"
-pnpm add @kbach/react
+pnpm add kbach-react
 ```
 
 ```sh tab="yarn"
-yarn add @kbach/react
+yarn add kbach-react
 ```
 
 ```sh tab="bun"
-bun add @kbach/react
+bun add kbach-react
 ```
 
 ## Add the plugin {#vite-plugin}
@@ -52,7 +52,7 @@ It finds the classes in your files and writes their CSS.
 ```ts title="vite.config.ts" {3,6}
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { kbach } from '@kbach/react/vite';
+import { kbach } from 'kbach-react/vite';
 
 export default defineConfig({
   plugins: [kbach(), react()],
@@ -95,26 +95,26 @@ Kbach is a PostCSS plugin here. Any other project that uses PostCSS is set up th
 ## Install the package {#next-install}
 
 ```sh tab="npm"
-npm install @kbach/react
+npm install kbach-react
 ```
 
 ```sh tab="pnpm"
-pnpm add @kbach/react
+pnpm add kbach-react
 ```
 
 ```sh tab="yarn"
-yarn add @kbach/react
+yarn add kbach-react
 ```
 
 ```sh tab="bun"
-bun add @kbach/react
+bun add kbach-react
 ```
 
 ## Add the PostCSS plugin {#next-plugin}
 
 ```js title="postcss.config.js"
 module.exports = {
-  plugins: { '@kbach/react/postcss': {} },
+  plugins: { 'kbach-react/postcss': {} },
 };
 ```
 
@@ -143,7 +143,7 @@ export default function Page() {
 
 ```ts title="next.config.ts"
 import type { NextConfig } from 'next';
-import { withKbach } from '@kbach/react/next';
+import { withKbach } from 'kbach-react/next';
 
 const nextConfig: NextConfig = {
   // your options
@@ -163,19 +163,19 @@ For Expo: Expo Go, your own builds on Android and iOS, and Expo Web. There's no 
 ## Install the package {#rn-install}
 
 ```sh tab="npm"
-npm install @kbach/react-native
+npm install kbach-react-native
 ```
 
 ```sh tab="pnpm"
-pnpm add @kbach/react-native
+pnpm add kbach-react-native
 ```
 
 ```sh tab="yarn"
-yarn add @kbach/react-native
+yarn add kbach-react-native
 ```
 
 ```sh tab="bun"
-bun add @kbach/react-native
+bun add kbach-react-native
 ```
 
 A React Native app without Expo needs it first: `npx install-expo-modules@latest`.
@@ -189,7 +189,7 @@ module.exports = function (api) {
   api.cache(true);
   return {
     presets: ['babel-preset-expo'],
-    plugins: ['@kbach/react-native/babel-plugin'],
+    plugins: ['kbach-react-native/babel-plugin'],
   };
 };
 ```
@@ -233,7 +233,7 @@ Next: [what's different on a phone](/react-native).
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
+    <script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>
   </head>
   <body class="bg-gray-1 p-8">
     <h1 class="text-3xl font-bold text-blue-6">Hello, Kbach</h1>
@@ -250,7 +250,7 @@ Your own colors, a dark mode button, and choosing a version: [Plain HTML](/plain
 ## Did it work? {#check-your-setup}
 
 ```sh
-npx @kbach/cli doctor
+npx kbach-cli doctor
 ```
 
 It checks your setup and says what's missing. It changes nothing.

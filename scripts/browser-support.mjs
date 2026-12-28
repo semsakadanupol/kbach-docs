@@ -7,8 +7,8 @@
 // Part of `dev` and `build`:
 //   node scripts/browser-support.mjs
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { generate_css, resolve_style_json } from '@kbach/core-engine/node';
-import { defaultTheme } from '@kbach/react';
+import { generate_css, resolve_style_json } from 'kbach-core-engine/node';
+import { defaultTheme } from 'kbach-react';
 import { expandClasses } from '../src/reference/expand.ts';
 import { worksOnNative } from '../src/reference/native.ts';
 import { prettyRules, swatchColor } from '../src/reference/prettyCss.ts';

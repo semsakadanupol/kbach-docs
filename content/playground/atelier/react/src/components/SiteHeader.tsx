@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Icon } from '@kbach/icons/react';
-import { clsx } from '@kbach/react';
+import { Icon } from 'kbach-icons/react';
+import { clsx } from 'kbach-react';
 
 const PARTS = ['Work', 'Approach', 'Journal', 'Contact'];
 

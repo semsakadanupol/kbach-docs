@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode, RefObject } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { BROWSER_BAR, BUTTON_BAR, buttonsOnSide, cornerRadius, deviceInsets, threeButtons, type DeviceId, type DeviceSystem, type NavMode, type Screen } from '../playground/devices';
 import { ArrowLeftIcon, ArrowRightIcon, ReloadIcon } from './icons';
 

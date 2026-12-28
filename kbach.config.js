@@ -4,7 +4,7 @@ const FRAUNCES =
 
 // Colors come from the Kbach logo: the gold of the letter and the
 // blue-gray slate behind it.
-/** @type {import('@kbach/react').KbachConfig} */
+/** @type {import('kbach-react').KbachConfig} */
 module.exports = {
   darkMode: 'class',
   extend: {

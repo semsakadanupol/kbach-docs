@@ -1,4 +1,4 @@
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 
 /**
  * An album cover with no picture: gradients and a few shapes, one design per art. className is

@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 
-// The installed @kbach/react's version, for the header, the footer and the playground (lib/docs.ts).
-const kbachVersion: string = JSON.parse(readFileSync(path.join(process.cwd(), "node_modules/@kbach/react/package.json"), "utf8")).version;
+// The installed kbach-react's version, for the header, the footer and the playground (lib/docs.ts).
+const kbachVersion: string = JSON.parse(readFileSync(path.join(process.cwd(), "node_modules/kbach-react/package.json"), "utf8")).version;
 
 /**
  * The docs build to plain static files in out/, one HTML file per page.

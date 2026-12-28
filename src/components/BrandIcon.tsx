@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { MARK_COLORS } from './brandMarks.generated';
 import { asset } from '../lib/versions';
 

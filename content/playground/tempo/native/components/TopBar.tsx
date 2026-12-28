@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
-import { Icon } from '@kbach/icons/react-native';
+import { Icon } from 'kbach-icons/react-native';
 import { PLAYLIST } from '../lib/tracks';
 
 /** The playlist's name, above the songs that scroll. On a narrow screen its menu button opens the

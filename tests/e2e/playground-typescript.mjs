@@ -1,7 +1,7 @@
 // The playground's TypeScript service, as VS Code's: completion with auto-imports, hover with docs,
 // type errors in .tsx, signature help, F2 rename, F12 go to definition, members after a dot, and
-// kbach.config.js's keys from @kbach/react's KbachConfig type. All from the real TypeScript,
-// @types/react and @kbach/react's own .d.ts (src/playground/ts/).
+// kbach.config.js's keys from kbach-react's KbachConfig type. All from the real TypeScript,
+// @types/react and kbach-react's own .d.ts (src/playground/ts/).
 import { chromium } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
 import { menu, openFile } from './studio.js';
@@ -12,7 +12,7 @@ const p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
 const errors = pageErrors(p);
 
 const page = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>React page</title>\n  </head>\n  <body>\n    <div id="root"></div>\n  </body>\n</html>\n';
-const app = `import { clsx } from '@kbach/react';
+const app = `import { clsx } from 'kbach-react';
 
 function double(n: number) {
   return n * 2;
@@ -50,22 +50,22 @@ const waitFor = async (fn, ms = 6000) => {
 const marked = await waitFor(() => p.$$eval('.cm-editor:visible .cm-lintRange-error', (els) => els.map((e) => e.textContent)).then((m) => (m.length ? m : null)));
 check(JSON.stringify(marked) === '["wrong"]', 'a type error is underlined: ' + JSON.stringify(marked));
 
-// --- hover: clsx's signature and its docs, from @kbach/react's own .d.ts
+// --- hover: clsx's signature and its docs, from kbach-react's own .d.ts
 const clsxBox = await (await p.$('.cm-editor:visible .cm-line:has-text("className") >> text=clsx')).boundingBox();
 await p.mouse.move(clsxBox.x + 10, clsxBox.y + clsxBox.height / 2);
 const hover = await waitFor(() => p.$eval('.cm-tooltip .cm-ts-info', (e) => e.textContent).catch(() => null));
 check(/clsx\(\.\.\.inputs: ClassValue\[\]\): string/.test(hover ?? '') && /truthy/.test(hover ?? ''), 'hover shows clsx’s signature and docs: ' + (hover ?? '').slice(0, 80));
 await p.mouse.move(5, 5);
 
-// --- completion with an auto-import: useTheme from @kbach/react, added to the import line
+// --- completion with an auto-import: useTheme from kbach-react, added to the import line
 await newLineAfter('const count');
 await p.keyboard.type('const theme = useThe', { delay: 50 });
 const offered = await waitFor(() => list().then((l) => (l.some((x) => x.startsWith('useTheme')) ? l : null)));
-check(offered && /from @kbach\/react/.test(offered.find((x) => x.startsWith('useTheme'))), 'typing useThe suggests useTheme, from @kbach/react: ' + JSON.stringify((offered ?? []).slice(0, 3)));
+check(offered && /from kbach-react/.test(offered.find((x) => x.startsWith('useTheme'))), 'typing useThe suggests useTheme, from kbach-react: ' + JSON.stringify((offered ?? []).slice(0, 3)));
 await p.keyboard.press('Enter');
 await p.waitForTimeout(1500);
 const imported = (await lines())[0];
-check(imported === "import { clsx, useTheme } from '@kbach/react';" && (await lines()).some((l) => l.includes('const theme = useTheme')), 'picking it adds useTheme to the import, as VS Code does: ' + imported);
+check(imported === "import { clsx, useTheme } from 'kbach-react';" && (await lines()).some((l) => l.includes('const theme = useTheme')), 'picking it adds useTheme to the import, as VS Code does: ' + imported);
 
 // --- signature help while typing a call's arguments
 await p.keyboard.type('();', { delay: 40 });
@@ -102,7 +102,7 @@ await p.waitForTimeout(800);
 const renamed = (await lines()).join('\n');
 check(/const total = double\(2\)/.test(renamed) && /\{total \+ total\}/.test(renamed) && !/\bcount\b/.test(renamed), 'F2 renames count to total everywhere in the file');
 
-// --- kbach.config.js: its keys come from @kbach/react's KbachConfig type
+// --- kbach.config.js: its keys come from kbach-react's KbachConfig type
 await openFile(p, 'kbach.config.js');
 await p.waitForTimeout(800);
 await p.click('.cm-editor:visible .cm-line:has-text("extend: {")');

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { ChevronRightIcon } from './icons';
 
 // The side list's parts, the same in the docs (Sidebar.tsx) and the icon browser (IconsPage.tsx):

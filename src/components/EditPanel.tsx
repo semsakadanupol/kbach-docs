@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { cssForClass, isKnownClass, suggestFor } from '../playground/engine';
 import type { Trail } from '../playground/sourceMap';
 import { ChevronDownIcon, CloseIcon, CodeIcon, ResetIcon } from './icons';

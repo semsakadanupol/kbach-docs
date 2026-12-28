@@ -1,4 +1,4 @@
-import { clsx } from '@kbach/react-native';
+import { clsx } from 'kbach-react-native';
 
 // The one place that names the tones' colors. Each class is written out whole in the clsx call:
 // Kbach's build finds it there ('bg-' + tone would get no style).

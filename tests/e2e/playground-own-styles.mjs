@@ -42,7 +42,7 @@ async function kind(mode, file, page) {
       await p.waitForTimeout(800);
       await openFile(p, 'index.html');
       await p.waitForTimeout(300);
-      await p.fill(ed, '<!doctype html>\n<html>\n<head>\n<title>x</title>\n<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>\n</head>\n<body>\n<p class="mine p-4">hello</p>\n</body>\n</html>');
+      await p.fill(ed, '<!doctype html>\n<html>\n<head>\n<title>x</title>\n<script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>\n</head>\n<body>\n<p class="mine p-4">hello</p>\n</body>\n</html>');
       await hello.waitFor({ timeout: 20000 });
       await p.waitForTimeout(1200);
       check((await look()).endsWith('16px,24px'), 'html: style.css starts as the page’s basics (' + (await look()) + ')');

@@ -23,7 +23,7 @@ const methods = {
     // the first suggestion with auto-imports builds an index of every package's exports, which
     // takes a moment: build it now, before anyone is typing
     const warm = '/__warm-up.tsx';
-    const warmCode = "import React from 'react';\nimport { clsx } from '@kbach/react';\nu";
+    const warmCode = "import React from 'react';\nimport { clsx } from 'kbach-react';\nu";
     env.createFile(warm, warmCode);
     env.languageService.getCompletionsAtPosition(warm, warmCode.length, { includeCompletionsForModuleExports: true, includeCompletionsWithInsertText: true });
     env.deleteFile(warm);
@@ -65,7 +65,7 @@ const methods = {
     return {
       member: info.isMemberCompletion,
       // all of them: the DOM alone has thousands of globals, and a cut-off list lost the
-      // auto-imports (useTheme from @kbach/react), which come last
+      // auto-imports (useTheme from kbach-react), which come last
       entries: info.entries.map((c) => ({
         name: c.name,
         kind: c.kind,

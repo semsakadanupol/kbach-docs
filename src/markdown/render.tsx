@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import type { Block, Inline } from './parse';
 import { CodeBlock, CodeTabs } from '../components/CodeBlock';
 import { Preview } from '../components/Preview';

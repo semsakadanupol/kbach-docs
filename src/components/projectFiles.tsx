@@ -121,7 +121,7 @@ export function kindFiles(o: { mode: PlaygroundMode; lang: ScriptLang; setup: Se
   const generated: ProjectFile[] = [
     // (React Native: no CSS; the preview already draws its style objects)
     ...(native ? [] : [{ id: 'css' as const, name: react ? 'src/kbach.css' : 'kbach.css', icon: fileIcon('#', '#519aba'), title: 'The CSS Kbach generated for your classes (read-only)' }]),
-    { id: 'native', name: 'native-styles.js', icon: fileIcon('RN', '#58c4dc'), title: 'The style objects @kbach/react-native gives these classes on a phone (read-only)', output: true },
+    { id: 'native', name: 'native-styles.js', icon: fileIcon('RN', '#58c4dc'), title: 'The style objects kbach-react-native gives these classes on a phone (read-only)', output: true },
   ];
   return [
     ...(react

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { clsx, defaultTheme } from '@kbach/react';
+import { clsx, defaultTheme } from 'kbach-react';
 
 const FAMILIES = [
   'gray', 'slate', 'zinc', 'neutral', 'stone', 'mauve', 'olive', 'mist', 'taupe',

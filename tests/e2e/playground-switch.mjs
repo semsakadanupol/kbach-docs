@@ -272,7 +272,7 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   const doc = await saved(p);
   check((doc.match(/<html/gi) ?? []).length === 1 && (doc.match(/<body/gi) ?? []).length === 1, 'pasted page: one <html> and one <body>, not a page inside a page');
   check(doc.includes('Pasted page') && doc.includes('lang="km"') && doc.includes('<title>Mine</title>') && !doc.includes('Quiet rooms'), 'pasted page: it replaced index.html, its own lang and title kept');
-  check(doc.includes('cdn.jsdelivr.net/npm/@kbach/browser') && doc.includes('kbach.config.js') && /<script[^>]*src="script\.js"/.test(doc), 'pasted page: Kbach’s CDN setup and script.js are still loaded');
+  check(doc.includes('cdn.jsdelivr.net/npm/kbach-browser') && doc.includes('kbach.config.js') && /<script[^>]*src="script\.js"/.test(doc), 'pasted page: Kbach’s CDN setup and script.js are still loaded');
   check((await frame(p).locator('h1').first().textContent().catch(() => '')).trim() === 'Pasted page', 'pasted page: the preview shows it');
   await p.keyboard.press('Control+z');
   await p.waitForTimeout(1500);
@@ -296,7 +296,7 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await p.waitForTimeout(1500);
   const cleared = await saved(p);
   check(
-    !cleared.includes('Quiet rooms') && !cleared.includes('snippet') && cleared.includes('cdn.jsdelivr.net/npm/@kbach/browser') && cleared.includes('kbach.config.js') && /<script[^>]*src="script\.js"/.test(cleared),
+    !cleared.includes('Quiet rooms') && !cleared.includes('snippet') && cleared.includes('cdn.jsdelivr.net/npm/kbach-browser') && cleared.includes('kbach.config.js') && /<script[^>]*src="script\.js"/.test(cleared),
     'Ctrl+A, Backspace: the page is emptied, Kbach’s CDN setup and script.js kept',
   );
   // and the same text Clear all in the menu leaves

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { useTouch } from '../lib/browser';
 import { leave } from '../lib/leave';
 import { useScrollLock } from '../lib/scrollLock';

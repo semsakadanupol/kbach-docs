@@ -1,12 +1,12 @@
 // React Native mode's preview: what a phone draws. The reader's App.jsx imports from
-// 'react-native' and '@kbach/react-native' as in an Expo app, and the canvas's import map
+// 'react-native' and 'kbach-react-native' as in an Expo app, and the canvas's import map
 // (react.ts) points those at modules made here:
 //
 //   react-native-web          react-native-web itself, from esm.sh, pinned (it draws Views as divs)
 //   react-native              react-native-web, with every style first put through the docs' list
 //                             of what a phone uses (reference/native.ts): a phone ignores
 //                             `display: 'grid'`, a web font, a `16px` string, so the preview does too
-//   @kbach/react-native       the package's PHONE build (dist/index.js, the one Android and iOS
+//   kbach-react-native       the package's PHONE build (dist/index.js, the one Android and iOS
 //   …/jsx-runtime             run, with its JavaScript engine), the version this site installs.
 //                             App.jsx's JSX goes through its jsx-runtime, as the babel plugin does
 //                             in an app (compileScript's jsxImportSource)
@@ -28,11 +28,11 @@ export const RNW_VERSION = '0.21.4';
 /** The package's phone build: its entry files and the files they share, by the name require() uses. */
 const loadPackage = () =>
   Promise.all([
-    import('../../node_modules/@kbach/react-native/dist/index.js?raw'),
-    import('../../node_modules/@kbach/react-native/dist/jsx-runtime.js?raw'),
-    import('../../node_modules/@kbach/react-native/dist/theme.js?raw'),
-    import('../../node_modules/@kbach/react-native/dist/darkModeStore.js?raw'),
-    import('../../node_modules/@kbach/react-native/dist/dynamicTokens.js?raw'),
+    import('../../node_modules/kbach-react-native/dist/index.js?raw'),
+    import('../../node_modules/kbach-react-native/dist/jsx-runtime.js?raw'),
+    import('../../node_modules/kbach-react-native/dist/theme.js?raw'),
+    import('../../node_modules/kbach-react-native/dist/darkModeStore.js?raw'),
+    import('../../node_modules/kbach-react-native/dist/dynamicTokens.js?raw'),
   ]).then(([index, jsxRuntime, theme, darkModeStore, dynamicTokens]) => ({
     './index': index.default,
     './jsx-runtime': jsxRuntime.default,
@@ -213,7 +213,7 @@ function phoneCore(files: Record<string, string>, config: object): string {
     '  if (id in __outside) return __outside[id];',
     "  const key = id.replace(/\\.js$/, '');",
     '  if (!__loaded[key]) {',
-    "    if (!__files[key]) throw new Error('@kbach/react-native in the playground has no ' + id);",
+    "    if (!__files[key]) throw new Error('kbach-react-native in the playground has no ' + id);",
     '    const module = (__loaded[key] = { exports: {} });',
     '    __files[key](module.exports, module, __require);',
     '  }',
@@ -330,16 +330,16 @@ export async function nativeImports(config: object): Promise<Record<string, stri
   const files = await loadPackage();
   const core = dataUrl(phoneCore(files, config));
   const reexport = (from: string, names: string[]) =>
-    dataUrl("import { " + from + " as __m } from '@kbach/react-native/__phone';\nexport const { " + names.join(', ') + ' } = __m;\nexport default __m;');
+    dataUrl("import { " + from + " as __m } from 'kbach-react-native/__phone';\nexport const { " + names.join(', ') + ' } = __m;\nexport default __m;');
   const jsx = reexport('jsxRuntime', ['jsx', 'jsxs', 'Fragment']);
   return {
     // (external: it uses the import map's React, the canvas's one copy)
     'react-native-web': 'https://esm.sh/react-native-web@' + RNW_VERSION + '?external=react,react-dom',
     'react-native': dataUrl(phoneReactNative()),
-    '@kbach/react-native/__phone': core,
-    '@kbach/react-native': reexport('index', exportNames(files['./index'])),
-    '@kbach/react-native/jsx-runtime': jsx,
-    '@kbach/react-native/jsx-dev-runtime': jsx,
+    'kbach-react-native/__phone': core,
+    'kbach-react-native': reexport('index', exportNames(files['./index'])),
+    'kbach-react-native/jsx-runtime': jsx,
+    'kbach-react-native/jsx-dev-runtime': jsx,
     'react-native-safe-area-context': dataUrl(safeAreaContext()),
   };
 }

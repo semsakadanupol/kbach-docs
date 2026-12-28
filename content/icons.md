@@ -24,11 +24,11 @@ An icon is as big as the text around it, and has its color. `size-7` and `text-r
 ### React {#react}
 
 ```sh
-npm install @kbach/icons
+npm install kbach-icons
 ```
 
 ```jsx
-import { Icon } from '@kbach/icons/react';
+import { Icon } from 'kbach-icons/react';
 
 <Icon name="home" className="size-5 text-gray-7" />
 ```
@@ -36,12 +36,12 @@ import { Icon } from '@kbach/icons/react';
 ### React Native {#react-native}
 
 ```sh
-npm install @kbach/icons
+npm install kbach-icons
 npx expo install react-native-svg
 ```
 
 ```jsx
-import { Icon } from '@kbach/icons/react-native';
+import { Icon } from 'kbach-icons/react-native';
 
 <Icon name="home" className="size-6 text-gray-12 dark:text-white" />
 ```
@@ -53,8 +53,8 @@ Always give an icon a `text-*` class here, with one for `dark:`. A phone has no 
 One more script, after Kbach's:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
-<script src="https://cdn.jsdelivr.net/npm/@kbach/icons"></script>
+<script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>
+<script src="https://cdn.jsdelivr.net/npm/kbach-icons"></script>
 
 <kb-icon name="home" class="size-5 text-gray-7"></kb-icon>
 ```
@@ -224,14 +224,14 @@ For sign-in buttons, share buttons and footers. `mono` has the text's color, `br
 ```
 
 ```jsx
-import { BrandIcon } from '@kbach/icons/brands/react'; // or '@kbach/icons/brands/react-native'
+import { BrandIcon } from 'kbach-icons/brands/react'; // or 'kbach-icons/brands/react-native'
 
 <BrandIcon name="github" className="size-6" title="GitHub" />
 <BrandIcon name="whatsapp" variant="badge" className="size-10" />
 ```
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@kbach/icons/dist/kb-brands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/kbach-icons/dist/kb-brands.js"></script>
 
 <kb-brand name="youtube" variant="brand" label="YouTube"></kb-brand>
 ```
@@ -255,8 +255,8 @@ An icon that isn't in a button, but means something, gets a name too: `title="Ne
 `iconSvg()` gives you an icon as text, for an email, a file, or HTML that your server makes:
 
 ```js
-import { iconSvg } from '@kbach/icons';
-import { brandSvg } from '@kbach/icons/brands';
+import { iconSvg } from 'kbach-icons';
+import { brandSvg } from 'kbach-icons/brands';
 
 iconSvg('bell', { variant: 'solid', color: '#e11d48' }); // '<svg xmlns=…'
 brandSvg('github', 'mono');
@@ -271,7 +271,7 @@ It takes `animate` too, if the page has the animations' CSS: `ICON_MOTION_CSS`, 
 In React, the animations' CSS comes with the first icon that moves. To have it from the start, put it in the page yourself:
 
 ```jsx
-import { ICON_MOTION_CSS } from '@kbach/icons';
+import { ICON_MOTION_CSS } from 'kbach-icons';
 
 <style>{ICON_MOTION_CSS}</style>
 ```

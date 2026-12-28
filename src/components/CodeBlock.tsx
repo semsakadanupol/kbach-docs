@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { highlight, type TokenType } from '../markdown/highlight';
 import type { CodeBlock as CodeBlockData } from '../markdown/parse';
 import { FileIcon, TerminalIcon } from './icons';

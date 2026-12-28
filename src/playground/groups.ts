@@ -1,4 +1,4 @@
-import { classesWithOffsets } from '@kbach/react/tools';
+import { classesWithOffsets } from 'kbach-react/tools';
 
 // Variant groups in the playground: `p-4 hover:(bg-blue-7 underline)` is read as `p-4
 // hover:bg-blue-7 hover:underline` everywhere the playground reads classes, as a real build or page

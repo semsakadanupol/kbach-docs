@@ -81,7 +81,7 @@ After any of these: `bg-` `text-` `border-` `divide-` `outline-` `ring-` `shadow
 A chart needs a color, not a class. `useColors()` has them all:
 
 ```tsx
-import { useColors } from '@kbach/react'; // or '@kbach/react-native'
+import { useColors } from 'kbach-react'; // or 'kbach-react-native'
 
 const colors = useColors();
 colors.blue[6]; // '#3b82f6'

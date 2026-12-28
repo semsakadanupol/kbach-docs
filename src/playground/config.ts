@@ -3,7 +3,7 @@ import {
   resolveKbachConfig,
   type KbachConfig,
   type ThemeConfig,
-} from "@kbach/react";
+} from "kbach-react";
 
 // The playground's kbach.config.js: the same file a project has, which the
 // build plugin reads. It's read here as DATA, never run: a shared link carries
@@ -13,7 +13,7 @@ import {
 // page's `window.kbachConfig = { … }` (cdn.ts) is read the same way, for the
 // playground's own checks; the preview runs that one for real.
 
-export const DEFAULT_CONFIG = `/** @type {import('@kbach/react').KbachConfig} */
+export const DEFAULT_CONFIG = `/** @type {import('kbach-react').KbachConfig} */
 module.exports = {
   // 'class' (the preview's moon button), 'attribute' or 'media'
   darkMode: 'class',

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { clsx, useColors } from '@kbach/react-native';
-import { Icon } from '@kbach/icons/react-native';
+import { clsx, useColors } from 'kbach-react-native';
+import { Icon } from 'kbach-icons/react-native';
 
 /**
  * The greeting, the search and the account, above everything, in one row at any width: the search

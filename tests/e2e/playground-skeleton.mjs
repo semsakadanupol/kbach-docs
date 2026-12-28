@@ -72,7 +72,7 @@ await p.keyboard.press('Delete');
 let s = await code();
 const loadsScript = '<script type="module" src="script.js"></script>';
 check(
-  skeletonOk(s) && bodyOf(s).includes(loadsScript) && !bodyOf(s).replace(loadsScript, '').trim() && headOf(s).includes('@kbach/browser') && headOf(s).includes('kbach.config.js') && /<title>/.test(headOf(s)),
+  skeletonOk(s) && bodyOf(s).includes(loadsScript) && !bodyOf(s).replace(loadsScript, '').trim() && headOf(s).includes('kbach-browser') && headOf(s).includes('kbach.config.js') && /<title>/.test(headOf(s)),
   'select all + Delete leaves Clear all’s page: the skeleton, its meta tags and title, Kbach’s CDN setup and the script tag:\n' + s,
 );
 check(/<html lang="en">/.test(s) && /<body>/.test(s), 'and the example’s own tag attributes (its classes) go: the tags are Clear all’s');
@@ -107,7 +107,7 @@ s = await code();
 check(skeletonOk(s) && bodyOf(s).includes('<h2>replaced</h2>') && !bodyOf(s).includes('hello'), 'select all + typing replaces the content, inside <body>');
 // and Kbach stays set up: the CDN setup, kbach.config.js and the script tag, no problem shown
 check(
-  headOf(s).includes('@kbach/browser') && headOf(s).includes('kbach.config.js') && bodyOf(s).includes(loadsScript) && bodyOf(s).indexOf('<h2>replaced</h2>') < bodyOf(s).indexOf(loadsScript),
+  headOf(s).includes('kbach-browser') && headOf(s).includes('kbach.config.js') && bodyOf(s).includes(loadsScript) && bodyOf(s).indexOf('<h2>replaced</h2>') < bodyOf(s).indexOf(loadsScript),
   'select all + typing keeps Kbach’s CDN setup and the script tag, the text above the script tag',
 );
 // (a setup problem, cdnProblems / scriptProblems, marks its line in index.html)
@@ -223,7 +223,7 @@ check(scriptAfter === '' && (await inCanvas(() => document.body.children.length)
 // kbach.config.js goes back to the default too, and the page still loads it and the CDN script
 const configAfter = (await p.evaluate(() => localStorage.getItem('kbach-playground-config'))) ?? '';
 const codeAfter = (await p.evaluate(() => localStorage.getItem('kbach-playground-code'))) ?? '';
-check(/window\.kbachConfig = \{/.test(configAfter) && !/amber-6/.test(configAfter) && /REPLACES a whole section of the defaults/.test(configAfter) && codeAfter.includes('<script src="kbach.config.js"></script>') && codeAfter.includes('cdn.jsdelivr.net/npm/@kbach/browser'), 'and puts kbach.config.js back to the default (no example colors left), the page still loading it and the CDN script');
+check(/window\.kbachConfig = \{/.test(configAfter) && !/amber-6/.test(configAfter) && /REPLACES a whole section of the defaults/.test(configAfter) && codeAfter.includes('<script src="kbach.config.js"></script>') && codeAfter.includes('cdn.jsdelivr.net/npm/kbach-browser'), 'and puts kbach.config.js back to the default (no example colors left), the page still loading it and the CDN script');
 check(!(await canClear()), 'with nothing left, the menu has no Clear all');
 await p.focus(ed);
 await p.keyboard.type('<p>typed</p>');

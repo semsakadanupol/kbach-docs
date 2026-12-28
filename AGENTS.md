@@ -36,13 +36,13 @@ Kbach rules. Follow them in every class you write.
    { btn: 'px-4 py-2 rounded-lg hover:(bg-blue-7)' } and write className="btn"
    (md:btn works too; the element's own classes win over btn's).
 5. Plain HTML page: put <script>window.kbachConfig = { ... }</script> BEFORE
-   <script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>.
+   <script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>.
    A theme button calls Kbach.toggle() and needs darkMode: 'class' or
    'attribute' in that config.
-6. React with Vite: import { kbach } from '@kbach/react/vite' and add kbach()
+6. React with Vite: import { kbach } from 'kbach-react/vite' and add kbach()
    to plugins; import './kbach.css' once in the entry file. Write every class
    in full: never build one from pieces like 'bg-' + color.
-7. React Native: '@kbach/react-native/babel-plugin' must be in
+7. React Native: 'kbach-react-native/babel-plugin' must be in
    babel.config.js. On a phone there is no grid, no gradients, no filters, no
    transitions or animations, no group-*, peer-*, before: or after:. Use
    flex-row for rows (a View is a column). Values in brackets: px or rem only.
@@ -57,8 +57,8 @@ Kbach rules. Follow them in every class you write.
    - grid-cols-fit-64: as many columns as fit, no breakpoints needed.
    - anchor/menu on a button and anchored/menu anchor-bottom on its popup.
    - corner-squircle, clip-hexagon, text-gradient, text-stroke-2, ease-spring.
-9. Dark mode switches use useTheme() from '@kbach/react' or
-   '@kbach/react-native': { mode, isDark, setMode, toggle }.
+9. Dark mode switches use useTheme() from 'kbach-react' or
+   'kbach-react-native': { mode, isDark, setMode, toggle }.
 
 Full documentation: https://kbach.vercel.app
 <!-- kbach:ai-rules:end -->
@@ -68,7 +68,7 @@ Full documentation: https://kbach.vercel.app
 Live at **https://kbach.vercel.app**. A Next.js app styled with Kbach, built into plain
 files that any static host can serve.
 
-It's its own repository, checked out at `Kbach/apps/kbach-docs`. It installs `@kbach/*`
+It's its own repository, checked out at `Kbach/apps/kbach-docs`. It installs `kbach-*`
 **from the Kbach repository next to it**, not from npm: `npm run kbach:update` packs
 `core-engine`, `react`, `browser`, `react-native` and `icons` from `../../packages` into
 `kbach-packs/` (not committed) and installs them. Build those packages first; run it again
@@ -127,12 +127,12 @@ Made by scripts; run again after changing their source:
 | Files | Script |
 | :-- | :-- |
 | The headline's font, **after changing `HEADLINE` in `Landing.tsx`** | `python scripts/fonts.py` |
-| The site's own icons (`icons.tsx`), all from `@kbach/icons`: don't draw one by hand, add its name to the script. Importing the package there would put every icon in every page | `scripts/site-icons.mjs` (part of `dev` and `build`), which also writes how they move (`siteMotions.generated.ts`) |
+| The site's own icons (`icons.tsx`), all from `kbach-icons`: don't draw one by hand, add its name to the script. Importing the package there would put every icon in every page | `scripts/site-icons.mjs` (part of `dev` and `build`), which also writes how they move (`siteMotions.generated.ts`) |
 | The site's icons moving: one round of their own motion on hover, focus or a tap in any link or button, and when a `data-icon-view` block scrolls into view. `data-icon-still` keeps one out. The motions are a file of their own, fetched when the first icon plays: don't import it anywhere else | `src/lib/iconMotion.ts`; the home page's icons: `src/lib/homeIcons.json` |
-| Brand marks, from `@kbach/icons` too | `scripts/brand-marks.mjs` |
+| Brand marks, from `kbach-icons` too | `scripts/brand-marks.mjs` |
 | The share picture | `scripts/og-image.mjs` |
 | The examples' pictures, after a build | `scripts/example-thumbnails.mjs [id…]` |
-| `public/kbach/`: `@kbach/browser`'s build and `@kbach/icons`' `kb-icons.js` and `kb-brands.js`, which the playground's HTML pages load, and `html-tags.json`, what its editor suggests for `<kb-icon>` and `<kb-brand>` | `scripts/kbach-browser.mjs` (part of `dev` and `build`) |
+| `public/kbach/`: `kbach-browser`'s build and `kbach-icons`' `kb-icons.js` and `kb-brands.js`, which the playground's HTML pages load, and `html-tags.json`, what its editor suggests for `<kb-icon>` and `<kb-brand>` | `scripts/kbach-browser.mjs` (part of `dev` and `build`) |
 | `public/ts/files.json`: the playground's TypeScript types | `scripts/ts-files.mjs` (part of `dev` and `build`); `react-native`'s, `react-native-safe-area-context`'s, `react-native-svg`'s and the Expo packages' are the short `scripts/react-native-types.d.ts`, `scripts/react-native-safe-area-context-types.d.ts`, `scripts/react-native-svg-types.d.ts` and `scripts/expo-types.d.ts` |
 
 ## How it fits together
@@ -175,7 +175,7 @@ Made by scripts; run again after changing their source:
 Write for someone who has never used Kbach or Tailwind CSS.
 
 - **Check every claim** against the code or the engine (`generate_css`,
-  `resolve_style_json` from `@kbach/core-engine/node`). Measure sizes, don't remember
+  `resolve_style_json` from `kbach-core-engine/node`). Measure sizes, don't remember
   them.
 - **Plain words and short sentences.** The example comes first, then the explanation.
 - **Explain Kbach on its own.** Tailwind is named only on its own page, in the
@@ -253,8 +253,8 @@ really uses.
 | `loading="lazy"` on the logo | Otherwise React also loads the other theme's logo |
 | `no-legacy-polyfills.js` | Leaves out code for browsers we don't support |
 
-- **Keep `@kbach/core-engine` at the version `@kbach/react` uses,** or pages download the
-  engine twice. `npm ls @kbach/core-engine` should say "deduped".
+- **Keep `kbach-core-engine` at the version `kbach-react` uses,** or pages download the
+  engine twice. `npm ls kbach-core-engine` should say "deduped".
 - **Aim for 90 or more in Lighthouse on a phone** (100 for everything but Performance), on a build
   served with compression. `next dev` says nothing about speed. Run it three times: a busy computer
   takes 10 points or more off.
@@ -275,11 +275,11 @@ really uses.
 | `engine.ts` | Kbach's engine, for the checks and `kbach.css` |
 | `document.ts`, `configFile.ts`, `configLock.ts` | The text that stays when a file is cleared or replaced |
 | `cdn.ts` | The HTML page's setup: the config and CDN tags |
-| `react.ts`, `kbachModule.ts` | React mode, and `@kbach/react` inside it |
-| `nativeModule.ts` | React Native mode: react-native-web, `@kbach/react-native`'s phone build, and a stand-in for `react-native-safe-area-context` |
-| `iconsModule.ts` | `@kbach/icons` in React and React Native pages, when the code imports it: the ESM files for React, the phone build for React Native, and a stand-in for `react-native-svg` that draws real `<svg>` elements. An HTML page's `<kb-icon>` needs none of it: its CDN script is swapped for this site's (`withLocalCdn`) |
+| `react.ts`, `kbachModule.ts` | React mode, and `kbach-react` inside it |
+| `nativeModule.ts` | React Native mode: react-native-web, `kbach-react-native`'s phone build, and a stand-in for `react-native-safe-area-context` |
+| `iconsModule.ts` | `kbach-icons` in React and React Native pages, when the code imports it: the ESM files for React, the phone build for React Native, and a stand-in for `react-native-svg` that draws real `<svg>` elements. An HTML page's `<kb-icon>` needs none of it: its CDN script is swapped for this site's (`withLocalCdn`) |
 | `expoModules.ts` | The preview's stand-ins for `expo-linear-gradient`, `expo-blur`, `expo-font`, `@react-native-masked-view/masked-view` and `@expo-google-fonts/*` (the real fonts, from Google Fonts). A new package needs its stand-in here, its types in `scripts/expo-types.d.ts` and its version in `EXPO_VERSIONS` (`setupFiles.ts`, the one Expo installs) |
-| `setupFiles.ts` | The rest of a real project of each kind (`package.json`, `app.json`, `README.md`, …): the Explorer's read-only files, and the download's. A project lists `react-native-safe-area-context`, `@kbach/icons` and `react-native-svg` when its code imports them (`usesSafeArea`, `usesIcons`, `usesSvg`), and the Expo packages (`nativePackages`) |
+| `setupFiles.ts` | The rest of a real project of each kind (`package.json`, `app.json`, `README.md`, …): the Explorer's read-only files, and the download's. A project lists `react-native-safe-area-context`, `kbach-icons` and `react-native-svg` when its code imports them (`usesSafeArea`, `usesIcons`, `usesSvg`), and the Expo packages (`nativePackages`) |
 | `convert.ts` | Turns an HTML page into React and back |
 | `share.ts`, `projectZip.ts` | Share links and downloads |
 | `userFiles.ts`, `userModules.ts` | The reader's own files: paths, names, and how they run in the preview |
@@ -343,7 +343,7 @@ leaves a pill. The code's own line is marked too, and the line under the code sa
 
 | | HTML | React | React Native |
 | :-- | :-- | :-- | :-- |
-| Kbach comes from | The CDN script, from this site (`public/kbach/`, `withLocalCdn`) | The playground's engine, as the build plugin does it | `@kbach/react-native`'s phone build, as Android and iOS run it |
+| Kbach comes from | The CDN script, from this site (`public/kbach/`, `withLocalCdn`) | The playground's engine, as the build plugin does it | `kbach-react-native`'s phone build, as Android and iOS run it |
 | The config | `window.kbachConfig = {…}` in its own file, loaded before the CDN script | `module.exports = {…}` | `module.exports = {…}`, built into the package's module (the babel plugin's job in an app) |
 | The code | `index.html` and `script.js` or `.ts` | `App.jsx` or `.tsx`, with React from esm.sh | `App.jsx` or `.tsx` with `View` and `Text`; its `index.html` is only the screen, not a tab |
 | Tabs at the start | `index.html`, `script.js` | `src/App.jsx` | `App.jsx` |
@@ -481,7 +481,7 @@ The reader's files (`extra` in `PlaygroundFiles`, by path; an empty folder is
 - **An HTML page loads them by tag** (`withUserFiles`): a `<link>` stylesheet, a
   `<script src>`, an SVG `<img>`.
 - **Kbach reads their classes** as it reads the main script's (`userText`). In React, an
-  import of `@kbach/react` (for `clsx`) in any of them puts it in the import map, as one
+  import of `kbach-react` (for `clsx`) in any of them puts it in the import map, as one
   in the main script does.
 - **TypeScript has them all,** synced at `/<path>` whether their editor was opened or
   not, so imports resolve with their types. The main script's path is the project's
@@ -604,8 +604,8 @@ gallery shows the open kind's three, with `public/playground/<id>-<kind>.jpg` an
   the two) on what reaches an edge: fixed bars, full-height drawers, the main content. A
   React Native example wraps its app in `SafeAreaProvider` and uses `SafeAreaView` or
   `useSafeAreaInsets()`, never a fixed top padding.
-- **Icons come from `@kbach/icons`,** never hand-drawn SVG or symbol characters:
-  `<Icon>` from `@kbach/icons/react` or `/react-native`, `<kb-icon>` on an HTML page
+- **Icons come from `kbach-icons`,** never hand-drawn SVG or symbol characters:
+  `<Icon>` from `kbach-icons/react` or `/react-native`, `<kb-icon>` on an HTML page
   (its `index.html` loads the package's CDN script). `variant="solid"` makes one solid
   (a play button, a liked heart), not `fill-current`. An animation goes where it means
   something and plays once or on a trigger, or loops only for something live (a heart-rate

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { clsx, useColors } from '@kbach/react-native';
+import { clsx, useColors } from 'kbach-react-native';
 import type { Category } from '../lib/data';
 import { formatMoney } from '../lib/format';
 import { toneFill } from '../lib/tones';

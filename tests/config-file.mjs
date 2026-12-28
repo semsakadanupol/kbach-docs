@@ -80,7 +80,7 @@ check(pastedConfig('page', whole) === whole.replace('module.exports', 'window.kb
 check(pastedConfig('plugin', 'export default {\n  extend: {},\n};') === 'export default {\n  extend: {},\n};\n', 'export default stays in React');
 check(pastedConfig('page', "/** @type {import('tailwindcss').Config} */\nexport default {\n  theme: {},\n}") === "/** @type {import('tailwindcss').Config} */\nwindow.kbachConfig = {\n  theme: {},\n}\n", 'on a plain page it sets window.kbachConfig');
 check(pastedConfig('page', "extend: { colors: {} }") === null && pastedConfig('page', "brand: '#fff', // not module.exports = {}") === null, 'a piece of a config is pasted as usual');
-check(configAs('page', page) === page && configWith('plugin', '').code.startsWith("/** @type {import('@kbach/react').KbachConfig} */\nmodule.exports = {"), 'each kind has its own opening line');
+check(configAs('page', page) === page && configWith('plugin', '').code.startsWith("/** @type {import('kbach-react').KbachConfig} */\nmodule.exports = {"), 'each kind has its own opening line');
 
 // --- every example's config has the frame, and survives select all + Delete
 const { readdirSync, readFileSync, existsSync } = await import('node:fs');

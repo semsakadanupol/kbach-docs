@@ -1,35 +1,35 @@
-// HTML mode is a plain HTML page: Kbach comes from its CDN script, @kbach/browser, and the config
+// HTML mode is a plain HTML page: Kbach comes from its CDN script, kbach-browser, and the config
 // is its own file, kbach.config.js, that sets window.kbachConfig and loads first:
 //
 //   kbach.config.js   window.kbachConfig = { darkMode: 'class', extend: { … } };
 //   index.html        <script src="kbach.config.js"></script>
-//                     <script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
+//                     <script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>
 //
 // React mode's kbach.config.js is the build plugin's `module.exports = { … }`, the same object, so
 // these convert one into the other. The preview has no folder to load kbach.config.js from (an
 // srcdoc), so the canvas and a download get its text in place of the tag (withConfigInline). (No
 // imports: Node's test runner reads this file as it is, tests/cdn.mjs.)
 
-/** The CDN script's address, as the docs give it (the latest @kbach/browser). */
-export const CDN_SRC = 'https://cdn.jsdelivr.net/npm/@kbach/browser';
+/** The CDN script's address, as the docs give it (the latest kbach-browser). */
+export const CDN_SRC = 'https://cdn.jsdelivr.net/npm/kbach-browser';
 /**
- * Where this site serves the @kbach/browser it installs (scripts/kbach-browser.mjs). The preview and
+ * Where this site serves the kbach-browser it installs (scripts/kbach-browser.mjs). The preview and
  * Open in a new tab load Kbach from here, so they run the same Kbach as the rest of the site; the
  * page itself, and a download, keep the CDN address a real page uses.
  */
 export const LOCAL_CDN_PATH = '/kbach/kbach.js';
-/** @kbach/icons' CDN script, which registers <kb-icon>, and where this site serves the one it installs. */
-export const ICONS_CDN_SRC = 'https://cdn.jsdelivr.net/npm/@kbach/icons';
+/** kbach-icons' CDN script, which registers <kb-icon>, and where this site serves the one it installs. */
+export const ICONS_CDN_SRC = 'https://cdn.jsdelivr.net/npm/kbach-icons';
 export const LOCAL_ICONS_PATH = '/kbach/kb-icons.js';
 /** The package's other CDN script, the brand logos' <kb-brand>, and this site's copy. */
-export const BRANDS_CDN_SRC = 'https://cdn.jsdelivr.net/npm/@kbach/icons/dist/kb-brands.js';
+export const BRANDS_CDN_SRC = 'https://cdn.jsdelivr.net/npm/kbach-icons/dist/kb-brands.js';
 export const LOCAL_BRANDS_PATH = '/kbach/kb-brands.js';
 /** The config file an HTML page loads. */
 export const CONFIG_FILE = 'kbach.config.js';
 
 const NOTE = '<!-- Kbach from its CDN: the config first, since the script reads it once, as it loads -->';
-const CDN_TAG = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*@kbach\/browser[^"']*["'][^>]*>\s*<\/script>/i;
-const ICONS_TAG = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*@kbach\/icons[^"']*["'][^>]*>\s*<\/script>/gi;
+const CDN_TAG = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*kbach-browser[^"']*["'][^>]*>\s*<\/script>/i;
+const ICONS_TAG = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*kbach-icons[^"']*["'][^>]*>\s*<\/script>/gi;
 const CONFIG_TAG = /<script\b[^>]*\bsrc\s*=\s*["'](?:\.\/)?kbach\.config\.js["'][^>]*>\s*<\/script>/i;
 /** an inline <script> (no src) whose text sets window.kbachConfig: a page may set it there instead */
 const INLINE_CONFIG = /<script\b(?![^>]*\bsrc\s*=)[^>]*>(?:(?!<\/script>)[\s\S])*?window\.kbachConfig\s*=[\s\S]*?<\/script>/i;
@@ -54,7 +54,7 @@ export function isModuleConfig(configText: string): boolean {
 /** The page's Kbach CDN tags (Kbach, its icons and its brand logos) loading this site's own builds instead, made full with `origin`. */
 export function withLocalCdn(html: string, origin: string): string {
   const local = (path: string) => (tag: string) => tag.replace(/\bsrc\s*=\s*(["'])[^"']*\1/i, () => 'src="' + origin + path + '"');
-  // an @kbach/icons tag is the icons' script unless it names kb-brands.js
+  // a kbach-icons tag is the icons' script unless it names kb-brands.js
   const icons = (tag: string) => local(/kb-brands/i.test(tag) ? LOCAL_BRANDS_PATH : LOCAL_ICONS_PATH)(tag);
   return html.replace(CDN_TAG, local(LOCAL_CDN_PATH)).replace(ICONS_TAG, icons);
 }
@@ -173,7 +173,7 @@ export function scriptProblems(html: string, hasCode: boolean, lang: string): { 
 export function packageImports(script: string): { line: number; message: string }[] {
   const out: { line: number; message: string }[] = [];
   script.split('\n').forEach((text, i) => {
-    if (/\bfrom\s+['"]@kbach\/|import\s*\(?\s*['"]@kbach\//.test(text)) {
+    if (/\bfrom\s+['"]kbach-|import\s*\(?\s*['"]kbach-/.test(text)) {
       out.push({ line: i + 1, message: 'A plain HTML page has no packages: use window.Kbach (Kbach.ready, Kbach.setMode, Kbach.toggle)' });
     }
   });

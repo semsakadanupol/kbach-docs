@@ -25,7 +25,7 @@ export function existsIn(files: UserFiles) {
   return (path: string) => path in files && !isFolder(path);
 }
 
-/** How a script is compiled for a kind of page: JSX in React and React Native (through @kbach/react-native's runtime there). */
+/** How a script is compiled for a kind of page: JSX in React and React Native (through kbach-react-native's runtime there). */
 function compileFor(path: string, source: string, kind: PageKind, guard: boolean, check: boolean): Promise<Compiled> {
   const ext = extensionOf(path);
   const jsx = kind !== 'html' || ext === '.jsx' || ext === '.tsx';
@@ -33,7 +33,7 @@ function compileFor(path: string, source: string, kind: PageKind, guard: boolean
     guard,
     jsx,
     check,
-    ...(kind === 'native' ? { jsxImportSource: '@kbach/react-native' } : {}),
+    ...(kind === 'native' ? { jsxImportSource: 'kbach-react-native' } : {}),
   });
 }
 

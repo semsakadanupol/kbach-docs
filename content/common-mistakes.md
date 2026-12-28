@@ -54,12 +54,12 @@ In a plain HTML page, Kbach reads your settings once, when it starts. They go fi
 <script>
   window.kbachConfig = { darkMode: 'class' };
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
+<script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>
 ```
 
 ## No Babel plugin {#no-babel-plugin}
 
-In a phone app, `className` does nothing without `'@kbach/react-native/babel-plugin'` in `babel.config.js`. [Add it](/installation?tab=react-native#rn-babel), then start with `npx expo start --clear`.
+In a phone app, `className` does nothing without `'kbach-react-native/babel-plugin'` in `babel.config.js`. [Add it](/installation?tab=react-native#rn-babel), then start with `npx expo start --clear`.
 
 ## A web only class on a phone {#web-only-classes-in-react-native}
 

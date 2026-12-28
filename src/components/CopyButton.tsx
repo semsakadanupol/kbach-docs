@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { playIcon } from '../lib/iconMotion';
 import { CheckIcon, CopyIcon } from './icons';
 

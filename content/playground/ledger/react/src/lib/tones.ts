@@ -1,4 +1,4 @@
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import type { Tone } from './data';
 
 // A tone as a text color. The charts and dots draw with bg-current, stroke-current and

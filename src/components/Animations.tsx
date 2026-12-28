@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { expandClasses } from '../reference/expand';
 
 /** How long an exit stays gone before its card is back, in ms. */

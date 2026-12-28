@@ -18,9 +18,9 @@ There's no stylesheet to write, and no names to invent.
 
 | You make… | Use | Your classes become |
 | :-- | :-- | :-- |
-| A site with React or Next.js | `@kbach/react` | One CSS file, made when you build |
-| A phone app with Expo | `@kbach/react-native` | React Native styles, in the app |
-| A plain HTML page | `@kbach/browser` | CSS, made in the browser |
+| A site with React or Next.js | `kbach-react` | One CSS file, made when you build |
+| A phone app with Expo | `kbach-react-native` | React Native styles, in the app |
+| A plain HTML page | `kbach-browser` | CSS, made in the browser |
 
 The names and the colors are the same in all three. A phone can't do everything a browser can, so some classes are marked **Web only**. A new one says [which browsers have it](/browser-support).
 

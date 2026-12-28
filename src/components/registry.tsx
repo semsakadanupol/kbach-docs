@@ -57,7 +57,7 @@ const CARDS = [
   { href: '/plain-html', icon: GlobeIcon, title: 'Plain HTML', text: 'One script tag from a CDN. No build step and no React.' },
   { href: '/colors', icon: PaletteIcon, title: 'Colors', text: '26 color families with 12 shades each, plus your own theme colors.' },
   { href: '/playground', icon: CodeIcon, title: 'Playground', text: 'HTML with Kbach classes and a JS or TS script, running live at any device size.' },
-  { href: '/cli', icon: TerminalIcon, title: 'CLI', text: 'npx @kbach/cli init sets a project up. doctor checks it.' },
+  { href: '/cli', icon: TerminalIcon, title: 'CLI', text: 'npx kbach-cli init sets a project up. doctor checks it.' },
 ];
 
 function Cards() {

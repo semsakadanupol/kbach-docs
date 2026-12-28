@@ -1,4 +1,4 @@
-import { Icon } from '@kbach/icons/react';
+import { Icon } from 'kbach-icons/react';
 
 import { clock } from '../lib/time';
 import { Cover } from './Cover';

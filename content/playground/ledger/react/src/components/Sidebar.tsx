@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { clsx } from '@kbach/react';
-import { Icon, type IconName } from '@kbach/icons/react';
+import { clsx } from 'kbach-react';
+import { Icon, type IconName } from 'kbach-icons/react';
 
 const NAV: { label: string; icon: IconName; count?: number }[] = [
   { label: 'Overview', icon: 'home' },

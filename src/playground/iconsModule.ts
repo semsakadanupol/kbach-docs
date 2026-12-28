@@ -1,14 +1,14 @@
-// `import { Icon } from '@kbach/icons/react'` (or '/react-native') in the playground: the canvas's
+// `import { Icon } from 'kbach-icons/react'` (or '/react-native') in the playground: the canvas's
 // import map points the package's subpaths at modules made from its own dist/ (the version this
 // site installs), as data: URLs (the canvas has no origin, so a module from this site would need
 // CORS). Added only when the code imports the package (usesIcons).
 //
-//   @kbach/icons, @kbach/icons/react   the ESM files as they are: they import only React, from the map
-//   @kbach/icons/react-native          the PHONE build (dist/native.js, what Android and iOS run),
+//   kbach-icons, kbach-icons/react   the ESM files as they are: they import only React, from the map
+//   kbach-icons/react-native          the PHONE build (dist/native.js, what Android and iOS run),
 //                                      its require() given React, React Native (react-native-web:
 //                                      its Animated runs the animations) and react-native-svg
-//   @kbach/icons/brands, /brands/react the brand logos' ESM files, only when the code imports them
-//   @kbach/icons/brands/react-native   (usesBrands): each is about 90 KB
+//   kbach-icons/brands, /brands/react the brand logos' ESM files, only when the code imports them
+//   kbach-icons/brands/react-native   (usesBrands): each is about 90 KB
 //   react-native-svg                   a small stand-in that draws real <svg> elements: what
 //                                      react-native-svg does on a phone, and a reader's own
 //                                      `import Svg, { Path } from 'react-native-svg'` works too
@@ -16,12 +16,12 @@
 // An HTML page needs none of this: its <kb-icon> comes from the package's CDN script, which the
 // preview loads from this site (cdn.ts, withLocalCdn).
 
-const loadIndex = () => import('../../node_modules/@kbach/icons/dist/index.mjs?raw').then((m) => m.default);
-const loadReact = () => import('../../node_modules/@kbach/icons/dist/react.mjs?raw').then((m) => m.default);
-const loadNative = () => import('../../node_modules/@kbach/icons/dist/native.js?raw').then((m) => m.default);
-const loadBrands = () => import('../../node_modules/@kbach/icons/dist/brands.mjs?raw').then((m) => m.default);
-const loadBrandsReact = () => import('../../node_modules/@kbach/icons/dist/brands-react.mjs?raw').then((m) => m.default);
-const loadBrandsNative = () => import('../../node_modules/@kbach/icons/dist/brands-native.js?raw').then((m) => m.default);
+const loadIndex = () => import('../../node_modules/kbach-icons/dist/index.mjs?raw').then((m) => m.default);
+const loadReact = () => import('../../node_modules/kbach-icons/dist/react.mjs?raw').then((m) => m.default);
+const loadNative = () => import('../../node_modules/kbach-icons/dist/native.js?raw').then((m) => m.default);
+const loadBrands = () => import('../../node_modules/kbach-icons/dist/brands.mjs?raw').then((m) => m.default);
+const loadBrandsReact = () => import('../../node_modules/kbach-icons/dist/brands-react.mjs?raw').then((m) => m.default);
+const loadBrandsNative = () => import('../../node_modules/kbach-icons/dist/brands-native.js?raw').then((m) => m.default);
 
 const dataUrl = (source: string) => 'data:text/javascript;charset=utf-8,' + encodeURIComponent(source);
 
@@ -71,18 +71,18 @@ function nativeModule(bundle: string): string {
   ].join('\n');
 }
 
-/** The import map's entries for @kbach/icons (and react-native-svg, on a React Native page); the brand logos' with `brands`. */
+/** The import map's entries for kbach-icons (and react-native-svg, on a React Native page); the brand logos' with `brands`. */
 export async function iconImports(kind: 'react' | 'native', brands = false): Promise<Record<string, string>> {
   const index = dataUrl(await loadIndex());
-  const logos: Record<string, string> = brands ? { '@kbach/icons/brands': dataUrl(await loadBrands()) } : {};
+  const logos: Record<string, string> = brands ? { 'kbach-icons/brands': dataUrl(await loadBrands()) } : {};
   if (kind === 'react') {
-    if (brands) logos['@kbach/icons/brands/react'] = dataUrl(await loadBrandsReact());
-    return { '@kbach/icons': index, '@kbach/icons/react': dataUrl(await loadReact()), ...logos };
+    if (brands) logos['kbach-icons/brands/react'] = dataUrl(await loadBrandsReact());
+    return { 'kbach-icons': index, 'kbach-icons/react': dataUrl(await loadReact()), ...logos };
   }
-  if (brands) logos['@kbach/icons/brands/react-native'] = dataUrl(nativeModule(await loadBrandsNative()));
+  if (brands) logos['kbach-icons/brands/react-native'] = dataUrl(nativeModule(await loadBrandsNative()));
   return {
-    '@kbach/icons': index,
-    '@kbach/icons/react-native': dataUrl(nativeModule(await loadNative())),
+    'kbach-icons': index,
+    'kbach-icons/react-native': dataUrl(nativeModule(await loadNative())),
     'react-native-svg': dataUrl(svgStandIn()),
     ...logos,
   };

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject, type TouchEvent } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { Sidebar } from '../Sidebar';
 import { SiteLink } from '../SiteLink';
 import { CloseIcon } from '../icons';

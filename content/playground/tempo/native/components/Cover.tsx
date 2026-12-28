@@ -12,7 +12,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { useColors } from '@kbach/react-native';
+import { useColors } from 'kbach-react-native';
 import type { Art } from '../lib/tracks';
 
 /** Each art's sky: which way its gradient runs (from, to: corners of a 1 × 1 box), and its colors. */

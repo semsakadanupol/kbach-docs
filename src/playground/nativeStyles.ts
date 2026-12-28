@@ -1,10 +1,10 @@
-import { resolve_style_json } from '@kbach/core-engine';
-import { defaultTheme as webDefaults, type ThemeConfig } from '@kbach/react';
+import { resolve_style_json } from 'kbach-core-engine';
+import { defaultTheme as webDefaults, type ThemeConfig } from 'kbach-react';
 import { nativeUses } from '../reference/native';
 
-// The playground's native-styles.js tab: what @kbach/react-native gives each
+// The playground's native-styles.js tab: what kbach-react-native gives each
 // element of index.html. It asks resolve_style_json, the Rust code that
-// @kbach/react-native's JavaScript engine copies, then sorts what comes back with the docs' list of real
+// kbach-react-native's JavaScript engine copies, then sorts what comes back with the docs' list of real
 // React Native style props (reference/native.ts): a property React Native
 // doesn't have is shown as ignored, and a class with nothing for React
 // Native under any width, mode or press is "web only". Call it after the
@@ -20,8 +20,8 @@ export interface NativeStylesFile {
 const MARKER = /^(group|peer)(\/[\w-]+)?$|^dark$/;
 
 /**
- * The theme @kbach/react-native would have. The web theme adds a `surface`
- * color that @kbach/react-native's defaults don't have, so unless the
+ * The theme kbach-react-native would have. The web theme adds a `surface`
+ * color that kbach-react-native's defaults don't have, so unless the
  * reader's kbach.config.js sets it, it isn't there on a phone.
  */
 function nativeTheme(theme: ThemeConfig): ThemeConfig {
@@ -66,7 +66,7 @@ function parts(cls: string): string[] {
   return out;
 }
 
-// Variants @kbach/react-native settles from the element's own props before
+// Variants kbach-react-native settles from the element's own props before
 // the engine sees the class (jsxRuntimeCore.ts): the engine alone never
 // applies them, so to ask whether such a class does anything on a phone,
 // ask about the class without them.
@@ -140,7 +140,7 @@ export function nativeStylesFile(html: string, theme: ThemeConfig, { dark, width
     }
   }
   const file = [
-    '// What @kbach/react-native gives each element of index.html: the style',
+    '// What kbach-react-native gives each element of index.html: the style',
     '// objects it builds as the app renders, from the same classes. There is',
     "// no stylesheet to write; this file only shows them. Read-only.",
     '//',

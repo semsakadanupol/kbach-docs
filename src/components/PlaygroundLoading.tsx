@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { ONE_VIEW_MAX } from '../playground/panes';
 import { Logo } from './Logo';
 

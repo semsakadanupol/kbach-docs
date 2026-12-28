@@ -65,12 +65,12 @@ export function canvasSheet(result: PlaygroundCss, mode: PlaygroundMode, extra: 
   return mode === 'react' ? result.stylesheet : mode === 'native' ? NATIVE_BASE : (extra[STYLE_FILE] ?? canvasBase());
 }
 
-/** App.jsx compiled for its kind: React's JSX, or React Native's through @kbach/react-native's runtime (as its babel plugin does). */
+/** App.jsx compiled for its kind: React's JSX, or React Native's through kbach-react-native's runtime (as its babel plugin does). */
 export const compileOptions = (mode: PlaygroundMode, guard = true, check = false) => ({
   ...(guard ? {} : { guard }),
   ...(check ? { check } : {}),
   jsx: mode !== 'html',
-  ...(mode === 'native' ? { jsxImportSource: '@kbach/react-native' } : {}),
+  ...(mode === 'native' ? { jsxImportSource: 'kbach-react-native' } : {}),
 });
 
 /** A page's package imports and the reader's modules, as one import map (none when both are empty). */

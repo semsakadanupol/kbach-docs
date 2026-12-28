@@ -1,11 +1,11 @@
-import init, { generate_css, suggest_class } from '@kbach/core-engine';
+import init, { generate_css, suggest_class } from 'kbach-core-engine';
 import { isShown, listItems, prettyRules, swatchColor } from '../reference/prettyCss';
 import { propertyRank } from './classOrder';
-import { getTheme, initKbach, type ThemeConfig } from '@kbach/react';
+import { getTheme, initKbach, type ThemeConfig } from 'kbach-react';
 // The Vite/PostCSS plugin's own code, so the playground's kbach.css is the
 // file a real project gets: the reset, :root (--kb-dark-mode, the color and
 // spacing variables), then the rules, in the same layout.
-import { formatKbachCSS, KBACH_END, KBACH_START, withColorVariables } from '@kbach/react/tools';
+import { formatKbachCSS, KBACH_END, KBACH_START, withColorVariables } from 'kbach-react/tools';
 
 // The playground renders the reader's HTML in a sandboxed <iframe>, so its
 // stylesheet has to live in there too. Rather than copying rules out of the
@@ -16,7 +16,7 @@ import { formatKbachCSS, KBACH_END, KBACH_START, withColorVariables } from '@kba
 
 let ready: Promise<void> | null = null;
 
-/** Loads the engine (the same WASM build @kbach/react uses). */
+/** Loads the engine (the same WASM build kbach-react uses). */
 export function loadPlaygroundEngine(): Promise<void> {
   // (one after the other: started together, each fetched the engine's file before the other had it)
   ready ??= initKbach().then(() => init()).then(() => undefined);

@@ -1,6 +1,6 @@
 // Keeps the docs of the release that's installed, before they move on to the next one:
 //
-//   npm run docs:freeze            asks for nothing: the version is the installed @kbach/react's
+//   npm run docs:freeze            asks for nothing: the version is the installed kbach-react's
 //   npm run docs:freeze -- 0.0.1   under another name
 //
 // It builds the site for the folder /v<version>, with the engine it has now, and writes
@@ -13,7 +13,7 @@ import { join, relative, sep } from 'node:path';
 import { zipSync } from 'fflate';
 
 const root = process.cwd();
-const version = process.argv[2] ?? JSON.parse(readFileSync(join(root, 'node_modules/@kbach/react/package.json'), 'utf8')).version;
+const version = process.argv[2] ?? JSON.parse(readFileSync(join(root, 'node_modules/kbach-react/package.json'), 'utf8')).version;
 if (!/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) throw new Error('Not a version: ' + version);
 const base = '/v' + version;
 const at = (ext) => join(root, 'versions', version + ext);

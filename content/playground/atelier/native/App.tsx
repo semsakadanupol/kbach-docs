@@ -9,7 +9,7 @@ import {
   useFonts,
 } from '@expo-google-fonts/fraunces';
 import { Manrope_400Regular, Manrope_600SemiBold } from '@expo-google-fonts/manrope';
-import { useTheme } from '@kbach/react-native';
+import { useTheme } from 'kbach-react-native';
 import type { Part } from './data/parts';
 import { Approach } from './components/Approach';
 import { ContactForm } from './components/ContactForm';

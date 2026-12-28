@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentType, type SVGProps } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import type { Block, Tab } from '../markdown/parse';
 import { RenderBlocks, renderInline } from '../markdown/render';
 import { onHashLinkClick } from '../lib/location';

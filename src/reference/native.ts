@@ -1,5 +1,5 @@
 // Whether a class does anything on React Native, worked out from the engine
-// itself: resolve_style_json is the Rust code that @kbach/react-native's JavaScript engine copies (a parity test keeps them equal).
+// itself: resolve_style_json is the Rust code that kbach-react-native's JavaScript engine copies (a parity test keeps them equal).
 //
 // The engine's answer isn't enough on its own. For some classes it returns a
 // style property React Native doesn't have (`float`, `columns`, `display:

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { codeFrame, errorHelp, errorText, errorTitle, type ErrorFrame, type PageError } from '../playground/errors';
 import { AlertIcon, ArrowLeftIcon, ChevronRightIcon, CloseIcon, CopyIcon } from './icons';
 

@@ -3,8 +3,8 @@
 // link goes to a page and a section that exist.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { generate_css } from '@kbach/core-engine/node';
-import { classesWithOffsets, withColorVariables } from '@kbach/react/tools';
+import { generate_css } from 'kbach-core-engine/node';
+import { classesWithOffsets, withColorVariables } from 'kbach-react/tools';
 import { createRequire } from 'node:module';
 import { expandClasses } from '../src/reference/expand.ts';
 import { themeFromConfig } from '../src/playground/config.ts';

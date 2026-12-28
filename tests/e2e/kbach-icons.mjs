@@ -3,7 +3,7 @@
 // animations, code for each kind, the SVG and its download), the address keeping all of it, the
 // keys (/ and Esc), the brand logos, and the popup: it fits, its header stays, the arrows, Esc and the focus after.
 import { readFile } from 'node:fs/promises';
-import { iconGroups } from '@kbach/icons';
+import { iconGroups } from 'kbach-icons';
 import { chromium, devices } from 'playwright';
 import { check, finish, siteErrors } from './check.js';
 
@@ -186,7 +186,7 @@ check((await code()) === '<Icon name="trash" variant="solid" animate="wiggle" cl
 await panel.getByRole('button', { name: 'Copy code' }).click();
 check((await clipboard()) === (await code()), 'Copy code copies it');
 await panel.getByRole('button', { name: 'Copy the import line' }).click();
-check((await clipboard()) === "import { Icon } from '@kbach/icons/react';", 'the import line copies too');
+check((await clipboard()) === "import { Icon } from 'kbach-icons/react';", 'the import line copies too');
 await panel.getByRole('radio', { name: '32' }).click();
 check((await code()).includes('className="size-8"'), 'a size picked is in the code');
 // the big icon follows every size, by a step that can be seen, and its card never jumps

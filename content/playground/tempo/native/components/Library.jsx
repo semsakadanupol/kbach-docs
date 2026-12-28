@@ -12,8 +12,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
-import { clsx } from '@kbach/react-native';
-import { Icon } from '@kbach/icons/react-native';
+import { clsx } from 'kbach-react-native';
+import { Icon } from 'kbach-icons/react-native';
 
 import { Cover } from './Cover';
 

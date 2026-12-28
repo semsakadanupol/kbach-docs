@@ -84,7 +84,7 @@ for (const [width, height] of [[412, 823], [1350, 940]]) {
   const { p, ctx, errors, loaded } = await open(1200, 900);
   await p.goto(URL, { waitUntil: 'networkidle' });
   await canvas(p).locator('h1').waitFor({ timeout: 30000 });
-  check(!loaded('src_exports, {'), '@kbach/react’s bundle isn’t loaded for an HTML page');
+  check(!loaded('src_exports, {'), 'kbach-react’s bundle isn’t loaded for an HTML page');
   const before = await p.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js')).length);
   await p.locator('button[aria-haspopup="dialog"]').filter({ hasText: 'Atelier Nord' }).click();
   const gallery = p.getByRole('dialog', { name: 'Designs' });

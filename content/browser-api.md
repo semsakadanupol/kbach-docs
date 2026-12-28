@@ -1,7 +1,7 @@
 ---
 title: CDN script API
 nav: CDN script API
-description: The window.kbachConfig object and the window.Kbach API of @kbach/browser.
+description: The window.kbachConfig object and the window.Kbach API of kbach-browser.
 ---
 
 The [script](/plain-html) styles your page by itself. Use `window.Kbach` when your own code needs something from it. Your settings go in [`window.kbachConfig`](/plain-html#your-colors-and-settings).

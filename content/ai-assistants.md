@@ -9,7 +9,7 @@ Kbach has no AI of its own. This page is for the one you use: Claude, Copilot, C
 ## In your project {#in-a-project}
 
 ```sh
-npx @kbach/cli ai
+npx kbach-cli ai
 ```
 
 This writes the rules to `AGENTS.md`, which Codex, Copilot, Cursor, Gemini CLI and others read. If you have a `CLAUDE.md`, a `GEMINI.md` or a `.github/copilot-instructions.md`, it adds them there too.
@@ -44,13 +44,13 @@ Kbach rules. Follow them in every class you write.
    { btn: 'px-4 py-2 rounded-lg hover:(bg-blue-7)' } and write className="btn"
    (md:btn works too; the element's own classes win over btn's).
 5. Plain HTML page: put <script>window.kbachConfig = { ... }</script> BEFORE
-   <script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>.
+   <script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>.
    A theme button calls Kbach.toggle() and needs darkMode: 'class' or
    'attribute' in that config.
-6. React with Vite: import { kbach } from '@kbach/react/vite' and add kbach()
+6. React with Vite: import { kbach } from 'kbach-react/vite' and add kbach()
    to plugins; import './kbach.css' once in the entry file. Write every class
    in full: never build one from pieces like 'bg-' + color.
-7. React Native: '@kbach/react-native/babel-plugin' must be in
+7. React Native: 'kbach-react-native/babel-plugin' must be in
    babel.config.js. On a phone there is no grid, no gradients, no filters, no
    transitions or animations, no group-*, peer-*, before: or after:. Use
    flex-row for rows (a View is a column). Values in brackets: px or rem only.
@@ -65,8 +65,8 @@ Kbach rules. Follow them in every class you write.
    - grid-cols-fit-64: as many columns as fit, no breakpoints needed.
    - anchor/menu on a button and anchored/menu anchor-bottom on its popup.
    - corner-squircle, clip-hexagon, text-gradient, text-stroke-2, ease-spring.
-9. Dark mode switches use useTheme() from '@kbach/react' or
-   '@kbach/react-native': { mode, isDark, setMode, toggle }.
+9. Dark mode switches use useTheme() from 'kbach-react' or
+   'kbach-react-native': { mode, isDark, setMode, toggle }.
 
 Full documentation: https://kbach.vercel.app
 ```

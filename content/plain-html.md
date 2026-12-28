@@ -8,7 +8,7 @@ description: One script tag, and every class on the page works. Nothing to insta
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
+    <script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>
   </head>
   <body class="bg-gray-1 p-8 font-sans">
     <h1 class="text-3xl font-bold text-indigo-7">Hello</h1>
@@ -30,7 +30,7 @@ Put them in `window.kbachConfig`, in a script **before** Kbach's:
     compose: { btn: 'rounded-lg bg-brand px-4 py-2 font-semibold' },
   };
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@kbach/browser"></script>
+<script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>
 ```
 
 It's the same as [kbach.config.js](/configuration), so everything in those pages works here.
@@ -60,7 +60,7 @@ It's good for a small site, a prototype, or a page that another tool makes. Two 
 The short address always gives the newest version. To stay on one, add its number after an `@`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@kbach/browser@0.0.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/kbach-browser@0.0.1"></script>
 ```
 
 ## Use your own server {#host-the-files-yourself}

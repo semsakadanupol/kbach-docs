@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import type { Month } from '../lib/data';
 import { areaPath, formatMoney, smoothPath, toPoints } from '../lib/format';
 

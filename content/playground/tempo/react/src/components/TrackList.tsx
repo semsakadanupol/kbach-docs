@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Icon } from '@kbach/icons/react';
+import { Icon } from 'kbach-icons/react';
 import type { Track } from '../lib/tracks';
 import type { Player } from '../hooks/usePlayer';
 import { TrackRow } from './TrackRow';

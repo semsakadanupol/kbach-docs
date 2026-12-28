@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { useTheme } from '@kbach/react-native';
+import { useTheme } from 'kbach-react-native';
 import type { Project } from '../data/projects';
 import { Building } from './Building';
 

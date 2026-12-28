@@ -56,7 +56,7 @@ r = await p.evaluate(() => {
     license: [...f.querySelectorAll('a')].some((a) => a.href.endsWith('/blob/main/LICENSE')),
     issues: [...f.querySelectorAll('a')].some((a) => a.href.endsWith('/issues/new')),
     copyright: /© 2026/.test(f.textContent),
-    version: /@kbach\/react \d+\.\d+\.\d+/.test(f.textContent),
+    version: /kbach-react \d+\.\d+\.\d+/.test(f.textContent),
   };
 });
 check(r.license && r.copyright, 'the footer has the copyright and links the MIT license');

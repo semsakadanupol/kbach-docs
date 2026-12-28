@@ -133,6 +133,6 @@ export function hrefFor(slug: string): string {
   return '/' + slug;
 }
 
-// The installed @kbach/react's version, shown in the header. next.config.ts writes it into the
+// The installed kbach-react's version, shown in the header. next.config.ts writes it into the
 // build env; importing package.json here would put the whole file in every page's JavaScript.
 export const KBACH_VERSION: string = process.env.KBACH_VERSION!;

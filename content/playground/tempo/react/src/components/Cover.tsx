@@ -1,4 +1,4 @@
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import type { Art } from '../lib/tracks';
 
 /**

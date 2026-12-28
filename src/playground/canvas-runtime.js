@@ -312,7 +312,7 @@
   // always sees the OS setting, so the canvas rewrites those media rules in its
   // own sheets (kbach.css with darkMode 'media', and the reader's inline
   // <style>s) to match the button. The text the reader sees is untouched.
-  // An HTML page's CDN script (@kbach/browser) adds its rules later, one by one
+  // An HTML page's CDN script (kbach-browser) adds its rules later, one by one
   // with insertRule (no mutation shows that) and its color variables as a
   // <style>'s text: both are caught, so they follow the button too.
   // the moon button's state this page was made with (canvas.ts puts the dark class on <html>)
@@ -1080,7 +1080,7 @@
       if (d.on) document.documentElement.setAttribute('data-theme', 'dark');
       else document.documentElement.removeAttribute('data-theme');
       applyScheme();
-      // Kbach's dark mode store follows: @kbach/react's in React mode (kbachModule.ts listens),
+      // Kbach's dark mode store follows: kbach-react's in React mode (kbachModule.ts listens),
       // the CDN script's in an HTML page (window.Kbach). Its saved mode too, for a script that
       // hasn't loaded yet (canvas-storage.js set the first one).
       window.dispatchEvent(new CustomEvent('kbach-preview-dark', { detail: !!d.on }));

@@ -1,4 +1,4 @@
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 
 // A tone as a text color. The charts and dots draw with bg-current, stroke-current and
 // fill-current, so this is the one place that names the colors. Each class is written out whole

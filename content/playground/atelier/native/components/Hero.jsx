@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
-import { useColors } from '@kbach/react-native';
-import { Icon } from '@kbach/icons/react-native';
+import { useColors } from 'kbach-react-native';
+import { Icon } from 'kbach-icons/react-native';
 import { Appear } from './Appear';
 import { Sky } from './Sky';
 import { Sun } from './Sun';

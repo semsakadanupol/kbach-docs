@@ -10,7 +10,7 @@ Go down this list, and stop when it works:
 1. **Does the class exist?** Look in the terminal for "Unknown class". Shades go from 1 to 12, so `bg-blue-500` doesn't.
 2. **Is the whole name in your code?** [`'bg-' + color` can't be found](/dynamic-classes).
 3. **Is the file in `src`, `app`, `pages` or `components`?** If not, [add its folder](/plugin-options#include).
-4. **Is `kbach.css` imported?** `npx @kbach/cli doctor` checks that.
+4. **Is `kbach.css` imported?** `npx kbach-cli doctor` checks that.
 5. **Is it a phone app?** [Some classes are web only](/react-native#what-doesnt-work).
 6. **Does another class win?** Read on.
 
@@ -53,7 +53,7 @@ It looks at the element's own props. Give the `Text` the prop too: `<Text disabl
 
 ## Phone: the dark mode button does nothing, in a monorepo {#react-native-the-dark-toggle-does-nothing-in-a-monorepo}
 
-There may be two copies of `react` or `react-native`. `npx @kbach/cli doctor` tells you. Then point both at your app's own `node_modules`, with `resolver.resolveRequest` in `metro.config.js`.
+There may be two copies of `react` or `react-native`. `npx kbach-cli doctor` tells you. Then point both at your app's own `node_modules`, with `resolver.resolveRequest` in `metro.config.js`.
 
 ## Plain HTML: nothing has a style {#cdn-nothing-is-styled}
 

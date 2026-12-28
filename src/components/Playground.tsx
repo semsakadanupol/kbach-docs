@@ -1,5 +1,5 @@
 import { lazy, startTransition, Suspense, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { clsx, useTheme } from '@kbach/react';
+import { clsx, useTheme } from 'kbach-react';
 import { CodeEditor } from './CodeEditor';
 import type { EditorHandle, EditorStatus, RunError } from './KbachEditor';
 import { EditPanel, type InspectInfo } from './EditPanel';
@@ -20,7 +20,7 @@ import { useKeyboardRoom } from '../lib/useKeyboardRoom';
 import { scrollStrip } from '../lib/scrollStrip';
 import { leave } from '../lib/leave';
 import { useTouch } from '../lib/browser';
-import type { ThemeConfig } from '@kbach/react';
+import type { ThemeConfig } from 'kbach-react';
 import { exampleById, exampleFiles, exampleOf, isExampleAsIs, loadExamples } from '../playground/examples';
 import { EMPTY_DOCUMENT, STARTER_DOCUMENT, STARTER_TEXT, ensureDocument, pageParts } from '../playground/document';
 import { REACT_NOTE, hasCode, htmlToReact, renderedToHtml } from '../playground/convert';
@@ -504,17 +504,17 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   }, [html, script, lang, config, mode, extra, exampleId]);
 
   /**
-   * The import map's entries a page needs besides React: @kbach/react when App.jsx or one of the
+   * The import map's entries a page needs besides React: kbach-react when App.jsx or one of the
    * reader's files imports it (kbachModule.ts), React Native's modules (nativeModule.ts), each with
-   * kbach.config.js, and @kbach/icons when the code imports it (iconsModule.ts).
+   * kbach.config.js, and kbach-icons when the code imports it (iconsModule.ts).
    */
   const pageImports = async (kind: PlaygroundMode): Promise<Record<string, string> | undefined> => {
     if (kind === 'html') return undefined;
     const code = [script, ...Object.values(extra)];
-    // @kbach/icons, and react-native-svg on a phone (iconsModule.ts): when the code imports them
+    // kbach-icons, and react-native-svg on a phone (iconsModule.ts): when the code imports them
     const icons = code.some(usesIcons) || (kind === 'native' && code.some(usesSvg)) ? await iconImports(kind, code.some(usesBrands)) : {};
     if (kind === 'native') return { ...(await nativeImports(parsedConfig.config ?? {})), ...icons, ...expoImports(code) };
-    const kbach: Record<string, string> = code.some(usesKbach) ? { '@kbach/react': await kbachModuleUrl(parsedConfig.config ?? {}) } : {};
+    const kbach: Record<string, string> = code.some(usesKbach) ? { 'kbach-react': await kbachModuleUrl(parsedConfig.config ?? {}) } : {};
     const all = { ...kbach, ...icons };
     return Object.keys(all).length ? all : undefined;
   };
@@ -538,7 +538,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     // index.html's <head> or its <html>/<body> tags changed: a fresh page (only the body is morphed)
     const headChanged = c.html !== html && pageHead(c.html) !== pageHead(html);
     // an HTML page runs its kbach.config.js (the CDN script reads it as it loads), and a React Native
-    // page has it built into @kbach/react-native (nativeImports): any change is a fresh page
+    // page has it built into kbach-react-native (nativeImports): any change is a fresh page
     const configChanged = mode !== 'react' && c.config !== config;
     const reload = c.run !== run || c.loads !== loads || scriptChanged || themeChanged || configChanged || headChanged || (hasScript && c.html !== html);
     // auto-run off: the page stays as it was until Run (but the first page, and a loaded example, show)
@@ -569,7 +569,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
       // the script, with the reader's own files as modules it imports (preview.ts)
       const built = await buildScript({ script, lang, mode, extra, guard: true, check: !exampleOf({ html, script, lang, config, mode, extra }) });
       // (a plain HTML page has no packages, it has window.Kbach from the CDN script; React Native's
-      // are react-native and @kbach/react-native, with kbach.config.js built in)
+      // are react-native and kbach-react-native, with kbach.config.js built in)
       const imports = withModules(await pageImports(mode), built.imports);
       const scanned = script + userText(extra);
       if (!cancelled && !app) await warmRules(canvasClasses(html, scanned));

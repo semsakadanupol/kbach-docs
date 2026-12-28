@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { clsx } from '@kbach/react';
-import { Icon } from '@kbach/icons/react';
+import { clsx } from 'kbach-react';
+import { Icon } from 'kbach-icons/react';
 
 import { Cover } from './Cover';
 

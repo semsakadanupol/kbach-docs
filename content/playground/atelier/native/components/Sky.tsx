@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useColors, useTheme } from '@kbach/react-native';
+import { useColors, useTheme } from 'kbach-react-native';
 import type { Sky as Time } from '../data/projects';
 
 // each time of day from the top down, by the colors' names in Kbach: in light mode, then in dark

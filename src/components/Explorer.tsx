@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { leave } from '../lib/leave';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { ChevronRightIcon, CloseIcon, CollapseIcon, FolderIcon, NewFileIcon, NewFolderIcon } from './icons';
 import { folderOf, isFolder } from '../playground/userFiles';
 

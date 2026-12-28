@@ -1,4 +1,4 @@
-// Copies @kbach/browser's build (kbach.js and its .wasm) and @kbach/icons' kb-icons.js and kb-brands.js to
+// Copies kbach-browser's build (kbach.js and its .wasm) and kbach-icons' kb-icons.js and kb-brands.js to
 // public/kbach/, so the playground's HTML pages run the Kbach installed here (scripts/use-local-kbach.mjs), not whatever the CDN serves.
 // Runs before `next dev` and `next build`; the folder is made, not kept (.gitignore).
 //
@@ -8,11 +8,11 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
-const from = join(root, 'node_modules', '@kbach', 'browser', 'dist');
+const from = join(root, 'node_modules', 'kbach-browser', 'dist');
 const to = join(root, 'public', 'kbach');
 mkdirSync(to, { recursive: true });
 for (const file of ['kbach.js', 'kbach_core_engine_bg.wasm']) copyFileSync(join(from, file), join(to, file));
-const icons = join(root, 'node_modules', '@kbach', 'icons', 'dist');
+const icons = join(root, 'node_modules', 'kbach-icons', 'dist');
 for (const file of ['kb-icons.js', 'kb-brands.js']) copyFileSync(join(icons, file), join(to, file));
 // What the playground's HTML editor suggests for <kb-icon> and <kb-brand>, as CodeMirror's
 // extraTags: the names only, without the pictures VS Code shows.

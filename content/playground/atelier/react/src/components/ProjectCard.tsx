@@ -1,5 +1,5 @@
-import { clsx } from '@kbach/react';
-import { Icon } from '@kbach/icons/react';
+import { clsx } from 'kbach-react';
+import { Icon } from 'kbach-icons/react';
 import type { Project } from '../data/projects';
 import { Building } from './Building';
 

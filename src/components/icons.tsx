@@ -1,7 +1,7 @@
 import { useId, type SVGProps } from 'react';
 import { GITHUB_MARK, SITE_ICONS } from './siteIcons.generated';
 
-// The site's icons, all from @kbach/icons, with only the ones used here in the page's script:
+// The site's icons, all from kbach-icons, with only the ones used here in the page's script:
 // scripts/site-icons.mjs lists them. Sized by the text (1em) and drawn in its color. data-icon is how
 // lib/iconMotion.ts finds them, to play their motion.
 

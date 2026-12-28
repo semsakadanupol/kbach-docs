@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import type { DocPage } from '../lib/docs';
 import type { Heading } from '../markdown/parse';
 import { leave } from '../lib/leave';

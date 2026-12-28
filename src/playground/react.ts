@@ -27,8 +27,8 @@ const DEV_IMPORTS = {
 
 /**
  * The import map that lets `import { useState } from 'react'` work in the canvas (and in an
- * exported file), with `extra` entries: '@kbach/react' (kbachModule.ts's data: URL), or a React
- * Native page's 'react-native' and '@kbach/react-native' (nativeModule.ts). `dev`: the preview.
+ * exported file), with `extra` entries: 'kbach-react' (kbachModule.ts's data: URL), or a React
+ * Native page's 'react-native' and 'kbach-react-native' (nativeModule.ts). `dev`: the preview.
  */
 export function importMap(extra: Record<string, string> = {}, dev = false): string {
   return '<script type="importmap">' + JSON.stringify({ imports: { ...(dev ? DEV_IMPORTS : IMPORTS), ...extra } }) + '</script>';

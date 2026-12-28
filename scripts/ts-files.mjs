@@ -1,8 +1,8 @@
 // Writes public/ts/files.json: every file the playground's TypeScript service needs, in one
 // request:
 //   - all of TypeScript's lib files,
-//   - the types a page imports: react, react-dom (with csstype), @kbach/react,
-//     @kbach/react-native and @kbach/icons, each under /node_modules/<name>/ with its
+//   - the types a page imports: react, react-dom (with csstype), kbach-react,
+//     kbach-react-native and kbach-icons, each under /node_modules/<name>/ with its
 //     package.json, so imports resolve as in a project;
 //   - and react-native's, react-native-safe-area-context's and react-native-svg's: the
 //     playground's own short versions (react-native-types.d.ts, …-safe-area-context-types.d.ts,
@@ -37,9 +37,9 @@ function addPackage(name, keep = (f) => /\.d\.m?ts$/.test(f)) {
 addPackage('@types/react');
 addPackage('@types/react-dom');
 addPackage('csstype');
-addPackage('@kbach/react');
-addPackage('@kbach/react-native');
-addPackage('@kbach/icons');
+addPackage('kbach-react');
+addPackage('kbach-react-native');
+addPackage('kbach-icons');
 files['/node_modules/react-native/package.json'] = JSON.stringify({ name: 'react-native', types: 'index.d.ts' });
 files['/node_modules/react-native/index.d.ts'] = readFileSync(join(root, 'scripts', 'react-native-types.d.ts'), 'utf8');
 files['/node_modules/react-native-safe-area-context/package.json'] = JSON.stringify({ name: 'react-native-safe-area-context', types: 'index.d.ts' });

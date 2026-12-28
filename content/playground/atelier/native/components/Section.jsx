@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { clsx } from '@kbach/react-native';
+import { clsx } from 'kbach-react-native';
 
 /** Where a part starts on the screen's long page, and how tall it is. */
 

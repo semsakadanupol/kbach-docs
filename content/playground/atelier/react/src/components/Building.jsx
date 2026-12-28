@@ -1,4 +1,4 @@
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 
 /**
  * A project's "photo": a building made of nothing but boxes, gradients and clip paths, in front of

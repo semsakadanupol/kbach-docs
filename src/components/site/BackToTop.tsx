@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { ArrowUpIcon } from '../icons';
 
 // The ring around the button: a circle of radius 20 in a 44×44 box.

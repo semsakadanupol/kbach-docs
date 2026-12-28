@@ -1,5 +1,5 @@
 import Svg, { Circle, Path } from 'react-native-svg';
-import { useColors } from '@kbach/react-native';
+import { useColors } from 'kbach-react-native';
 import { smoothPath, toPoints } from '../lib/format';
 
 /** A small line of the last weeks, in a color of the config's, with a dot at the end. */

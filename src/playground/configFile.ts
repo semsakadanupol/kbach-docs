@@ -1,7 +1,7 @@
 // kbach.config.js's frame in the playground, like index.html's skeleton (document.ts): the line
 // that opens the config and the }; that closes it stay; what's between is the reader's.
 //
-//   /** @type {import('@kbach/react').KbachConfig} */   the reader's (comments)
+//   /** @type {import('kbach-react').KbachConfig} */   the reader's (comments)
 //   window.kbachConfig = {                               stays (module.exports = { on a React page)
 //     …                                                  the reader's
 //   };                                                   stays
@@ -90,7 +90,7 @@ export function pastedConfig(kind: ConfigKind, pasted: string): string | null {
   return WHOLE.test(pasted) ? configAs(kind, pasted.trim() + '\n') : null;
 }
 
-const TYPE = "/** @type {import('@kbach/react').KbachConfig} */\n";
+const TYPE = "/** @type {import('kbach-react').KbachConfig} */\n";
 // (the preview's moon button works with any darkMode; 'class' is what the default file has)
 const DARK_MODE = "  // 'class' (the preview's moon button), 'attribute' or 'media'\n  darkMode: 'class',\n";
 

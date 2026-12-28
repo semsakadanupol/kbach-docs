@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useColors, useTheme } from '@kbach/react-native';
-import { Icon } from '@kbach/icons/react-native';
+import { useColors, useTheme } from 'kbach-react-native';
+import { Icon } from 'kbach-icons/react-native';
 import { PLAYLIST } from '../lib/tracks';
 import { count } from '../lib/time';
 

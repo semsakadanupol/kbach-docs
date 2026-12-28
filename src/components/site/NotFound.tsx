@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ComponentType } from 'react';
-import { clsx } from '@kbach/react';
+import { clsx } from 'kbach-react';
 import { SiteLink } from '../SiteLink';
 import { PlayIcon, SearchIcon } from '../icons';
 import { SECTION_INFO } from '../sections';
