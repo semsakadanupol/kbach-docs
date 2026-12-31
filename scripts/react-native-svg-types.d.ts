@@ -22,7 +22,7 @@ export interface CommonProps {
   clipPath?: string;
   mask?: string;
   opacity?: NumberProp;
-  transform?: string;
+  transform?: string | number[];
   color?: string;
   testID?: string;
 }

@@ -129,6 +129,31 @@ await open('tempo', 'react');
 const fills = await inCanvas(() => ({ play: getComputedStyle(document.querySelector('button[aria-label="Play"] path, button[aria-label="Pause"] path')).fill }));
 check(fills?.play && fills.play !== 'none', 'tempo: fill-current fills the play button (' + fills?.play + ')');
 
+// the phone build's moving parts, in the preview: they move, and as text DOM svg understands
+const code = (t) => Buffer.from(t, 'utf-8').toString('base64url');
+const moving = `import { View } from 'react-native';
+import { Icon } from 'kbach-icons/react-native';
+
+export default function App() {
+  return (
+    <View className="flex-row gap-4 p-10">
+      <Icon name="clock" animate="auto" className="size-10" />
+      <Icon name="heart" variant="solid" animate="fill" repeat className="size-10" />
+    </View>
+  );
+}
+`;
+await p.goto('about:blank');
+await p.goto(BASE + '/playground?moving#code=' + code('<!doctype html>\n<html lang="en">\n  <body>\n    <div id="root"></div>\n  </body>\n</html>\n') + '&js=' + code(moving) + '&mode=native', { waitUntil: 'networkidle' });
+const transforms = () => inCanvas(() => [...document.querySelectorAll('svg [transform]')].map((n) => n.getAttribute('transform')));
+await p.waitForFunction(() => document.querySelector('iframe[title="Playground canvas"]')).catch(() => {});
+let first = [];
+for (let i = 0; i < 40 && !first?.length; i++) (first = await transforms()), await p.waitForTimeout(150);
+await p.waitForTimeout(400);
+const later = await transforms();
+check(first.length >= 3 && [...first, ...later].every((t) => /^matrix\((-?[\d.e-]+ ){5}-?[\d.e-]+\)$/.test(t)), 'React Native: moving parts get a transform the browser reads (' + first.length + ', ' + first[0] + ')');
+check(later.some((t, k) => t !== first[k]), 'React Native: and they move');
+
 check(errors.length === 0, 'no page errors (' + errors.join(' | ') + ')');
 await b.close();
 finish();

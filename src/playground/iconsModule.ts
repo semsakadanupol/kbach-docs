@@ -43,6 +43,8 @@ function svgStandIn(): string {
     '  const El = React.forwardRef(function (props, ref) {',
     '    const { style, accessible, accessibilityLabel, accessibilityRole, testID, ...rest } = props;',
     '    const css = StyleSheet.flatten(style) || undefined;',
+    // a transform may also be six numbers (kbach-icons' moving parts): DOM svg needs them as text
+    "    if (Array.isArray(rest.transform)) rest.transform = 'matrix(' + rest.transform.join(' ') + ')';",
     "    const aria = accessibilityLabel ? { role: 'img', 'aria-label': accessibilityLabel } : tag === 'svg' ? { 'aria-hidden': true } : {};",
     "    return React.createElement(tag, { ...rest, ...aria, ref, 'data-testid': testID, style: tag === 'svg' ? { flexShrink: 0, ...css } : css });",
     '  });',
