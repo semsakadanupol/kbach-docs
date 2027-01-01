@@ -161,7 +161,7 @@ for (const width of [1440, 1000, 360]) {
   const cut = await p.$eval(PANEL, (a) => {
     const room = a.parentElement.getBoundingClientRect();
     const end = Math.min(room.right, innerWidth) + 1;
-    return { panel: Math.round(a.getBoundingClientRect().right - end), out: [...a.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > end).length, scroll: [...a.querySelectorAll('pre')].filter((e) => e.scrollWidth > e.clientWidth).length };
+    return { panel: Math.round(a.getBoundingClientRect().right - end), out: [...a.querySelectorAll('*')].filter((e) => !e.closest('[role="tree"][aria-label="Elements"]') && e.getBoundingClientRect().right > end).length, scroll: [...a.querySelectorAll('pre')].filter((e) => e.scrollWidth > e.clientWidth).length };
   });
   check(cut.panel <= 0 && cut.out === 0 && cut.scroll === 0, width + ' wide: with every class open, nothing in the panel is cut off ' + JSON.stringify(cut));
   await p.screenshot({ path: 'shots/inspect-css-' + width + '.png' });

@@ -1,7 +1,9 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { clsx } from 'kbach-react';
 import { cssForClass, isKnownClass, suggestFor } from '../playground/engine';
 import type { Trail } from '../playground/sourceMap';
+import { ElementTree, type PageNode } from './ElementTree';
+import { Splitter } from './PlaygroundParts';
 import { ChevronDownIcon, CloseIcon, CodeIcon, ResetIcon } from './icons';
 
 type Sides = { t: number; r: number; b: number; l: number };
@@ -9,6 +11,8 @@ type Sides = { t: number; r: number; b: number; l: number };
 /** What the canvas says about the selected element (canvas-runtime.js, info()). */
 export interface InspectInfo {
   trail: Trail | null;
+  /** its number in the page's tree */
+  node: number;
   tag: string;
   id: string;
   classes: string[];
@@ -165,13 +169,27 @@ function plainName(tag: string): string {
   return 'Box';
 }
 
+type InspectTab = 'elements' | 'styles' | 'console';
+const TABS: { id: InspectTab; label: string }[] = [
+  { id: 'elements', label: 'Elements' },
+  { id: 'styles', label: 'Styles' },
+  { id: 'console', label: 'Console' },
+];
+
 /**
- * The Inspect panel: the picked element, in a word, its classes one by one with their CSS (switched
- * off and on, added, removed: in the code too), its size and spacing, and what the browser made of
- * them. Nothing picked yet: how to start.
+ * The Inspect panel, laid out like a browser's dev tools: the page's elements as a tree, and the
+ * picked one: its classes one by one with their CSS (switched off and on, added, removed: in the code
+ * too), its size and spacing, and what the browser made of them. On a phone or a tablet (`tabs`)
+ * they're tabs, with the console as the last; elsewhere the tree is above the rest.
  */
 export function EditPanel({
   info,
+  tree,
+  tabs,
+  console,
+  errors,
+  onPickNode,
+  onPointNode,
   inSource,
   onDone,
   onUndo,
@@ -187,6 +205,17 @@ export function EditPanel({
 }: {
   /** the picked element (null: none yet) */
   info: InspectInfo | null;
+  /** the page's elements, and which run of the page they're from (null: not here yet) */
+  tree: { gen: number; root: PageNode } | null;
+  /** one part at a time: a small or a touch screen */
+  tabs: boolean;
+  /** the console, for its tab */
+  console: ReactNode;
+  /** errors in the console */
+  errors: number;
+  onPickNode: (id: number) => void;
+  /** pointing at an element in the tree */
+  onPointNode: (id: number | null) => void;
   /** whether the element's classes can be changed in the code */
   inSource: boolean;
   /** the file its classes are in */
@@ -205,6 +234,22 @@ export function EditPanel({
   onGoToCode: () => void;
 }) {
   const [adding, setAdding] = useState('');
+  const [tab, setTab] = useState<InspectTab>('elements');
+  // the tree's part of the panel, in % of its height
+  const [treeShare, setTreeShare] = useState(38);
+  const aside = useRef<HTMLElement>(null);
+  const shareFrom = useRef(treeShare);
+  const moveTree = (px: number) => setTreeShare(Math.min(75, Math.max(15, shareFrom.current + (px / (aside.current?.clientHeight || 1)) * 100)));
+  // picked in the page: its styles come up; picked in the tree: the tree stays
+  const fromTree = useRef(false);
+  const [last, setLast] = useState<number | null>(null);
+  if ((info?.node ?? null) !== last) {
+    setLast(info?.node ?? null);
+    // eslint-disable-next-line react-hooks/refs -- set by the tap that led to this pick
+    if (info && !fromTree.current) setTab('styles');
+    // eslint-disable-next-line react-hooks/refs
+    fromTree.current = false;
+  }
   const classes = info ? [...info.classes, ...info.off.filter((c) => !info.classes.includes(c))] : [];
   const parent = info && info.ancestors.length > 1 ? info.ancestors[info.ancestors.length - 1] : null;
   const styles = info ? Object.entries(info.styles).filter(([k, v]) => k === 'display' || k === 'position' || !DULL.has(v)) : [];
@@ -218,16 +263,40 @@ export function EditPanel({
   const small = clsx('flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] text-muted transition-colors enabled:hover:bg-raised enabled:hover:text-ink enabled:active:bg-raised enabled:active:text-ink disabled:opacity-40 pointer-coarse:min-h-10');
   const heading = clsx('mb-2 text-[13px] font-medium text-ink');
 
+  const showTree = !tabs || tab === 'elements';
+  const showStyles = !tabs || tab === 'styles';
+  const title = (
+    <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
+      {info ? plainName(info.tag) : 'Inspect'}
+      {info && <span className="ml-2 text-[13px] font-normal text-faint">{'<' + info.tag + '>'}</span>}
+    </h2>
+  );
+
   return (
-    <aside aria-label="Inspect" className="flex min-h-0 min-w-0 flex-1 flex-col bg-card text-sm">
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-page pr-2 pl-4">
-        <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
-          {info ? plainName(info.tag) : 'Inspect'}
-          {info && <span className="ml-2 text-[13px] font-normal text-faint">{'<' + info.tag + '>'}</span>}
-        </h2>
+    <aside ref={aside} aria-label="Inspect" className="flex min-h-0 min-w-0 flex-1 flex-col bg-card text-sm">
+      <div className={clsx('flex h-12 shrink-0 items-center gap-1 border-b border-line bg-page pr-2', tabs ? 'pl-1' : 'pl-4')}>
+        {tabs ? (
+          <div role="tablist" aria-label="Inspect" className="flex h-full min-w-0 flex-1">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={clsx('relative flex h-full items-center gap-1.5 border-b-2 px-3 text-[13px] font-medium transition-colors @max-[22rem]:px-2', tab === t.id ? 'border-gold text-ink' : 'border-transparent text-muted active:text-ink')}
+              >
+                {t.label}
+                {t.id === 'console' && errors > 0 && <span className="min-w-5 rounded-full bg-red-6 px-1 text-center font-mono text-[11px] leading-5 text-white">{errors}</span>}
+              </button>
+            ))}
+          </div>
+        ) : (
+          title
+        )}
         {onUndo && (
-          <button type="button" onClick={onUndo} className={small}>
-            <ResetIcon /> Undo
+          <button type="button" onClick={onUndo} aria-label="Undo" className={clsx(small, tabs && 'pointer-coarse:min-w-10 justify-center')}>
+            <ResetIcon /> {!tabs && 'Undo'}
           </button>
         )}
         <button type="button" onClick={onDone} className={clsx(small, 'font-medium')}>
@@ -235,13 +304,38 @@ export function EditPanel({
         </button>
       </div>
 
-      {!info ? (
-        <div className="grid flex-1 content-center justify-items-center gap-2 px-8 py-6 text-center">
+      {showTree && (
+        <div style={tabs ? undefined : { height: treeShare + '%' }} className={clsx('flex min-h-0 flex-col', tabs ? 'flex-1' : 'shrink-0')}>
+          {tabs && !info && <p className="shrink-0 border-b border-line px-4 py-2 text-[13px] text-muted">Pick something in the result, or here.</p>}
+          {tree ? (
+            <ElementTree
+              key={tree.gen}
+              root={tree.root}
+              picked={info?.node ?? null}
+              touch={tabs}
+              onPick={(id) => {
+                fromTree.current = id !== info?.node;
+                onPickNode(id);
+              }}
+              onPoint={onPointNode}
+            />
+          ) : (
+            <p className="p-4 text-[13px] text-muted">Reading the page…</p>
+          )}
+        </div>
+      )}
+      {!tabs && <Splitter apart vertical={false} label="Resize the elements and the styles" value={treeShare} onStart={() => (shareFrom.current = treeShare)} onMove={moveTree} onEnd={() => {}} onStep={(dir) => setTreeShare((s) => Math.min(75, Math.max(15, s + dir * 4)))} />}
+
+      {tabs && tab === 'console' && <div className="flex min-h-0 flex-1 flex-col bg-code">{console}</div>}
+
+      {!showStyles ? null : !info ? (
+        <div className="grid min-h-0 flex-1 content-center justify-items-center gap-2 overflow-y-auto px-8 py-6 text-center">
           <p className="text-base font-medium text-ink">Pick something in the result</p>
-          <p className="max-w-64 text-pretty text-muted">Choose a button, a heading, anything. Its classes, size and spacing show up here. Add or remove a class, and your code changes too.</p>
+          <p className="max-w-64 text-pretty text-muted">{tabs ? 'Or in Elements.' : 'Or in the list above.'} Its classes, size and spacing show up here. Add or remove a class, and your code changes too.</p>
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {tabs && <div className="px-4 pt-3">{title}</div>}
           <div className="flex items-center gap-1 border-b border-line px-2 py-1">
             <button type="button" onClick={onGoToCode} disabled={!inSource} title={inSource ? 'Show it in ' + sourceFile : undefined} className={small}>
               <CodeIcon /> Show in code

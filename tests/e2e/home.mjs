@@ -113,7 +113,7 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
   await t.waitForURL(BASE + '/kbach-icons?look=solid');
   check((await t.$eval('h1', (e) => e.textContent)) === 'Kbach icons', 'the Solid line opens Kbach icons on that look');
   const footer = await t.goto(BASE + '/').then(() => t.$$eval('footer a[href="/kbach-icons"]', (as) => as.map((a) => a.textContent)));
-  check(footer.join() === 'Kbach icons', 'the footer links to it too');
+  check(footer.join() === 'Browse icons', 'the footer links to it too');
   await t.close();
 }
 

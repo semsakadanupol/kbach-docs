@@ -781,6 +781,8 @@
   var selected = null;
   var selectedTrail = null; // to find it again if the page replaces it
   var highlighted = null;
+  var pointed = null; // the element pointed at in the panel's tree, or just picked there or by a finger
+  var pointedTimer = 0;
   // element -> { order: its classes as written, off: the ones switched off here }
   var toggles = new Map();
 
@@ -888,8 +890,9 @@
     }
     if (hovered && !hovered.isConnected) hovered = null;
     if (highlighted && !highlighted.isConnected) highlighted = null;
+    if (pointed && !pointed.isConnected) pointed = null;
     if (inspecting || selected || highlighted || drawn) {
-      drawHover(inspecting ? hovered : null);
+      drawHover(inspecting ? hovered || pointed : null);
       drawOutline(boxes[4], selected);
       drawOutline(boxes[5], highlighted && highlighted !== selected ? highlighted : null);
       drawn = !!(inspecting || selected || highlighted);
@@ -981,6 +984,7 @@
     var cls = classesOf(el);
     return {
       trail: trailOf(el),
+      node: nodeId(el),
       tag: tagOf(el),
       native: el.hasAttribute('data-kbclass'),
       id: el.id || '',
@@ -1000,6 +1004,77 @@
     selectedTrail = el ? trailOf(el) : null;
     post(el ? Object.assign({ type: 'inspect-select' }, info(el)) : { type: 'inspect-select', trail: null });
   }
+
+  /** Shows an element's box model and name; `brief`: for a moment, as a finger has nothing to point with. */
+  function point(el, brief) {
+    clearTimeout(pointedTimer);
+    hovered = null;
+    pointed = el;
+    if (el && brief) pointedTimer = setTimeout(function () { pointed = null; }, 1800);
+  }
+
+  // The panel's tree of the page's elements. Each has a number here, to be picked or pointed at by.
+  var nodeIds = new WeakMap();
+  var nodeRefs = new Map();
+  var TREE_MOST = 4000;
+  var NOT_IN_TREE = /^(script|style|link|meta|template|noscript)$/i;
+  function nodeId(el) {
+    var id = nodeIds.get(el);
+    if (!id) {
+      id = nodeRefs.size + 1;
+      nodeIds.set(el, id);
+      nodeRefs.set(id, new WeakRef(el));
+    }
+    return id;
+  }
+  function byId(id) {
+    var ref = nodeRefs.get(id);
+    var el = ref && ref.deref();
+    return el && el.isConnected ? el : null;
+  }
+  function pageTree() {
+    // (a React Native page: its own elements only, not the ones react-native-web puts around them)
+    var native = !!document.querySelector('[data-kbname]');
+    var left = TREE_MOST;
+    function kids(el) {
+      var list = [];
+      for (var c = el.firstElementChild; c && left > 0; c = c.nextElementSibling) {
+        if (c === host || NOT_IN_TREE.test(c.tagName)) continue;
+        if (native && !c.hasAttribute('data-kbname') && c.tagName.toLowerCase() !== 'svg') list = list.concat(kids(c));
+        else list.push(node(c));
+      }
+      return list;
+    }
+    function node(el) {
+      left--;
+      var inside = native && el.tagName.toLowerCase() === 'svg' ? [] : kids(el);
+      return { id: nodeId(el), tag: tagOf(el), name: el.id || '', classes: classList(el).join(' ').slice(0, 2000), text: inside.length ? '' : (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 500), kids: inside };
+    }
+    return document.body ? node(document.body) : null;
+  }
+  var treeSent = '';
+  var treeTimer = 0;
+  function sendTree() {
+    treeTimer = 0;
+    if (!inspecting) return;
+    var root = pageTree();
+    var text = JSON.stringify(root);
+    if (text === treeSent) return;
+    treeSent = text;
+    post({ type: 'inspect-tree', root: root });
+  }
+  var treeWatch = new MutationObserver(function () {
+    // (not put off by the next change: a page that never stops changing still gets its tree)
+    if (!treeTimer) treeTimer = setTimeout(sendTree, 300);
+  });
+  function watchTree() {
+    treeWatch.disconnect();
+    if (!inspecting) return;
+    treeSent = '';
+    treeWatch.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'id', 'data-kbclass', 'data-kbname'] });
+    if (!treeTimer) treeTimer = setTimeout(sendTree, 0);
+  }
+  if (inspecting) watchTree();
 
   function targetOf(e) {
     var t = e.target;
@@ -1021,12 +1096,17 @@
           return;
         }
         var t = targetOf(e);
-        if (t && t !== document.body) select(t);
+        if (t && t !== document.body) {
+          select(t);
+          if (e.pointerType === 'touch') point(t, true);
+        }
       }
     }, true);
   });
   window.addEventListener('pointermove', function (e) {
     // (nothing is lit while the page moves under a drag)
+    // (a finger doesn't point: what it picks is shown for a moment, point())
+    if (e.pointerType === 'touch') return;
     if (inspecting) hovered = (drag && drag.moved) || targetOf(e) === document.body ? null : targetOf(e);
   }, true);
   document.addEventListener('pointerleave', function () {
@@ -1094,7 +1174,18 @@
     else if (d.type === 'inspect') {
       inspecting = !!d.on;
       document.documentElement.style.cursor = inspecting ? 'crosshair' : '';
-      if (!inspecting) hovered = null;
+      if (!inspecting) hovered = pointed = null;
+      watchTree();
+    } else if (d.type === 'inspect-node') {
+      // picked in the panel's tree: into view, and shown for a moment
+      var picked = byId(d.id);
+      if (!picked) return sendTree();
+      var at = picked.getBoundingClientRect();
+      if (at.bottom < 0 || at.top > innerHeight || at.right < 0 || at.left > innerWidth) picked.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      select(picked);
+      point(picked, true);
+    } else if (d.type === 'point-node') {
+      point(d.id ? byId(d.id) : null);
     } else if (d.type === 'inspect-trail') {
       // (re)select by trail: after the page changed, or from the breadcrumb
       var el = d.trail ? byTrail(d.trail) : null;

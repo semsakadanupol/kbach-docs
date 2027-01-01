@@ -295,6 +295,7 @@ export function Splitter({
   onMove,
   onEnd,
   onStep,
+  apart,
   className,
 }: {
   vertical: boolean;
@@ -304,6 +305,8 @@ export function Splitter({
   onMove: (delta: number) => void;
   onEnd: () => void;
   onStep: (dir: 1 | -1) => void;
+  /** (between panes one above the other) in a strip of its own, not over the panes' edges: a scrollbar or a list is right there */
+  apart?: boolean;
   className?: string;
 }) {
   const start = useRef(0);
@@ -347,12 +350,14 @@ export function Splitter({
       className={clsx(
         'group relative z-20 flex shrink-0 touch-none items-stretch justify-center outline-none',
         // (narrow for a mouse: the code's own scrollbar is right beside it)
-        vertical ? '-mx-[3px] w-[7px] cursor-col-resize pointer-coarse:-mx-2 pointer-coarse:w-[17px]' : '-my-2 h-4 cursor-row-resize',
+        vertical ? '-mx-[3px] w-[7px] cursor-col-resize pointer-coarse:-mx-2 pointer-coarse:w-[17px]' : apart ? 'h-2.5 cursor-row-resize border-y border-line bg-page pointer-coarse:h-6' : '-my-2 h-4 cursor-row-resize pointer-coarse:-my-3 pointer-coarse:h-6',
         className,
       )}
     >
       {/* the line between the panes; wider, and gold, under the pointer */}
-      <span className={clsx('bg-line transition-[background-color,box-shadow] group-hover:bg-gold group-hover:shadow-[0_0_0_1px_#c7a25d] group-focus-visible:bg-gold group-focus-visible:shadow-[0_0_0_1px_#c7a25d] group-active:bg-gold', vertical ? 'w-px' : 'my-auto h-px w-full')} />
+      {!apart && <span className={clsx('bg-line transition-[background-color,box-shadow] group-hover:bg-gold group-hover:shadow-[0_0_0_1px_#c7a25d] group-focus-visible:bg-gold group-focus-visible:shadow-[0_0_0_1px_#c7a25d] group-active:bg-gold', vertical ? 'w-px' : 'my-auto h-px w-full')} />}
+      {/* (a finger gets something to take hold of) */}
+      {!vertical && <span className={clsx('absolute top-1/2 left-1/2 h-1 w-10 -translate-1/2 rounded-full bg-faint transition-colors group-hover:bg-gold group-focus-visible:bg-gold group-active:bg-gold', !apart && 'hidden pointer-coarse:block')} />}
     </div>
   );
 }
@@ -512,7 +517,7 @@ export type PaneLayout = 'left' | 'right' | 'top' | 'bottom';
  * Keys a phone keyboard keeps out of reach, for HTML, JSX and classes. The first eight fit beside
  * Tab on a 360px phone; the rest are a swipe away.
  */
-const PHONE_KEYS = ['<', '>', '/', '[', ']', '|', '\\', ':', '"', '=', '-', '{', '}', '(', ')', '.'];
+const PHONE_KEYS = ['<', '>', '/', '[', ']', '|', ':', '"', '=', '-', '{', '}', '(', ')', '.', '\\'];
 
 /** What fills a phone's screen. */
 export type PhoneView = 'result' | 'code' | 'edit';
@@ -549,9 +554,14 @@ export function PhoneBar({
     // (the safe area is the phone's own strip at the bottom: behind the keyboard while that's up)
     <div className={clsx('shrink-0 border-t border-line bg-page px-2 pt-1.5', typing ? 'pb-1.5' : 'pb-[max(0.375rem,env(safe-area-inset-bottom))]')}>
       {editor && (
-        <div ref={scrollStrip} role="toolbar" aria-label="Keys" className={clsx('flex gap-1 overflow-x-auto px-px pt-px pb-0.5 [scrollbar-width:none]', !typing && 'mb-1.5')}>
+        // (as wide and as tall as the bar, so a swipe can start anywhere in it, a slanted one too;
+        // a press between two keys leaves the editor its focus)
+        <div ref={scrollStrip} role="toolbar" aria-label="Keys" onMouseDown={keep} className={clsx('-mx-2 -mt-1.5 flex touch-pan-x gap-1 overflow-x-auto overscroll-x-contain px-2 pt-2 [scrollbar-width:none]', typing ? '-mb-1.5 pb-2' : 'pb-2')}>
           <button type="button" onPointerDown={keep} onMouseDown={keep} onClick={() => editor()?.tab()} className={clsx(key, 'font-sans text-[13px] font-semibold')} aria-label="Tab (expands Emmet)">
             Tab
+          </button>
+          <button type="button" onPointerDown={keep} onMouseDown={keep} onClick={() => editor()?.undo()} className={clsx(key, 'grid place-items-center')} aria-label="Undo">
+            <ResetIcon />
           </button>
           {PHONE_KEYS.map((k) => (
             <button key={k} type="button" onPointerDown={keep} onMouseDown={keep} onClick={() => editor()?.insert(k)} className={key} aria-label={'Type ' + k}>

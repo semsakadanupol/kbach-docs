@@ -64,6 +64,7 @@ async function native() {
   const { p, guide } = t;
   await p.waitForSelector('.cm-content:visible');
   await p.click('[role="note"] button:text-is("Beginner guide")');
+  await p.click('aside[aria-label="How to use the playground"] [role="tab"]:text-is("Your own styles")');
   await guide.waitFor();
   check(t.ctx.pages().length === 1, 'the line over the code opens the guide here, not in a new tab');
   await p.screenshot({ path: 'shots/style-guide-native.png' });

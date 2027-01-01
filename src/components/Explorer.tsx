@@ -470,7 +470,7 @@ export function Explorer({
           </button>
         )}
       </div>
-      <nav aria-label="Explorer" className="flex min-h-0 flex-1 flex-col overflow-auto [scrollbar-width:thin]">
+      <nav aria-label="Explorer" className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <SectionHead open={projectOpen} onToggle={() => setProjectOpen((o) => !o)} label={project} title={'The project’s folder: ' + project + ' (a download is this folder)'} />
         {/* (a click on the empty space below: nothing picked, the next new file goes at the top;
             a drop there: to the top) */}
@@ -479,7 +479,8 @@ export function Explorer({
             role="tree"
             aria-label="Project files"
             aria-multiselectable="true"
-            className={clsx('min-h-8 flex-1 pb-3', drop === '' && 'bg-gold/10')}
+            // (the files scroll by themselves, under the two headings, as VS Code's do)
+            className={clsx('min-h-0 flex-1 overflow-auto overscroll-contain pb-3 [scrollbar-width:thin]', drop === '' && 'bg-gold/10')}
             onClick={(e) => {
               if (e.target !== e.currentTarget) return;
               setSelected(null);
@@ -493,7 +494,7 @@ export function Explorer({
           </ul>
         )}
         {outputs.length > 0 && (
-          <div className={clsx('border-t border-(--ed-border)', !projectOpen && 'mt-auto')}>
+          <div className={clsx('max-h-1/2 shrink-0 overflow-auto border-t border-(--ed-border) bg-(--ed-tabs) [scrollbar-width:thin]', !projectOpen && 'mt-auto')}>
             <SectionHead open={outputOpen} onToggle={() => setOutputOpen((o) => !o)} label="Kbach output" title="Made by Kbach for what you wrote; not a file of the project" />
             {outputOpen && (
               <ul aria-label="Kbach output" className="pb-3">

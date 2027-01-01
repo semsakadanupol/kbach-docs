@@ -3,6 +3,9 @@ import { clsx, useTheme } from 'kbach-react';
 import { CodeEditor } from './CodeEditor';
 import type { EditorHandle, EditorStatus, RunError } from './KbachEditor';
 import { EditPanel, type InspectInfo } from './EditPanel';
+import type { PageNode } from './ElementTree';
+import type { GuidePart } from './Guide';
+import { WindowEdges, WindowSizeFields, type Pull } from './WindowSize';
 import { ErrorPill, ErrorScreen } from './ErrorScreen';
 import { ExamplesGallery } from './ExamplesGallery';
 import { PlaygroundMenu, type MenuItem } from './PlaygroundMenu';
@@ -43,7 +46,7 @@ import { elementAt, elementForTrail, loadSourceParser, setClassesInSource, sourc
 import { nativeStylesFile } from '../playground/nativeStyles';
 import { NATIVE_INDEX_HTML, nativeImports } from '../playground/nativeModule';
 import { nativePackages, setupFiles, startStyle, STYLE_FILE, usesBrands, usesIcons, usesSafeArea, usesSvg } from '../playground/setupFiles';
-import { MODELS, deviceInsets, deviceView, safeAreaInsets, type DeviceId, type DeviceSystem, type NavMode } from '../playground/devices';
+import { MODELS, deviceInsets, deviceView, safeAreaInsets, windowSize, type DeviceId, type DeviceSystem, type NavMode } from '../playground/devices';
 import { DEV_URLS, DeviceFrame, SYSTEM_NAMES, ownSystem, type PageLook } from './DeviceFrame';
 import { Explorer, type ExplorerFile } from './Explorer';
 import { added, clashes, editorModeFor, extensionOf, folderOf, isCode, isFolder, moveInto, movedImports, movedLinks, nameProblem, pageUsesUserFiles, removed, withUserFiles, type UserFiles } from '../playground/userFiles';
@@ -67,7 +70,7 @@ const NAV_KEY = 'kbach-playground-nav';
 // the line that says the reader can write their own styles, once closed
 const OWN_STYLES_KEY = 'kbach-playground-own-styles';
 // (a file of its own: most visits never open it)
-const StyleGuide = lazy(() => import('./StyleGuide').then((m) => ({ default: m.StyleGuide })));
+const Guide = lazy(() => import('./Guide').then((m) => ({ default: m.Guide })));
 // an HTML page's style.css until the reader changes it
 const STYLE_START = startStyle(canvasBase());
 /** The models picked (devices.ts), as { 'apple-phone': 'iphone-duo', … }. */
@@ -75,6 +78,8 @@ const MODELS_KEY = 'kbach-playground-models';
 /** The narrowest code pane, in px, with the Explorer beside the code (less: it opens over it). */
 const EXPLORER_BESIDE_MIN = 560;
 /** Share went to its new link (a reload): the page says so once it's open again (sessionStorage) */
+/** Desktop's window, as the reader resized it */
+const WINDOW_KEY = 'kbach-playground-window';
 const SHARED_KEY = 'kbach-playground-shared';
 const TAG = 'kbach-playground';
 
@@ -109,7 +114,7 @@ function write(key: string, value: string) {
 // What the result is shown on. A phone and a tablet have models (devices.ts), each with a real
 // width and height; Rotate turns them.
 const DEVICES: { id: DeviceId; label: string; Icon: typeof PhoneIcon; about: string }[] = [
-  { id: 'desktop', label: 'Desktop', Icon: MonitorIcon, about: 'A browser window, 1280 × 800' },
+  { id: 'desktop', label: 'Desktop', Icon: MonitorIcon, about: 'A browser window: drag its edges to resize it' },
   { id: 'tablet', label: 'Tablet', Icon: TabletIcon, about: 'A tablet: pick which one under it' },
   { id: 'phone', label: 'Phone', Icon: PhoneIcon, about: 'A phone or a foldable: pick which one under it' },
 ];
@@ -325,7 +330,11 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   });
   const turned = rotated && device !== 'desktop';
   const modelId = models[system + '-' + device];
-  const { model, screen: deviceScreen, dims } = useMemo(() => deviceView(device, system, modelId, unfolded, turned), [device, system, modelId, unfolded, turned]);
+  const [windowDims, setWindowDims] = useState(() => {
+    const [w, h] = (read(WINDOW_KEY) ?? '').split('x').map(Number);
+    return windowSize(w, h);
+  });
+  const { model, screen: deviceScreen, dims: deviceDims } = useMemo(() => deviceView(device, system, modelId, unfolded, turned, windowDims), [device, system, modelId, unfolded, turned, windowDims]);
   const pickModel = (id: string) => {
     const next = { ...models, [system + '-' + device]: id };
     setModels(next);
@@ -373,8 +382,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     }
   }, []);
   const [shortcuts, setShortcuts] = useState(false);
-  // the beginner's guide to their own styles (StyleGuide.tsx)
-  const [guide, setGuide] = useState(false);
+  // the beginner's guide, and which part of it is open (Guide.tsx)
+  const [guide, setGuide] = useState<GuidePart | null>(null);
   // on a phone or tablet no text names a key to press
   const touch = useTouch();
   const runKeys = touch ? '' : ' (Ctrl+Enter)';
@@ -420,6 +429,15 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   // the changes made there, to take back (Undo): the code before and after each
   const [edits, setEdits] = useState<PanelEdit[]>([]);
   const [picked, setPicked] = useState<InspectInfo | null>(null);
+  // the page's elements, for the panel's tree; `gen` is the run of the page they're from
+  const [pageTree, setPageTree] = useState<{ gen: number; root: PageNode } | null>(null);
+  // Inspect on a small screen: the page alone, as wide as the screen, or its device would be too
+  // small to pick anything in. The panel under it takes this much of the height, in %.
+  const bare = inspecting && onPhone && rootWidth < INSPECT_BESIDE_MIN;
+  const [panelShare, setPanelShare] = useState(52);
+  const sharePane = useRef<HTMLDivElement>(null);
+  const shareFrom = useRef(panelShare);
+  const shareDrag = useRef<number | null>(null);
   const [gone, setGone] = useState(false);
 
   const frame = useRef<HTMLIFrameElement>(null);
@@ -460,15 +478,15 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   // room as its safe area.
   const underBars = mode === 'native' || /<meta\b[^>]*\bviewport-fit\s*=\s*cover/i.test(html);
   const canvasDevice = useMemo<CanvasDevice>(() => {
-    const view = deviceView(device, system, modelId, unfolded, turned);
+    const view = deviceView(device, system, modelId, unfolded, turned, windowDims);
     return {
       touch: device === 'phone' || device === 'tablet',
       // (a foldable can open wider than tall: that's landscape with no turn)
       landscape: device !== 'desktop' && view.dims.w > view.dims.h,
       ...view.dims,
-      ...(underBars ? { safe: safeAreaInsets(device, view.screen, turned, system, nav) } : {}),
+      ...(underBars && !bare ? { safe: safeAreaInsets(device, view.screen, turned, system, nav) } : {}),
     };
-  }, [device, system, modelId, unfolded, turned, underBars, nav]);
+  }, [device, system, modelId, unfolded, turned, windowDims, underBars, bare, nav]);
   const latest = useRef({ html, script, dark, autoRun, stylesheet: '', inspecting, picked: null as Trail | null, scroll: null as { x: number; y: number } | null, device: canvasDevice });
   // the newest values, for the canvas's message handler (set up once); a ref read only outside render
   // eslint-disable-next-line react-hooks/refs
@@ -638,13 +656,13 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     // tell the canvas now, not after the next render: no gap where a click falls through
     post({ type: 'inspect', on: true });
     setInspecting(true);
-    setGuide(false);
+    setGuide(null);
     setPhoneView('result');
   };
   /** The guide, with the code it's about in view. */
-  const openGuide = () => {
+  const openGuide = (part: GuidePart) => {
     stopInspecting();
-    setGuide(true);
+    setGuide(part);
     setPhoneView('code');
   };
 
@@ -712,6 +730,9 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
         setLogs([]);
       } else if (d.type === 'inspect-select') {
         setPicked(Array.isArray(d.trail) ? (d as unknown as InspectInfo) : null);
+      } else if (d.type === 'inspect-tree') {
+        const root = (d as unknown as { root: PageNode | null }).root;
+        startTransition(() => setPageTree(root && { gen: c.gen, root }));
       } else if (d.type === 'inspect-lost') {
         // (not inside a setPicked updater: React doesn't take a state update made in there)
         if (latest.current.picked) setGone(true);
@@ -739,8 +760,9 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     let first = true;
     const ro = new ResizeObserver(() => {
       const [w, h] = [el.clientWidth, el.clientHeight];
-      if (first || dragged.current !== null) fitDevice.current(w, h);
-      if (dragged.current !== null) return;
+      const dragging = dragged.current !== null || shareDrag.current !== null;
+      if (first || dragging) fitDevice.current(w, h);
+      if (dragging) return;
       setPanel({ w, h });
       // (the first fit isn't a change of size: the device is there at once, it doesn't shrink into place)
       if (first && w > 0) {
@@ -964,6 +986,23 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     write(SPLIT_KEY, String(Math.round(next)));
     if (panelRef.current) setPanel({ w: panelRef.current.clientWidth, h: panelRef.current.clientHeight });
     requestAnimationFrame(animateDevice);
+  };
+  /** The Inspect panel's height, under the result: dragged like the split, without drawing the playground again. */
+  const movePanel = (px: number, live = false) => {
+    const box = sharePane.current;
+    const all = box?.parentElement?.clientHeight;
+    if (!box || !all) return;
+    const next = Math.min(80, Math.max(25, shareFrom.current - (px / all) * 100));
+    if (!live) return setPanelShare(next);
+    shareDrag.current = next;
+    box.style.height = next + '%';
+  };
+  const endPanelDrag = () => {
+    const next = shareDrag.current;
+    if (next === null) return;
+    shareDrag.current = null;
+    setPanelShare(next);
+    if (panelRef.current) setPanel({ w: panelRef.current.clientWidth, h: panelRef.current.clientHeight });
   };
   /** The split's limits, in %, for a playground this wide (or tall): each pane keeps a usable size. */
   const splitRange = (size: number): [number, number] => {
@@ -1792,7 +1831,8 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     ...(file !== 'none' ? [{ id: 'close', group: 'Code', label: 'Close this file', run: () => closeTab(file) }] : []),
     ...(nothingToClear ? [] : [{ id: 'clear', group: 'Code', label: 'Clear all the code', hint: edited ? 'can be undone' : undefined, also: 'delete empty', run: () => void blankPage() }]),
 
-    { id: 'guide', group: 'Help', label: 'How to write your own styles', also: 'beginner guide help learn start tutorial css stylesheet import', run: openGuide },
+    { id: 'guide', group: 'Help', label: 'How to use the playground', also: 'beginner guide help learn start tutorial', run: () => openGuide('use') },
+    { id: 'style-guide', group: 'Help', label: 'How to write your own styles', also: 'beginner guide help css stylesheet import', run: () => openGuide('styles') },
     ...(touch ? [] : [{ id: 'keys', group: 'Help', label: 'Keyboard shortcuts', run: () => setShortcuts(true) }]),
     ...(['light', 'system', 'dark'] as const)
       .filter((m) => m !== site.mode)
@@ -1800,20 +1840,42 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     { id: 'back', group: 'Help', label: 'Leave the playground', also: 'docs back exit', run: () => askLeave(goBack) },
   ];
   /** Beside the result where there's room for three panes; or else under the code. */
-  const styleGuide = (
+  const appFile = mode === 'html' ? 'index.html' : scriptName.slice(scriptName.lastIndexOf('/') + 1);
+  const guidePane = guide && (
     <Suspense>
-      <StyleGuide
-        mode={mode}
-        lang={lang}
-        app={mode === 'html' ? 'index.html' : scriptName.slice(scriptName.lastIndexOf('/') + 1)}
-        made={(path) => path in extra}
-        onMake={(path) => {
-          if (path === STYLE_FILE && mode === 'html') setFile('style');
-          else if (path in extra) setFile(`file:${path}`);
-          else createFile(path);
+      <Guide
+        part={guide}
+        onPart={setGuide}
+        onClose={() => setGuide(null)}
+        use={{
+          mode,
+          phone,
+          app: appFile,
+          onDesigns: openGallery,
+          onBlank: () => askBlank(mode),
+          onCode: () => {
+            const main = mode === 'html' ? 'html' : 'script';
+            setFile(main);
+            setPhoneView('code');
+            withEditor(() => editorFor(main).current, (e) => e.focus());
+          },
+          onInspect: startInspecting,
+          onFiles: () => showExplorer(true),
+          onMenu: () => setMenu('all'),
+          onStyles: () => setGuide('styles'),
         }}
-        onApp={() => setFile(mode === 'html' ? 'html' : 'script')}
-        onClose={() => setGuide(false)}
+        styles={{
+          mode,
+          lang,
+          app: appFile,
+          made: (path) => path in extra,
+          onMake: (path) => {
+            if (path === STYLE_FILE && mode === 'html') setFile('style');
+            else if (path in extra) setFile(`file:${path}`);
+            else createFile(path);
+          },
+          onApp: () => setFile(mode === 'html' ? 'html' : 'script'),
+        }}
       />
     </Suspense>
   );
@@ -1834,10 +1896,27 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
   // A device is drawn at its real size, its frame around it (DeviceFrame.tsx), and scaled to fit
   // the panel: the canvas still lays out at e.g. 1280px, so the responsive variants see that
   // width; only the drawing is smaller.
-  const insets = deviceInsets(device, deviceScreen, turned, underBars, system, nav);
+  const insets = bare ? { t: 0, r: 0, b: 0, l: 0 } : deviceInsets(device, deviceScreen, turned, underBars, system, nav);
+  // (Inspect on a small screen: the device's width, and the height there is)
+  const bareScale = (w: number) => (w > 0 ? Math.min(1, w / deviceDims.w) : 1);
+  const dims = bare && panel.h > 0 ? { w: deviceDims.w, h: Math.round(panel.h / bareScale(panel.w)) } : deviceDims;
   const framed = { w: dims.w + insets.l + insets.r, h: dims.h + insets.t + insets.b };
-  const scaleIn = (w: number, h: number) => (w > 0 ? Math.min(1, (w - DEVICE_MARGIN) / framed.w, (h - DEVICE_MARGIN - (model && w < CONTROLS_WIDE ? 2 : 1) * CONTROLS_ROOM) / framed.h) : 1);
+  const scaleFor = (frame: { w: number; h: number }, w: number, h: number) => (w > 0 ? Math.min(1, (w - DEVICE_MARGIN) / frame.w, (h - DEVICE_MARGIN - (model && w < CONTROLS_WIDE ? 2 : 1) * CONTROLS_ROOM) / frame.h) : 1);
+  const scaleIn = (w: number, h: number) => (bare ? bareScale(w) : scaleFor(framed, w, h));
   const scale = scaleIn(panel.w, panel.h);
+  /** Gives the page and its device a size by their styles alone, without drawing the playground again. */
+  const drawDevice = (page: { w: number; h: number }, s: number) => {
+    const [box, scaler, canvasFrame] = [deviceBox.current, deviceScaler.current, frame.current];
+    if (!box || !scaler || !canvasFrame) return;
+    const [w, h] = [page.w + insets.l + insets.r, page.h + insets.t + insets.b];
+    box.style.width = w * s + 'px';
+    box.style.height = h * s + 'px';
+    scaler.style.width = w + 'px';
+    scaler.style.height = h + 'px';
+    scaler.style.transform = 'scale(' + s + ')';
+    canvasFrame.style.width = page.w + 'px';
+    canvasFrame.style.height = page.h + 'px';
+  };
   useLayoutEffect(() => {
     fitDevice.current = (w, h) => {
       const box = deviceBox.current;
@@ -1845,11 +1924,41 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
       if (!box || !scaler) return;
       const s = scaleIn(w, h);
       box.style.transition = scaler.style.transition = 'none';
-      box.style.width = framed.w * s + 'px';
-      box.style.height = framed.h * s + 'px';
-      scaler.style.transform = 'scale(' + s + ')';
+      if (bare) drawDevice({ w: deviceDims.w, h: Math.round(h / s) }, s);
+      else drawDevice(dims, s);
     };
   });
+  // Desktop's window, resized by its edges. It keeps its scale meanwhile, so the edge stays under the
+  // pointer, and only gets smaller where it would leave the panel; let go, it fits the panel again.
+  const sizeFields = useRef<(HTMLInputElement | null)[]>([]);
+  const resizing = useRef<{ from: { w: number; h: number }; scale: number; now: { w: number; h: number } } | null>(null);
+  const windowScale = (size: { w: number; h: number }) => scaleFor({ w: size.w + insets.l + insets.r, h: size.h + insets.t + insets.b }, panel.w, panel.h);
+  const startResize = () => {
+    resizing.current = { from: windowDims, scale, now: windowDims };
+    [deviceBox.current, deviceScaler.current].forEach((el) => el && (el.style.transition = 'none'));
+  };
+  const moveResize = (pull: Pull, dx: number, dy: number) => {
+    const r = resizing.current;
+    if (!r) return;
+    // (twice the way: the window is in the middle, so both its sides move)
+    r.now = windowSize(r.from.w + (2 * dx * pull.x) / r.scale, r.from.h + (2 * dy * pull.y) / r.scale);
+    drawDevice(r.now, Math.min(r.scale, windowScale(r.now)));
+    sizeFields.current.forEach((f, i) => f && (f.value = String(i ? r.now.h : r.now.w)));
+  };
+  const resizeWindow = (w: number, h: number) => {
+    const size = windowSize(w, h);
+    animateDevice();
+    // (by hand too: React leaves a style alone that is, to it, what it was)
+    drawDevice(size, windowScale(size));
+    sizeFields.current.forEach((f, i) => f && (f.value = String(i ? size.h : size.w)));
+    setWindowDims(size);
+    write(WINDOW_KEY, size.w + 'x' + size.h);
+  };
+  const endResize = () => {
+    const r = resizing.current;
+    resizing.current = null;
+    if (r) resizeWindow(r.now.w, r.now.h);
+  };
   // Rotate: the new shape takes effect at once, drawn turned back a quarter at the old size, then
   // it turns upright. So the page inside is never cut off on the way.
   const lastTurn = useRef({ turned, scale });
@@ -1967,6 +2076,10 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
             <div className="hidden @min-[36rem]:block">
               <GitHubLink />
             </div>
+            {/* (elsewhere it's in Menu) */}
+            <button type="button" onClick={() => (guide ? setGuide(null) : openGuide('use'))} aria-pressed={!!guide} title="How to use the playground" className={clsx(word, guide ? 'bg-raised text-ink' : quiet, 'hidden @min-[78rem]:flex')}>
+              Guide
+            </button>
             <button type="button" onClick={() => setMenu('all')} aria-haspopup="dialog" aria-expanded={menu !== null} className={clsx(word, quiet)}>
               <MenuIcon className="hidden text-base lg:block" /> Menu
             </button>
@@ -2042,7 +2155,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                 layers) under the menus */}
             <div className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               {/* (the guide says the same, and more) */}
-              {editorsOn && !guide && <OwnStylesNote mode={mode} onStyle={() => setFile('style')} onGuide={openGuide} />}
+              {editorsOn && !guide && <OwnStylesNote mode={mode} onStyle={() => setFile('style')} onGuide={() => openGuide('use')} />}
               {editorsOn && (
                 <>
                   <CodeEditor
@@ -2179,7 +2292,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
               )}
             </div>
           </div>
-          {guide && !threePanes && <div className={clsx('h-[55%] shrink-0 border-t border-line', typing ? 'hidden' : 'flex')}>{styleGuide}</div>}
+          {guide && !threePanes && <div className={clsx('h-[55%] shrink-0 border-t border-line', typing ? 'hidden' : 'flex')}>{guidePane}</div>}
           <StatusBar
             status={status}
             note={
@@ -2280,10 +2393,10 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                 <div
                   ref={panelRef}
                   // (pb-7 is CONTROLS_ROOM, pb-14 twice that: the device centers above the switches)
-                  className={clsx('relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-panel', model ? 'pb-14 @min-[40rem]:pb-7' : 'pb-7')}
+                  className={clsx('relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-panel', !bare && (model ? 'pb-14 @min-[40rem]:pb-7' : 'pb-7'))}
                 >
                   {/* the device around the canvas (DeviceFrame.tsx): the same elements in every mode, so switching never remounts the iframe */}
-                  <DeviceFrame device={device} screen={deviceScreen} system={system} nav={nav} turned={turned} under={underBars} dims={dims} scale={scale} fitted={panel.w > 0} look={pageLook} url={mode === 'native' ? '' : DEV_URLS[mode]} dark={dark} boxRef={deviceBox} scalerRef={deviceScaler}>
+                  <DeviceFrame device={device} screen={deviceScreen} system={system} nav={nav} turned={turned} under={underBars} bare={bare} dims={dims} scale={scale} fitted={panel.w > 0} look={pageLook} url={mode === 'native' ? '' : DEV_URLS[mode]} dark={dark} boxRef={deviceBox} scalerRef={deviceScaler} handles={device === 'desktop' && !bare && <WindowEdges size={windowDims} onStart={startResize} onMove={moveResize} onEnd={endResize} onSize={resizeWindow} />}>
                     <iframe
                       ref={frame}
                       title="Playground canvas"
@@ -2316,7 +2429,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                     />
                   ))}
                 {/* which phone or tablet, and Unfold for a foldable; then the devices' style, the reader's own system's at first (DeviceFrame.tsx), and Android's navigation. In a row; in two on a narrow result, so the size, bottom right, keeps its room */}
-                <div className="absolute bottom-2 left-3 flex flex-col items-start gap-1 @min-[40rem]:flex-row @min-[40rem]:items-center">
+                <div className={clsx('absolute bottom-2 left-3 flex-col items-start gap-1 @min-[40rem]:flex-row @min-[40rem]:items-center', bare ? 'hidden' : 'flex')}>
                   {model && (device === 'phone' || device === 'tablet') && (
                     <div className="flex items-center gap-1">
                       <label className="relative flex items-center rounded-md bg-scrim/60 text-[11px] font-medium text-white transition-colors focus-within:ring-2 focus-within:ring-gold hover:bg-scrim/80 active:bg-scrim/80">
@@ -2370,11 +2483,12 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                   )}
                   </div>
                 </div>
-                <span className="pointer-events-none absolute right-3 bottom-2 rounded-md bg-scrim/60 px-2 py-0.5 font-mono text-[11px] text-white/90">
+                {device === 'desktop' && !bare && <WindowSizeFields size={windowDims} percent={Math.round(scale * 100)} boxes={sizeFields} onSize={resizeWindow} />}
+                {device !== 'desktop' && !bare && <span className="pointer-events-none absolute right-3 bottom-2 rounded-md bg-scrim/60 px-2 py-0.5 font-mono text-[11px] text-white/90">
                   {/* (on the narrowest phones the model above says the size, and the switches need the room) */}
                   <span className={clsx(model && scale < 1 && '@max-[22rem]:hidden')}>{sizeLabel + (scale < 1 ? ' · ' : '')}</span>
                   {scale < 1 ? Math.round(scale * 100) + '%' : ''}
-                </span>
+                </span>}
               </div>
 
               {/* the console, under the page */}
@@ -2396,11 +2510,19 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                 </section>
               )}
             </div>
-            {guide && threePanes && <div className="flex min-h-0 w-80 shrink-0 border-l xl:w-96 border-line">{styleGuide}</div>}
+            {guide && threePanes && <div className="flex min-h-0 w-80 shrink-0 border-l xl:w-96 border-line">{guidePane}</div>}
             {inspecting && (
-              <div className={clsx('flex min-h-0 shrink-0 border-line', panelUnder ? 'h-[52%] border-t' : 'w-80 border-l')}>
+              <>
+              {panelUnder && <Splitter apart vertical={false} label="Resize the result and Inspect" value={panelShare} onStart={() => (shareFrom.current = panelShare)} onMove={(px) => movePanel(px, true)} onEnd={endPanelDrag} onStep={(dir) => ((shareFrom.current = panelShare), movePanel(dir * 24))} />}
+              <div ref={sharePane} style={panelUnder ? { height: panelShare + '%' } : undefined} className={clsx('@container flex min-h-0 shrink-0 border-line', !panelUnder && 'w-80 border-l')}>
                 <EditPanel
                   info={picked}
+                  tree={pageTree}
+                  tabs={phone}
+                  console={<ConsolePanel logs={logs} file={scriptName} onClear={() => setLogs([])} onEval={evaluate} onJump={(line, path) => (stopInspecting(), openLine(path, line))} />}
+                  errors={problems}
+                  onPickNode={(id) => post({ type: 'inspect-node', id })}
+                  onPointNode={(id) => post({ type: 'point-node', id })}
                   inSource={inSource}
                   sourceFile={literal ? (literal.file === 'script' ? scriptName : literal.file.slice(5)) : app ? scriptName : 'index.html'}
                   readOnlyReason={
@@ -2419,6 +2541,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                   onGoToCode={goToCode}
                 />
               </div>
+              </>
             )}
           </div>
         </section>

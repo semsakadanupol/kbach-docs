@@ -15,7 +15,7 @@ const FOOTER_LINKS: { title: string; links: { label: string; href: string }[] }[
       { label: 'Installation', href: '/installation' },
       { label: 'Quick start', href: '/quick-start' },
       { label: 'Playground', href: '/playground' },
-      { label: 'Kbach icons', href: '/kbach-icons' },
+      { label: 'Browse icons', href: '/kbach-icons' },
     ],
   },
   // (each package's page here, not on npm)
@@ -44,7 +44,7 @@ const FOOTER_LINKS: { title: string; links: { label: string; href: string }[] }[
 /** The buttons under the footer's description. */
 const ELSEWHERE: { label: string; href: string; icon: React.ReactNode }[] = [
   { label: 'Kbach on GitHub', href: GITHUB, icon: <GitHubIcon /> },
-  { label: 'Kbach on npm', href: 'https://www.npmjs.com/org/kbach', icon: <BrandIcon brand="npm" /> },
+  { label: 'Kbach on npm', href: 'https://www.npmjs.com/~cyclone-studio', icon: <BrandIcon brand="npm" /> },
 ];
 
 /** What this site is built with, and what each does here (the link's tooltip). */

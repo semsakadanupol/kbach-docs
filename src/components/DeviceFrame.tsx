@@ -67,6 +67,7 @@ export function DeviceFrame({
   nav,
   turned,
   under,
+  bare,
   dims,
   scale,
   fitted,
@@ -75,6 +76,7 @@ export function DeviceFrame({
   dark,
   boxRef,
   scalerRef,
+  handles,
   children,
 }: {
   device: DeviceId;
@@ -86,6 +88,8 @@ export function DeviceFrame({
   turned: boolean;
   /** it draws under the status bar and the home bar: a React Native app, or a web page with viewport-fit=cover */
   under: boolean;
+  /** the page alone, no device around it: Inspect on a small screen */
+  bare: boolean;
   /** the page's size */
   dims: { w: number; h: number };
   scale: number;
@@ -97,16 +101,18 @@ export function DeviceFrame({
   fitted: boolean;
   boxRef: RefObject<HTMLDivElement | null>;
   scalerRef: RefObject<HTMLDivElement | null>;
+  /** over the frame's edges, at their drawn size: what resizes a desktop's window */
+  handles?: ReactNode;
   /** the canvas */
   children: ReactNode;
 }) {
-  const phone = device === 'phone';
-  const tablet = device === 'tablet';
-  const desktop = device === 'desktop';
+  const phone = !bare && device === 'phone';
+  const tablet = !bare && device === 'tablet';
+  const desktop = !bare && device === 'desktop';
   const apple = system === 'apple';
   const hw = phone || tablet ? screen.hardware : null;
   const handheld = !!hw;
-  const ins = deviceInsets(device, screen, turned, under, system, nav);
+  const ins = bare ? { t: 0, r: 0, b: 0, l: 0 } : deviceInsets(device, screen, turned, under, system, nav);
   const buttons = threeButtons(system, nav);
   const onSide = !!hw && buttonsOnSide(hw, turned, system, nav);
   const outer = { w: dims.w + ins.l + ins.r, h: dims.h + ins.t + ins.b };
@@ -127,12 +133,13 @@ export function DeviceFrame({
 
   return (
     // (the same elements in every mode, so picking a device never reloads the canvas)
-    <div ref={boxRef} data-device-box data-system={system} style={{ width: outer.w * scale, height: outer.h * scale, visibility: fitted ? undefined : 'hidden' }} className="relative shrink-0 transition-[width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+    <div ref={boxRef} data-device-box data-system={system} style={{ width: outer.w * scale, height: outer.h * scale, visibility: fitted ? undefined : 'hidden' }} className={clsx('relative shrink-0', !bare && 'transition-[width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]')}>
       <div
         ref={scalerRef}
-        style={{ width: outer.w, height: outer.h, transform: 'scale(' + scale + ')', transformOrigin: 'top left', borderRadius: hw ? cornerRadius(hw, turned, bezel) : apple ? 10 : 8 }}
+        style={{ width: outer.w, height: outer.h, transform: 'scale(' + scale + ')', transformOrigin: 'top left', borderRadius: hw ? cornerRadius(hw, turned, bezel) : bare ? 0 : apple ? 10 : 8 }}
         className={clsx(
-          'absolute top-0 left-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform',
+          'absolute top-0 left-0 will-change-transform',
+          !bare && 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
           // the hardware: a dark bezel with a lit edge
           handheld && 'bg-[#1b1b1e] shadow-[inset_0_0_0_1.5px_#4a4a50,inset_0_0_0_4px_#101012,0_30px_60px_-20px_rgb(0_0_0/0.45)]',
           desktop && 'shadow-[0_0_0_1px_rgb(0_0_0/0.18),0_30px_60px_-20px_rgb(0_0_0/0.4)]',
@@ -145,7 +152,7 @@ export function DeviceFrame({
           style={
             hw
               ? { position: 'absolute', inset: bezel, borderRadius: cornerRadius(hw, turned), background: under ? undefined : top }
-              : { position: 'absolute', inset: 0, borderRadius: apple ? '0 0 9px 9px' : '0 0 7px 7px' }
+              : { position: 'absolute', inset: 0, borderRadius: bare ? 0 : apple ? '0 0 9px 9px' : '0 0 7px 7px' }
           }
           data-screen
           className="overflow-hidden transition-colors duration-100"
@@ -187,6 +194,7 @@ export function DeviceFrame({
           </>
         )}
       </div>
+      {handles}
     </div>
   );
 }

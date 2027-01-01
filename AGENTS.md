@@ -123,7 +123,7 @@ after changing one. A clone without the Kbach repository around it can't install
 | The search box over a page's tables (`::filter Find a class: padding, round…`) | `src/components/TableFilter.tsx`. It filters every table row on the page; `p-4` finds `p-*` |
 | The `@beta` in install commands and CDN addresses | `withBeta` in `src/lib/docs.ts` adds it while the installed Kbach is a beta. In `content/` and in code, write them without it: `npm install kbach-react` |
 | The playground's screen | `src/components/Playground.tsx` and its parts ([The screen](#the-screen)); what it runs is in `src/playground/` |
-| A row of tabs or chips that can be wider than its room | `scrollStrip` (`src/lib/scrollStrip.ts`) as its `ref`: a mouse wheel scrolls it and the cut edge fades. Never hide a row's scrollbar without it |
+| A row of tabs or chips that can be wider than its room | `scrollStrip` (`src/lib/scrollStrip.ts`) as its `ref`: a mouse wheel or drag scrolls it and the cut edge fades. Never hide a row's scrollbar without it |
 | Closing a menu, popup or sheet with a movement | `leave` (`src/lib/leave.ts`) as the `ref` of its outer element, and `data-leave` on the part that moves. Every new overlay needs it: React takes a closed one out at once, so its CSS can only animate it opening. An overlay that stays in the page (`MobileNav`, the icon browser's `Drawer`) uses a transition, and a `<dialog>` closes after it: Chromium alone animates a closed one (`allow-discrete`) |
 | The bar at the top, and the playground's own | `src/components/site/Header.tsx`: its parts (`Brand`, `SiteNav`, `ThemeToggle`, `GitHubLink`) make up both. The playground's drops them by its own width (`@min-[…]`): the site links go into the `MobileNav` below lg; the theme is in its Menu too, for the smallest phones |
 | The icon browser (`/kbach-icons`) | `src/components/site/IconsPage.tsx`, with the docs pages' sidebar parts and title (keep the title in step with `DocPageView.tsx`); a picked icon opens in a popup (`Popup`, a native `<dialog>`) that must fit without scrolling from 1280 × 640 up and on a phone, and its picture is drawn at 3 times the size picked (2 on a phone), or 16, 20 and 24 look alike; icons or logos are tabs under the title (`SetTabs`), and a look is always a drawing with its name (`LookPicker`), also on a phone; below lg its groups are a drawer (`Drawer`), opened beside the search; its SVG tab copies and downloads the package's whole file, never one in Kbach classes: people paste it where there's no Kbach (Figma, an email); other words a search finds an icon by: `src/lib/iconWords.ts` |
@@ -331,7 +331,9 @@ word on it. In `src/components/`:
 | `Playground.tsx` | The whole screen, and what every button does |
 | `PlaygroundMenu.tsx` | The Menu: everything there's no button for, searchable (`menuItems` in Playground); also Go to a file |
 | `EditPanel.tsx` | Inspect: click something in the result to see its classes (switch, add, remove), its path, its box model and its styles |
-| `StyleGuide.tsx` | The beginner's guide to writing their own styles, step by step beside the code |
+| `ElementTree.tsx` | Inspect's tree of the page's elements (the canvas lists them: `pageTree` in `canvas-runtime.js`) |
+| `WindowSize.tsx` | Desktop's window: the edges that resize it, and its size to type |
+| `Guide.tsx` | The beginner's guide beside the code, in two tabs: `PlaygroundGuide.tsx`, how to use the playground, and `StyleGuide.tsx`, writing their own styles (`GuideParts.tsx`: what both are written with) |
 | `PlaygroundParts.tsx` | The file tabs, the line under the code, the console, the messages, the questions, the phone's bar |
 | `ErrorScreen.tsx` | The error over the result, and the pill that brings it back |
 | `ExamplesGallery.tsx` | The designs to open |
@@ -346,6 +348,15 @@ word on it. In `src/components/`:
   long lines wrap.
 - **Inspect takes the code's place when the window is too narrow for three columns,** and is a
   view of its own on a phone: Result, Code, Inspect.
+- **Inspect is laid out like a browser's dev tools:** the page's elements as a tree, above the
+  picked one's styles. On a phone or a tablet they're tabs (Elements, Styles, Console): a tap in
+  the page shows Styles, a pick in the tree stays there.
+- **On a small screen, Inspect shows the page alone, as wide as the screen** (`bare`): in its
+  device it would be too small to pick anything in. The page is as tall as the room above the
+  panel, whose top edge can be dragged.
+- **Desktop's window is resized by its edges or by typing** (`kbach-playground-window`). Dragged,
+  it's drawn by styles (`drawDevice`), at the scale it had, so the edge stays under the pointer;
+  let go, it fits the panel again.
 - **Share makes a new link, copies it and goes to it.**
 - **A change in the Inspect panel shows at once, without running the page again:** the canvas
   gets the new classes (`set-classes` in `canvas-runtime.js`) and the code is written after.
@@ -426,7 +437,8 @@ leaves a pill. The code's own line is marked too, and the line under the code sa
   on the right (`rail`) until it's turned.
 - **A line over the code says readers can write their own styles**, and how in each kind
   (`OwnStylesNote`), with a button for the beginner's guide, until they close it
-  (`kbach-playground-own-styles`). The guide (`StyleGuide.tsx`: create the file, write,
+  (`kbach-playground-own-styles`). The guide opens on how to use the playground (also from
+  Guide in the header, and Menu); its second tab (`StyleGuide.tsx`: create the file, write,
   import, use, for the kind shown) is only in the playground, not in the docs: beside the
   result, or under the code where there's no room for three panes. It names the
   playground's buttons: change both together. An HTML page has
@@ -747,11 +759,13 @@ since a busy computer can make a wait too short. The fast checks with no browser
 | `home.mjs`, `mobile.mjs`, `layout-shift.mjs` | The home page, phones, nothing jumps |
 | `uninherited.mjs` | The engine: a shadow, ring, transform or filter doesn't reach the element's children, in three browsers |
 | `playground-inspect-designs.mjs` | Every element of the three designs in each kind: Inspect lists real classes only, a group as the classes it stands for (`LOCKED=1` lists what can only be changed in the code) |
+| `playground-devtools.mjs` | Inspect's tree and tabs, on a phone in HTML and React Native; Desktop's window resized; the Explorer's files scroll in a short window |
 | `playground-inspect-drag.mjs` | With Inspect on, a drag scrolls a phone or a tablet and picks nothing; a click picks |
 | `playground-speed.mjs` | Animations in the React Native preview move without drawing the app again, a file has no editor until it's opened, the divider's drag moves the panes and the device |
 | `playground-sticky-header.mjs` | On Desktop, scaled down, no line of the scrolled page shows above a sticky header (the toolbar’s edge covers one screen pixel: `data-bar-edge` in `DeviceFrame.tsx`) |
 | `playground-same-design.mjs` | Each design in its three kinds, word by word in the same places at 360, 390, 820 and 1280, with the menus and Tempo's player open too (`ONLY=ledger` for one, `SHOTS=1` for pictures) |
 | `playground-atelier.mjs` | Atelier Nord on a small screen, in each kind: its menu, its filters in one row to swipe; the status bar and the header over its dark part, upright and turned; no Desktop for React Native |
+| `playground-guide.mjs` | The guide to the playground: opened from the header, the note and Menu; each button it names is there, and its own buttons work; on a phone too |
 | `playground-style-guide.mjs` | The beginner's guide to their own styles, followed step by step in each kind, by the names it gives, with the code it shows; on a phone too |
 | `playground-own-styles.mjs` | The line that says readers can write their own styles, in each kind and on a phone; done as it says, their CSS file works |
 | `playground-phone-feel.mjs` | In Chromium and Firefox: what a drag scrolls and what it leaves alone, the bars' colors around a web page, the 3 buttons' clicks, the iPhone Duo's camera, a mouse on Atelier's journal |

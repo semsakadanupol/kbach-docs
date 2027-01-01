@@ -88,7 +88,7 @@ async function panes() {
       return { box: Math.round(d.width), frame: Math.round(f.width), room: Math.round(r.right - d.right) };
     });
   const from = await width();
-  const line = await p.locator('[role="separator"]').boundingBox();
+  const line = await p.locator('[role="separator"][aria-label="Resize the code and the result"]').boundingBox();
   await p.mouse.move(line.x + line.width / 2, 450);
   await p.mouse.down();
   await p.mouse.move(line.x - 100, 450, { steps: 5 });

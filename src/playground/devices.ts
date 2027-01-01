@@ -111,16 +111,25 @@ export const MODELS: Record<DeviceSystem, Record<'phone' | 'tablet', readonly Mo
 
 const DESKTOP: Screen = { w: 1280, h: 800, hardware: { ...IPAD, bezel: 0 } };
 
+/** Desktop's window can be resized, within these; `size` is its first. */
+export const WINDOW = { size: { w: DESKTOP.w, h: DESKTOP.h }, least: { w: 320, h: 320 }, most: { w: 2560, h: 1600 } } as const;
+/** A size a window can have: whole pixels, not too small or too big. */
+export const windowSize = (w: number, h: number) => ({
+  w: Math.round(Math.min(WINDOW.most.w, Math.max(WINDOW.least.w, w || WINDOW.size.w))),
+  h: Math.round(Math.min(WINDOW.most.h, Math.max(WINDOW.least.h, h || WINDOW.size.h))),
+});
+
 /** The model picked for a phone or a tablet (an id it doesn't know: the first one). */
 export function modelOf(system: DeviceSystem, device: 'phone' | 'tablet', id: string | undefined): Model {
   const list = MODELS[system][device];
   return list.find((m) => m.id === id) ?? list[0];
 }
 
-/** The model, its screen in use (as it's held before Rotate) and the page's size; no model for Desktop. */
-export function deviceView(device: DeviceId, system: DeviceSystem, id: string | undefined, unfolded: boolean, turned: boolean): { model: Model | null; screen: Screen; dims: { w: number; h: number } } {
+/** The model, its screen in use (as it's held before Rotate) and the page's size; no model for Desktop, which is as big as its `window`. */
+export function deviceView(device: DeviceId, system: DeviceSystem, id: string | undefined, unfolded: boolean, turned: boolean, window: { w: number; h: number } = WINDOW.size): { model: Model | null; screen: Screen; dims: { w: number; h: number } } {
   const model = device === 'desktop' ? null : modelOf(system, device, id);
-  const screen = model ? (unfolded && model.open) || model.closed : DESKTOP;
+  if (!model) return { model, screen: DESKTOP, dims: window };
+  const screen = (unfolded && model.open) || model.closed;
   return { model, screen, dims: turned ? { w: screen.h, h: screen.w } : { w: screen.w, h: screen.h } };
 }
 

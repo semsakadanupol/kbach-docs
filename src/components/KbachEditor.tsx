@@ -60,7 +60,7 @@ import {
   openLintPanel,
   type Diagnostic,
 } from "@codemirror/lint";
-import { indentWithTab } from "@codemirror/commands";
+import { indentWithTab, undo } from "@codemirror/commands";
 import { gotoLine } from "@codemirror/search";
 import { tags as t } from "@lezer/highlight";
 import {
@@ -1711,6 +1711,8 @@ export interface EditorHandle {
   insert(text: string): void;
   /** What Tab does: expands an Emmet abbreviation in HTML, else indents. */
   tab(): void;
+  /** Takes back the last change, for a phone's keys: its keyboard has no Ctrl+Z. */
+  undo(): void;
   /** The code in the editor now (it takes new code from its props an effect after a render). */
   text(): string;
   /** The Go to line box (Ctrl+G), as the menu opens it. */
@@ -1922,6 +1924,9 @@ export const KbachEditor = forwardRef<EditorHandle, KbachEditorProps>(
           userEvent: "input.type",
         });
         v.focus();
+      },
+      undo() {
+        if (view.current) undo(view.current);
       },
       tab() {
         const v = view.current;

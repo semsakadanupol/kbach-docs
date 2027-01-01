@@ -28,7 +28,7 @@ const pick = async (side) => {
 };
 const layouts = async () => (await menuEntries(p)).filter((i) => i.id.startsWith('layout-')).map((i) => i.id.slice(7));
 const separatorTo = async (dx, dy) => {
-  const h = await box('[role="separator"]');
+  const h = await box('[role="separator"][aria-label="Resize the code and the result"]');
   await p.mouse.move(h.x + h.w / 2, h.y + h.h / 2);
   await p.mouse.down();
   await p.mouse.move(h.x + h.w / 2 + dx, h.y + h.h / 2 + dy, { steps: 6 });
@@ -93,7 +93,7 @@ const nameShown = await p.$eval('button[aria-haspopup="dialog"] .truncate.font-s
 check(nameShown, 'phone: the design’s name still shows beside Menu and Share');
 const phoneItems = (await menuEntries(p)).map((i) => i.id);
 check(['mode-react', 'mode-native', 'site-light', 'site-system'].filter((i) => phoneItems.includes(i)).length >= 3, 'phone: the menu has the other kinds and the site’s theme too: ' + phoneItems.join(' / '));
-check((await p.isVisible('nav[aria-label="Playground view"]')) && !(await p.isVisible('[role="separator"]')), 'phone: the Result / Code / Inspect bar instead of a splitter');
+check((await p.isVisible('nav[aria-label="Playground view"]')) && !(await p.isVisible('[role="separator"][aria-label="Resize the code and the result"]')), 'phone: the Result / Code / Inspect bar instead of a splitter');
 await p.setViewportSize({ width: 1440, height: 900 });
 await p.waitForTimeout(400);
 await p.screenshot({ path: 'shots/playground-panes.png' });

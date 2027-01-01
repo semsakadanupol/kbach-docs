@@ -1,13 +1,11 @@
-import { useCallback, type ReactNode } from 'react';
 import type { ScriptLang } from '../playground/script';
 import type { PlaygroundMode } from '../playground/share';
-import { leave } from '../lib/leave';
 import { CodeLines } from './CodeBlock';
 import { CopyButton } from './CopyButton';
-import { CloseIcon } from './icons';
+import { C, Do, More, Step } from './GuideParts';
 
-// The beginner's guide to writing your own styles, beside the code so each step can be done while
-// reading it: make the file, write a style, import it, use it. It names the playground's buttons
+// The guide to writing your own styles, the second tab of the playground's guide (Guide.tsx), beside
+// the code so each step can be done while reading it: make the file, write a style, import it, use it. It names the playground's buttons
 // (Menu, New file, Write your own CSS): change both together.
 // (tests/e2e/playground-style-guide.mjs does what it says, with the code it shows.)
 
@@ -65,11 +63,6 @@ export default function App() {
   return <p className="note p-4">Closed on Monday.</p>;
 }`;
 
-/** A name or a bit of code in a sentence. */
-function C({ children }: { children: string }) {
-  return <code className="rounded bg-raised px-1 py-px font-mono text-[12px] break-words text-ink">{children}</code>;
-}
-
 /** Code to copy, with the file it goes in. */
 function Code({ file, lang, code }: { file: string; lang: string; code: string }) {
   return (
@@ -83,37 +76,6 @@ function Code({ file, lang, code }: { file: string; lang: string; code: string }
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
-  return (
-    <li data-step={n} className="space-y-3">
-      <h3 className="flex items-center gap-2.5 text-[15px] font-semibold text-ink">
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] text-accent-ink" aria-hidden="true">
-          {n}
-        </span>
-        {title}
-      </h3>
-      {children}
-    </li>
-  );
-}
-
-function Do({ onClick, children }: { onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} className="min-h-9 rounded-lg border border-line bg-page px-3 text-[13px] font-medium text-ink transition-colors hover:bg-raised active:bg-raised pointer-coarse:min-h-11">
-      {children}
-    </button>
-  );
-}
-
-function More({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section data-more={id} className="space-y-3 border-t border-line pt-5">
-      <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
 export function StyleGuide({
   mode,
   lang,
@@ -121,7 +83,6 @@ export function StyleGuide({
   made,
   onMake,
   onApp,
-  onClose,
 }: {
   mode: PlaygroundMode;
   lang: ScriptLang;
@@ -132,38 +93,14 @@ export function StyleGuide({
   /** makes the file, or opens it when it's there (an HTML page's style.css always is) */
   onMake: (path: string) => void;
   onApp: () => void;
-  onClose: () => void;
 }) {
-  // (the focus comes here from the button that opened it: the keyboard and a screen reader go on in the guide)
-  const root = useCallback((el: HTMLElement | null) => {
-    el?.focus({ preventScroll: true });
-    return leave(el);
-  }, []);
   const name = mode === 'native' ? 'styles.' + lang : 'styles.css';
   const path = mode === 'react' ? 'src/' + name : name;
   const make = <Do onClick={() => onMake(path)}>{made(path) ? 'Open ' + name : 'Or make ' + name + ' for me'}</Do>;
   const openApp = <Do onClick={onApp}>Open {app}</Do>;
 
   return (
-    <aside
-      ref={root}
-      data-leave="pop"
-      tabIndex={-1}
-      aria-label="How to write your own styles"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return;
-        e.preventDefault();
-        onClose();
-      }}
-      className="flex min-h-0 min-w-0 flex-1 flex-col bg-card text-sm outline-none"
-    >
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-page pr-2 pl-4">
-        <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">Write your own styles</h2>
-        <button type="button" onClick={onClose} aria-label="Close the guide" className="grid size-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink active:bg-raised active:text-ink pointer-coarse:size-11">
-          <CloseIcon />
-        </button>
-      </div>
-      <div key={mode} className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-4 leading-relaxed text-pretty text-muted">
+    <>
         {mode === 'native' ? (
           <>
             <p>A phone app has no CSS files. Your styles go in a JavaScript file instead. Four steps:</p>
@@ -304,7 +241,6 @@ export function StyleGuide({
             </More>
           </>
         )}
-      </div>
-    </aside>
+    </>
   );
 }

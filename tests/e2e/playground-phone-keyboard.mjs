@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { check, finish } from './check.js';
 
 const URL = (process.env.BASE ?? 'http://localhost:5176') + '/playground';
-const KEYS = ['<', '>', '/', '[', ']', '|', '\\', ':'];
+const KEYS = ['<', '>', '/', '[', ']', '|', ':'];
 const b = await chromium.launch();
 
 async function phone(width, height) {
@@ -58,7 +58,7 @@ async function phone(width, height) {
 for (const [width, height] of [[360, 740], [390, 844], [412, 915]]) {
   const { ctx, p, errors, look, until, keyboard } = await phone(width, height);
   const before = await look();
-  check(before.nav && before.keys.length === 17, width + 'px: no keyboard: the keys, with Result / Code / Inspect under them');
+  check(before.nav && before.keys.length === 18, width + 'px: no keyboard: the keys, with Result / Code / Inspect under them');
 
   // the cursor on the lowest line on screen: right where the keyboard will come up
   await p.touchscreen.tap(width / 2, before.scroller.bottom - 30);
@@ -67,8 +67,32 @@ for (const [width, height] of [[360, 740], [390, 844], [412, 915]]) {
   const up = await until((s) => !s.nav && s.keys[0].bottom <= visible && s.cursor?.bottom <= s.scroller.bottom + 1);
   const last = up.keys[0].bottom;
   check(last <= visible && last > visible - 24, width + 'px: keyboard up: the keys are right above it (' + Math.round(last) + ' of ' + visible + ')');
-  const off = up.keys.slice(0, 1 + KEYS.length).filter((k) => k.left < 0 || k.right > width);
-  check(KEYS.every((k, i) => up.keys[i + 1].name === k) && off.length === 0, width + 'px: Tab and ' + KEYS.join(' ') + ' all on screen' + (off.length ? ', not ' + off.map((k) => k.name).join(' ') : ''));
+  const off = up.keys.slice(0, 2 + KEYS.length).filter((k) => k.left < 0 || k.right > width);
+  check(KEYS.every((k, i) => up.keys[i + 2].name === k) && off.length === 0, width + 'px: Tab, Undo and ' + KEYS.join(' ') + ' all on screen' + (off.length ? ', not ' + off.map((k) => k.name).join(' ') : ''));
+  // swiped, slantwise too, and dragged by a mouse, from its very edge; neither types a key
+  const strip = p.locator('[role="toolbar"][aria-label="Keys"]');
+  const at = () => strip.evaluate((e) => e.scrollLeft);
+  const code = () => p.$eval('.cm-editor:has(.cm-content:focus) .cm-content', (e) => e.textContent);
+  const r = await strip.boundingBox();
+  const was = await code();
+  const cdp = await ctx.newCDPSession(p);
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await touch('touchStart', width - 40, r.y + 3);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', width - 40 - i * 20, r.y + 3 + i * 5);
+  // (the finger rests first: after a made-up flick, Chromium drops the next tap, on any page)
+  await p.waitForTimeout(300);
+  await touch('touchEnd');
+  await p.waitForTimeout(500);
+  const swiped = await at();
+  await strip.evaluate((e) => (e.scrollLeft = 0));
+  await p.mouse.move(width - 60, r.y + r.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(width - 220, r.y + r.height / 2, { steps: 8 });
+  const dragged = await at();
+  await p.mouse.up();
+  await p.waitForTimeout(500);
+  check(r.width === width && swiped > 80 && Math.abs(dragged - 160) <= 2 && (await code()) === was && (await look()).focused, width + 'px: the keys are swiped, and dragged by a mouse, from anywhere in the bar, typing nothing ' + JSON.stringify({ swiped, dragged }));
+  await strip.evaluate((e) => (e.scrollLeft = 0));
   check(!up.nav, width + 'px: Result / Code / Inspect make room for the code');
   check(up.focused && up.cursor.top >= up.scroller.top - 1 && up.cursor.bottom <= up.scroller.bottom + 1 && up.scroller.bottom <= visible, width + 'px: the cursor is still in view ' + JSON.stringify([up.cursor.top, up.cursor.bottom, up.scroller.bottom].map(Math.round)));
   if (width === 390) await p.screenshot({ path: 'shots/phone-keyboard.png', clip: { x: 0, y: 0, width, height: visible } });
