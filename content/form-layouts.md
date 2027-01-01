@@ -27,7 +27,7 @@ description: Sign in, search, settings and checkout. Whole forms to copy, with l
 
 ## A hint and an error {#error}
 
-```preview mark="border-rose-6 text-rose-8"
+```preview mark="aria-[invalid=true]:border-rose-6 text-rose-8"
 <div class="grid max-w-lg gap-5 text-sm text-gray-12 sm:grid-cols-2 dark:text-white">
   <div>
     <label for="shop" class="font-medium">Shop name</label>
@@ -36,27 +36,121 @@ description: Sign in, search, settings and checkout. Whole forms to copy, with l
   </div>
   <div>
     <label for="phone" class="font-medium">Phone</label>
-    <input id="phone" value="012 34" aria-invalid="true" aria-describedby="phone-error" class="mt-1 h-11 w-full rounded-lg border border-rose-6 bg-white px-3 text-base focus:(outline-2 outline-rose-6/30) dark:bg-gray-10" />
-    <p id="phone-error" class="mt-1 text-rose-8 dark:text-rose-4">This number is too short.</p>
+    <input id="phone" type="tel" value="012 34" aria-invalid="true" aria-describedby="phone-error" class="mt-1 h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-base focus:(border-indigo-6 outline-2 outline-indigo-6/30) aria-[invalid=true]:border-rose-6 dark:(border-gray-7 bg-gray-10 aria-[invalid=true]:border-rose-5)" />
+    <p id="phone-error" role="status" class="mt-1 text-rose-8 dark:text-rose-4">This number is too short.</p>
   </div>
 </div>
 ```
 
-Say what's wrong in words, right under the field. `aria-describedby` ties the two together, so a screen reader says it too.
+Write a few more digits, and the error goes:
 
-To let the browser check, use [`user-invalid:`](/states#form-states).
+```js tab="JavaScript" title="phone.js"
+const phone = document.querySelector('#phone');
+const error = document.querySelector('#phone-error');
 
-## Two fields side by side {#two-columns}
+function check() {
+  const digits = phone.value.replace(/\D/g, '');
+  const tooShort = digits.length < 9;
+  phone.setAttribute('aria-invalid', String(tooShort));
+  error.textContent = tooShort ? 'This number is too short.' : '';
+}
 
-```preview mark="grid gap-4 sm:grid-cols-2 sm:col-span-2"
-<form class="grid max-w-lg gap-4 text-sm font-medium text-gray-12 sm:grid-cols-2 dark:text-white">
-  <label>First name <input autocomplete="given-name" class="mt-1 h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-base font-normal dark:(border-gray-7 bg-gray-10)" /></label>
-  <label>Last name <input autocomplete="family-name" class="mt-1 h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-base font-normal dark:(border-gray-7 bg-gray-10)" /></label>
-  <label class="sm:col-span-2">Address <input autocomplete="street-address" class="mt-1 h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-base font-normal dark:(border-gray-7 bg-gray-10)" /></label>
-</form>
+// Complain when they leave the field, not while they write.
+phone.addEventListener('change', check);
+// But take the error away as soon as it's right.
+phone.addEventListener('input', () => {
+  if (phone.getAttribute('aria-invalid') === 'true') check();
+});
 ```
 
-One column on a phone, two from 640px. `sm:col-span-2` lets the long field take both.
+```ts tab="TypeScript" title="phone.ts"
+const phone = document.querySelector<HTMLInputElement>('#phone')!;
+const error = document.querySelector('#phone-error')!;
+
+function check() {
+  const digits = phone.value.replace(/\D/g, '');
+  const tooShort = digits.length < 9;
+  phone.setAttribute('aria-invalid', String(tooShort));
+  error.textContent = tooShort ? 'This number is too short.' : '';
+}
+
+// Complain when they leave the field, not while they write.
+phone.addEventListener('change', check);
+// But take the error away as soon as it's right.
+phone.addEventListener('input', () => {
+  if (phone.getAttribute('aria-invalid') === 'true') check();
+});
+```
+
+```tsx tab="React" title="PhoneField.tsx"
+import { useState } from 'react';
+
+const tooShort = (phone: string) => phone.replace(/\D/g, '').length < 9;
+
+export function PhoneField() {
+  const [phone, setPhone] = useState('');
+  const [left, setLeft] = useState(false);
+  // complain when they leave the field, not while they write
+  const wrong = left && tooShort(phone);
+
+  return (
+    <label className="block text-sm font-medium text-gray-12 dark:text-white">
+      Phone
+      <input
+        type="tel"
+        name="phone"
+        value={phone}
+        aria-invalid={wrong}
+        aria-describedby="phone-error"
+        onChange={(event) => setPhone(event.target.value)}
+        onBlur={() => setLeft(phone !== '')}
+        className="mt-1 h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-base focus:(border-indigo-6 outline-2 outline-indigo-6/30) aria-[invalid=true]:border-rose-6 dark:(border-gray-7 bg-gray-10 aria-[invalid=true]:border-rose-5)"
+      />
+      <span id="phone-error" role="status" className="mt-1 block text-rose-8 dark:text-rose-4">
+        {wrong && 'This number is too short.'}
+      </span>
+    </label>
+  );
+}
+```
+
+Say what's wrong in words, right under the field. `aria-describedby` ties the two together, so a screen reader says it too.
+
+For simple things, like an empty field or an email, you need no script: the browser can check. Style that with [`user-invalid:`](/states#form-states). [Where does a script go?](/plain-html#scripts)
+
+## A checkout {#checkout}
+
+```preview mark="lg:grid-cols-[1fr_18rem] sm:grid-cols-2 sm:col-span-2"
+<div class="grid items-start gap-8 text-gray-12 lg:grid-cols-[1fr_18rem] dark:text-white">
+  <form class="grid gap-4 text-sm font-medium sm:grid-cols-2">
+    <h3 class="text-xl font-bold sm:col-span-2">Where should it go?</h3>
+    <label>First name <input autocomplete="given-name" class="mt-1 block h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-base font-normal focus:(border-indigo-6 outline-2 outline-indigo-6/30) dark:(border-gray-7 bg-gray-10)" /></label>
+    <label>Last name <input autocomplete="family-name" class="mt-1 block h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-base font-normal focus:(border-indigo-6 outline-2 outline-indigo-6/30) dark:(border-gray-7 bg-gray-10)" /></label>
+    <label class="sm:col-span-2">Address <input autocomplete="street-address" class="mt-1 block h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-base font-normal focus:(border-indigo-6 outline-2 outline-indigo-6/30) dark:(border-gray-7 bg-gray-10)" /></label>
+    <label>City <input autocomplete="address-level2" class="mt-1 block h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-base font-normal focus:(border-indigo-6 outline-2 outline-indigo-6/30) dark:(border-gray-7 bg-gray-10)" /></label>
+    <label>Phone <input type="tel" autocomplete="tel" class="mt-1 block h-11 w-full rounded-lg border border-gray-4 bg-white px-3 text-base font-normal focus:(border-indigo-6 outline-2 outline-indigo-6/30) dark:(border-gray-7 bg-gray-10)" /></label>
+    <button class="mt-2 h-12 rounded-lg bg-indigo-7 text-center text-base font-semibold text-white hover:bg-indigo-8 active:bg-indigo-9 sm:col-span-2">Pay $27</button>
+  </form>
+  <aside class="rounded-2xl bg-white p-5 text-sm ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
+    <h3 class="font-semibold">Your order</h3>
+    <div class="mt-4 flex items-center gap-3">
+      <img src="/examples/teapot.svg" alt="" class="size-14 rounded-lg object-cover" />
+      <p class="flex-1">Clay teapot<span class="block text-gray-7 dark:text-gray-4">One</span></p>
+      <p class="tabular-nums">$24</p>
+    </div>
+    <dl class="mt-4 grid grid-cols-[1fr_auto] gap-y-2 border-t border-gray-3 pt-4 dark:border-gray-8">
+      <dt class="text-gray-7 dark:text-gray-4">Delivery</dt><dd class="m-0 text-right tabular-nums">$3</dd>
+      <dt class="font-semibold">Total</dt><dd class="m-0 text-right font-semibold tabular-nums">$27</dd>
+    </dl>
+  </aside>
+</div>
+```
+
+Three layouts from one piece of code:
+
+- **Phone:** every field has a row of its own, and the order is under the form.
+- **Tablet:** `sm:grid-cols-2` puts short fields two by two. `sm:col-span-2` lets the address take both.
+- **Desktop:** `lg:grid-cols-[1fr_18rem]` keeps the order in sight, at the right.
 
 ## Search {#search}
 
@@ -113,7 +207,11 @@ Want a switch in place of the box? It's on [Group, peer, has](/group-peer-has#sw
 ```tsx title="Field.tsx"
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
-export function Field({ label, error, ...props }: TextInputProps & { label: string; error?: string }) {
+export function Field({
+  label,
+  error,
+  ...props
+}: TextInputProps & { label: string; error?: string }) {
   return (
     <View className="gap-1">
       <Text className="text-sm font-medium text-gray-12 dark:text-white">{label}</Text>

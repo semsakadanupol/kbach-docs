@@ -69,6 +69,7 @@ export function DeviceFrame({
   under,
   dims,
   scale,
+  fitted,
   look,
   url,
   dark,
@@ -92,6 +93,8 @@ export function DeviceFrame({
   url: string;
   /** the preview's dark mode: the device's own */
   dark: boolean;
+  /** the panel is measured, so `scale` is right: until then the device isn't shown */
+  fitted: boolean;
   boxRef: RefObject<HTMLDivElement | null>;
   scalerRef: RefObject<HTMLDivElement | null>;
   /** the canvas */
@@ -124,7 +127,7 @@ export function DeviceFrame({
 
   return (
     // (the same elements in every mode, so picking a device never reloads the canvas)
-    <div ref={boxRef} data-device-box data-system={system} style={{ width: outer.w * scale, height: outer.h * scale }} className="relative shrink-0 transition-[width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
+    <div ref={boxRef} data-device-box data-system={system} style={{ width: outer.w * scale, height: outer.h * scale, visibility: fitted ? undefined : 'hidden' }} className="relative shrink-0 transition-[width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
       <div
         ref={scalerRef}
         style={{ width: outer.w, height: outer.h, transform: 'scale(' + scale + ')', transformOrigin: 'top left', borderRadius: hw ? cornerRadius(hw, turned, bezel) : apple ? 10 : 8 }}

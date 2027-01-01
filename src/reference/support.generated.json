@@ -14,6 +14,7 @@
   "grid",
   "interactivity",
   "lists",
+  "prose",
   "pseudo-elements",
   "ready-made-animations",
   "responsive-design",
@@ -708,6 +709,11 @@
   },
   "isolate isolation-auto": {
    "count": 2,
+   "native": "none",
+   "newer": []
+  },
+  "prose-sm prose-base prose-lg prose-xl prose-2xl": {
+   "count": 5,
    "native": "none",
    "newer": []
   },

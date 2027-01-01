@@ -105,7 +105,7 @@ A color is a name and a number, from `1`, the lightest, to `12`, the darkest. Th
 </div>
 ```
 
-`flex-col` stacks everything, which is right for a phone. `sm:` means "from 640px up", and there it's a row again. Make your window narrow to see it. [Responsive design](/responsive-design) has the rest.
+`flex-col` stacks everything, which is right for a phone. `sm:` means "from 640px up", and there it's a row again. Choose **Phone** above it to see it. [Responsive design](/responsive-design) has the rest.
 
 `dark:` is for dark mode. Switch the theme at the top of this page.
 

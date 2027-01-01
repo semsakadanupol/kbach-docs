@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 import { cursorAfter, openExample } from './example-link.js';
 import { check, finish } from './check.js';
-import { menu, INSPECT, openFile } from './studio.js';
+import { menu, INSPECT, openFile, resultStill } from './studio.js';
 
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -31,12 +31,14 @@ const overlay = () =>
     return { hover: vis('.c') || vis('.m') || vis('.bd'), label: vis('.l'), selected: vis('.sel'), lit: vis('.hl') };
   });
 const at = async (sel) => {
+  await resultStill(p);
   const r = await inCanvas((s) => {
     const e = document.querySelector(s).getBoundingClientRect();
-    return { x: e.left + Math.min(20, e.width / 2), y: e.top + Math.min(10, e.height / 2) };
+    return { x: e.left + Math.min(20, e.width / 2), y: e.top + Math.min(10, e.height / 2), wide: innerWidth };
   }, sel);
   const fb = await (await p.$('iframe[title="Playground canvas"]')).boundingBox();
-  return { x: fb.x + r.x, y: fb.y + r.y };
+  const scale = fb.width / r.wide; // (Desktop is drawn scaled down)
+  return { x: fb.x + r.x * scale, y: fb.y + r.y * scale };
 };
 // look now, don't wait: a locator would wait (up to 30s) for a panel that isn't there
 const panelText = async () => { const el = await p.$('aside[aria-label="Inspect"]'); return el ? el.textContent() : null; };

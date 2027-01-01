@@ -8,7 +8,8 @@
 //   Native's on the phone build through the react-native-svg stand-in, and a plain page's
 //   <kb-icon> from the package's CDN script, which the preview loads from this site
 // - an icon's classes size and color it in each kind, and fill-current makes it solid
-import { chromium } from 'playwright';
+import { join } from 'node:path';
+import { chromium, firefox, webkit } from 'playwright';
 import { check, finish, pageErrors } from './check.js';
 
 const BASE = 'http://localhost:5176';
@@ -65,6 +66,32 @@ const served = await p.evaluate(async () => {
   return window.KbachBrands.names.length;
 });
 check(served >= 80, 'the site serves kb-brands.js, which lists the logos (' + served + ')');
+
+// --- one CDN tag draws the icons and the logos: it gets the logos' file by itself, only for a page with one
+await Promise.all([chromium, firefox, webkit].map(async (type) => {
+  const browser = type === chromium ? b : await type.launch();
+  const page = await browser.newPage();
+  // (the logos' file: Safari may ask for the tag's own twice)
+  const asked = [];
+  await page.route('https://cdn.jsdelivr.net/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.includes('brands')) asked.push(path);
+    const file = { '/npm/kbach-icons@beta': 'kb-icons.js', '/npm/kbach-icons@beta/dist/kb-brands.js': 'kb-brands.js' }[path];
+    return file ? route.fulfill({ path: join(import.meta.dirname, '../../public/kbach', file), contentType: 'text/javascript' }) : route.abort();
+  });
+  const tag = '<!doctype html><script src="https://cdn.jsdelivr.net/npm/kbach-icons@beta"></script>';
+  await page.setContent(tag + '<kb-icon name="home"></kb-icon>');
+  await page.waitForTimeout(300);
+  check(asked.length === 0 && (await page.locator('kb-icon path').count()) > 0, type.name() + ': a page with icons only doesn’t load the logos ' + asked);
+  asked.length = 0;
+  await page.goto('about:blank');
+  await page.setContent(tag + '<kb-icon name="home"></kb-icon><kb-brand name="github"></kb-brand><kb-brand name="google" variant="brand"></kb-brand>');
+  const drawn = await page.waitForFunction(() => [...document.querySelectorAll('kb-icon, kb-brand')].every((el) => el.querySelector('svg path')), null, { timeout: 5000 }).then(() => true, () => false);
+  check(drawn && asked.length === 1, type.name() + ': the same tag draws icons and logos, the logos’ file loaded once ' + asked);
+  await page.evaluate(() => (document.body.insertAdjacentHTML('beforeend', '<kb-brand name="youtube" id="late"></kb-brand>')));
+  check((await page.locator('#late path').count()) > 0 && asked.length === 1, type.name() + ': a logo added later draws at once');
+  await (type === chromium ? page : browser).close();
+}));
 
 // --- every example's icons, in the playground
 const frame = () => p.frames().find((f) => f !== p.mainFrame() && f.url() === 'about:srcdoc');

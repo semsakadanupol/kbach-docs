@@ -287,7 +287,7 @@ const lang = (p, name) => p.locator('[aria-label="Script language"] button', { h
   await paste('\n<p>snippet</p>');
   await p.waitForTimeout(800);
   const after = await saved(p);
-  check(after.includes('<p>snippet</p>') && after.includes('Quiet rooms') && (after.match(/<html/gi) ?? []).length === 1, 'a snippet pastes where the cursor is, the page kept');
+  check(after.includes('<p>snippet</p>') && after.includes('Quiet rooms') && (after.match(/^<html/gim) ?? []).length === 1, 'a snippet pastes where the cursor is, the page kept'); // (a comment in the page says <html> too)
 
   // Ctrl+A, Backspace: the page Clear all makes, Kbach's setup and the script tag kept
   await p.locator('.cm-editor:visible .cm-content').click();

@@ -49,6 +49,25 @@ With `darkMode: 'class'`, as above:
 
 It remembers what people choose. [What else `Kbach` can do](/browser-api).
 
+## Add a script {#scripts}
+
+Some [ready-made parts](/buttons#busy) need a little JavaScript. Under the example you find it in three tabs, each with a copy button: take the one that fits your project.
+
+**JavaScript,** for a plain page: save it as a file beside your page, and load it at the end of the `<body>`:
+
+```html {3}
+  <body>
+    <!-- your page -->
+    <script src="save.js"></script>
+  </body>
+```
+
+At the end, because the script looks for elements of your page. They have to be there first.
+
+**TypeScript,** for a project with a build tool, like [Vite](/installation). A browser can't read a `.ts` file by itself.
+
+**React** is the whole part as one component, the HTML included. You don't need the other two.
+
 ## Is it right for your site? {#things-to-know}
 
 It's good for a small site, a prototype, or a page that another tool makes. Two things to know:

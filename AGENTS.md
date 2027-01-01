@@ -103,6 +103,10 @@ after changing one. A clone without the Kbach repository around it can't install
 | How the sidebar looks, in the docs, the phone menu and the icon browser | `src/components/SideNav.tsx` (`SideGroup`, `sideRow`) |
 | "On this page": the list at the right, and the bar under the header below xl | `src/components/Toc.tsx` (`Toc`, `PageBar`). The page's title comes first, for the part before the first heading |
 | An example: its result with its code under it | `src/components/Preview.tsx`; `replay` in its fence, for an animation that plays once, adds a Play again button and starts as its block is nearly in, so the two are one movement. No engine is loaded for it: `postcss.config.mjs` puts the examples' classes (and the `::animations`) in the site's CSS. Only `next dev` loads it, for a class written since it started |
+| The Phone, Tablet and Desktop buttons above an example | They come by themselves when its classes have `sm:` to `2xl:`. As it opens, an example keeps its real variants and is only drawn smaller (`zoom`); picking a screen writes `sm:flex` as `[.at-sm_&]:flex`, for a mark on the box around it (`src/reference/screens.ts`, also in `postcss.config.mjs`). Not container queries: Safari measures them wrongly inside `zoom` |
+| What a click does in an example | `src/lib/exampleLinks.ts`: a `#` link never moves the docs page; in a `<nav>` it takes `aria-current`, so write the look with `aria-[current=page]:`. Forms aren't sent |
+| How an example's `<dialog>` opens and closes | With classes only, as the page tells readers to write it: `block invisible open:visible` and a transition. Not `display` with `transition-discrete`: Firefox and Safari then close it at once. `slide-in-right` **moves** to the right, so it's for the left side |
+| The examples' pictures | `public/examples/*.svg`, drawn for the docs: a river, a farm, a teapot, noodles and three faces. Never a colored box where a picture belongs |
 | The animation galleries (`::animations`) | `src/components/Animations.tsx`: the button stays still and the card in it moves, or an animation could move out from under the pointer and start over |
 | Which browsers a class works in, and the Web only marks | `scripts/browser-support.mjs` writes `src/reference/support.generated.json` from the CSS each class makes and MDN's data; `src/components/Support.tsx` shows it, on every `::classes` table, on `::support stuck:` lines for variants, and on the Browser support page. Never write a browser or a version by hand. For new versions, update `@mdn/browser-compat-data`. A newer variant named in a table without a `::support` line stops the build |
 | The home page | `src/components/Landing.tsx`, `WorksWith.tsx` (the map); its icons and logos: `src/app/_site/home.tsx`, which draws them at build time to keep the set out of the page's script |
@@ -134,7 +138,7 @@ Made by scripts; run again after changing their source:
 | Brand marks, from `kbach-icons` too | `scripts/brand-marks.mjs` |
 | The share picture | `scripts/og-image.mjs` |
 | The examples' pictures, after a build | `scripts/example-thumbnails.mjs [id…]` |
-| `public/kbach/`: `kbach-browser`'s build and `kbach-icons`' `kb-icons.js` and `kb-brands.js`, which the playground's HTML pages load, and `html-tags.json`, what its editor suggests for `<kb-icon>` and `<kb-brand>` | `scripts/kbach-browser.mjs` (part of `dev` and `build`) |
+| `public/kbach/`: `kbach-browser`'s build and `kbach-icons`' `kb-icons.js`, which the playground's HTML pages load, and `kb-brands.js`, which it loads from beside itself for a `<kb-brand>`, and `html-tags.json`, what its editor suggests for `<kb-icon>` and `<kb-brand>` | `scripts/kbach-browser.mjs` (part of `dev` and `build`) |
 | `public/ts/files.json`: the playground's TypeScript types | `scripts/ts-files.mjs` (part of `dev` and `build`); `react-native`'s, `react-native-safe-area-context`'s, `react-native-svg`'s and the Expo packages' are the short `scripts/react-native-types.d.ts`, `scripts/react-native-safe-area-context-types.d.ts`, `scripts/react-native-svg-types.d.ts` and `scripts/expo-types.d.ts` |
 
 ## How it fits together
@@ -200,7 +204,9 @@ A utility page has this order:
 
 A page under **Ready-made parts** (`buttons.md` is the pattern) is for copying: an example first,
 then one section per kind of the part, named by what the reader wants, with a sentence on when to
-use it and the one or two classes that do the work. It ends with "In a phone app". Every example works
+use it and the one or two classes that do the work. It ends with "In a phone app". A part that needs
+a script has it right under its example, to copy ([Scripts](#scripts-under-an-example)). Anything wider than a phone changes
+with the screen (`sm:`, `md:`, `lg:`), and belongs to the same shop, Kampot Pepper. Every example works
 in dark mode, with a keyboard and on a phone.
 
 `all-classes.md` and `all-variants.md` list **everything** the engine knows, a row each. A new class or
@@ -221,6 +227,21 @@ An example is a `preview` fence. `mark` marks the classes it's about, in its cod
 - **`flex-1` in a `flex-col` takes a child's height away,** when nothing gives the column one.
 - **A button's text isn't centered by itself:** Kbach's reset gives it its parent's
   alignment. Write `text-center` on a wide one.
+
+#### Scripts under an example
+
+Three fences under the `preview`, drawn as tabs with a copy button: ` ```js tab="JavaScript"
+title="toast.js" `, then ` ```ts tab="TypeScript" title="toast.ts" ` and ` ```tsx tab="React"
+title="Toast.tsx" ` (the whole part as a component).
+
+- **The JavaScript runs in the example:** `parse.ts` gives it to the last `preview` of its section,
+  and `Preview.tsx` runs it each time it writes the example's HTML, which is more than once (the icons
+  near the screen, another screen picked). So a script only touches elements of its own example, and
+  adds nothing to `document` or `window`.
+- **An `id` is used once in a page,** the headings' ids included.
+- The TypeScript is the same script with types. `tests/part-scripts.mjs` checks all three.
+- Where a script goes is explained once, in `plain-html.md#scripts`: link to it.
+- A part that works with HTML alone (`popover`, `<details>`, `onclick` on a `<dialog>`) gets no script.
 
 `::classes` tables hold what the engine makes for each class with Kbach's default theme:
 `scripts/browser-support.mjs` works them out before every `dev` and `build`, into
@@ -366,6 +387,8 @@ leaves a pill. The code's own line is marked too, and the line under the code sa
   too (`kbach.css`, `src/kbach.css` in React, and `native-styles.js`), gets a tab when
   opened from the Explorer, Ctrl+P or the Menu. Any tab but the last closes. A tab shows the file's
   name, its folder too when there's room; the tabs scroll sideways when they don't fit.
+- **The device shows once its panel is measured** (`fitted` in `DeviceFrame.tsx`), and the
+  first fit has no transition: drawn earlier, it would jump from full size as the page opens.
 - **The device is drawn around the page, not taken from it** (`DeviceFrame.tsx`). The
   page keeps the device's size (390×844 on a phone); the frame adds to what's drawn,
   and the whole is scaled to fit. A phone and a tablet have their status bar, home
@@ -715,7 +738,9 @@ since a busy computer can make a wait too short. The fast checks with no browser
 | :-- | :-- |
 | `tests/content.mjs` (part of `npm test`) | Every class in an example or a `::classes` table makes CSS, every marked class is in its example, and every link inside the docs leads to a page and section that exist |
 | `tests/all-classes.mjs` (part of `npm test`) | Every class and variant the engine knows has a row on "Every class" or "Every variant" |
-| `ready-made-parts.mjs` | The beginner and ready-made pages, light and dark, on a desktop and a phone: every example's text can be read (4.5 to 1), nothing goes past the side; the menu, dialog, drawer and questions open; the class finder finds |
+| `tests/part-scripts.mjs` (part of `npm test`) | The scripts under the ready-made parts: TypeScript and React type-check, the JavaScript is the TypeScript without its types, no `id` is there twice, the React version has the example's classes |
+| `prose.mjs` | `prose` gives an article its look back in three browsers, a class inside it wins, `not-prose` is left alone |
+| `ready-made-parts.mjs` | The beginner and ready-made pages, light and dark, on a desktop and a phone: every example's text can be read (4.5 to 1), nothing goes past the side; the menu, dialog, drawer and questions open; every script does its work; the class finder finds |
 | `api-reference.mjs` | Every export of the packages is on its API page (no browser needed) |
 | `ai-rules.mjs` | The AI rules match the installed package (no browser needed) |
 | `page-meta.mjs` | Titles, share tags, sitemap, icon, old addresses |

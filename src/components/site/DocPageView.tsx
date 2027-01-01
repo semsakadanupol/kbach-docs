@@ -45,7 +45,8 @@ export function DocsLayout({ current, wide = false, toc, bar, children }: { curr
         </div>
       </aside>
 
-      <main id="content" className="relative isolate min-w-0 pb-8 xl:pt-10">
+      {/* (an example's toast goes over the "On this page" column beside it) */}
+      <main id="content" className="relative isolate min-w-0 pb-8 has-[[role=status][data-open]]:z-1 xl:pt-10">
         {/* a soft gold light behind the page title, running up behind the see-through bar. Its size
             is a share of the column (not a fixed 30rem), so it fades out before the column's edges
             on a phone too, instead of being cut off there. */}

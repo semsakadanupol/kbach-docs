@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 import { cdnPage, openExample } from './example-link.js';
 import { check, finish, pageErrors } from './check.js';
-import { INSPECT, menu, openFile, problemsText } from './studio.js';
+import { INSPECT, menu, openFile, problemsText, resultStill } from './studio.js';
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -189,6 +189,7 @@ await p.click(INSPECT);
 // the preview in view (the editor was made taller above), as someone using it would have it
 await p.$eval('section[aria-label="Result"]', (el) => el.scrollIntoView({ block: 'end' }));
 await p.waitForTimeout(300);
+await resultStill(p);
 const h1Box = await inCanvas(() => {
   const r = document.querySelector('h1').getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, wide: innerWidth };
@@ -206,9 +207,9 @@ const hover = await inCanvas(() => {
 });
 check(hover.shown === 'block' && hover.label.startsWith('h1.mt-6.text-4xl.font-bold') && hover.content === 'block', 'hovering shows the box model and a label: ' + hover.label);
 await p.mouse.click(fb.x + h1Box.x, fb.y + h1Box.y);
-await p.waitForSelector('aside[aria-label="Inspect"]', { timeout: 4000 }).catch(() => {});
+await p.locator('aside[aria-label="Inspect"]', { hasText: '<h1>' }).waitFor({ timeout: 4000 }).catch(() => {});
 const panel = await p.locator('aside[aria-label="Inspect"]').textContent().catch(() => '');
-check(panel.includes('<h1>') && panel.includes('tracking-tight') && panel.includes('What the browser uses') && panel.includes('font-size'), 'clicking opens the inspector with its classes, box model and styles');
+check(panel.includes('<h1>') && panel.includes('tracking-tight') && panel.includes('What the browser uses') && panel.includes('font-size'), 'clicking opens the inspector with its classes, box model and styles: ' + panel.slice(0, 300));
 await p.locator('aside[aria-label="Inspect"] button:has-text("Show in code")').click();
 await p.waitForTimeout(300);
 check(flat(await p.evaluate(() => getSelection()?.toString() ?? '')).startsWith('<h1 class="mt-6 text-4xl'), 'Code selects the tag in the editor');

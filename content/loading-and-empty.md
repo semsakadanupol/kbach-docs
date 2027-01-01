@@ -43,15 +43,88 @@ The second needs no icon: it's a round box with a border, and one side in anothe
 ## A bar {#progress}
 
 ```preview mark="overflow-hidden rounded-full h-full transition-[width]"
-<div class="max-w-sm text-sm font-medium text-gray-12 dark:text-white">
-  <div class="flex justify-between"><span>Uploading photos</span><span class="tabular-nums">60%</span></div>
-  <div class="mt-2 h-2 overflow-hidden rounded-full bg-gray-3 dark:bg-gray-8" role="progressbar" aria-label="Uploading photos" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100">
+<div id="upload" class="max-w-sm text-sm font-medium text-gray-12 dark:text-white">
+  <div class="flex justify-between"><span>Uploading photos</span><span id="percent" class="tabular-nums">60%</span></div>
+  <div role="progressbar" aria-label="Uploading photos" aria-valuenow="60" class="mt-2 h-2 overflow-hidden rounded-full bg-gray-3 dark:bg-gray-8">
     <div class="h-full rounded-full bg-indigo-7 transition-[width]" style="width: 60%"></div>
   </div>
+  <button class="mt-4 rounded-lg bg-indigo-7 px-4 py-2 font-semibold text-white hover:bg-indigo-8 active:bg-indigo-9" type="button">Start again</button>
 </div>
 ```
 
-The width changes all the time, so it's a [`style`, not a class](/dynamic-classes#style).
+```js tab="JavaScript" title="upload.js"
+const upload = document.querySelector('#upload');
+const bar = upload.querySelector('[role=progressbar]');
+
+function setProgress(percent) {
+  bar.setAttribute('aria-valuenow', String(percent));
+  bar.querySelector('div').style.width = percent + '%';
+  upload.querySelector('#percent').textContent = percent + '%';
+}
+
+// Only for show: 10% more, a few times a second. Call setProgress from your own work.
+let timer;
+upload.querySelector('button').addEventListener('click', () => {
+  let percent = 0;
+  setProgress(0);
+  clearInterval(timer);
+  timer = window.setInterval(() => {
+    percent += 10;
+    setProgress(percent);
+    if (percent === 100) clearInterval(timer);
+  }, 300);
+});
+```
+
+```ts tab="TypeScript" title="upload.ts"
+const upload = document.querySelector('#upload')!;
+const bar = upload.querySelector('[role=progressbar]')!;
+
+function setProgress(percent: number) {
+  bar.setAttribute('aria-valuenow', String(percent));
+  bar.querySelector('div')!.style.width = percent + '%';
+  upload.querySelector('#percent')!.textContent = percent + '%';
+}
+
+// Only for show: 10% more, a few times a second. Call setProgress from your own work.
+let timer: number | undefined;
+upload.querySelector('button')!.addEventListener('click', () => {
+  let percent = 0;
+  setProgress(0);
+  clearInterval(timer);
+  timer = window.setInterval(() => {
+    percent += 10;
+    setProgress(percent);
+    if (percent === 100) clearInterval(timer);
+  }, 300);
+});
+```
+
+```tsx tab="React" title="ProgressBar.tsx"
+export function ProgressBar({ label, percent }: { label: string; percent: number }) {
+  return (
+    <div className="max-w-sm text-sm font-medium text-gray-12 dark:text-white">
+      <div className="flex justify-between">
+        <span>{label}</span>
+        <span className="tabular-nums">{percent}%</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuenow={percent}
+        className="mt-2 h-2 overflow-hidden rounded-full bg-gray-3 dark:bg-gray-8"
+      >
+        <div
+          className="h-full rounded-full bg-indigo-7 transition-[width]"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+```
+
+The width changes all the time, so it's a [`style`, not a class](/dynamic-classes#style). [Where does a script go?](/plain-html#scripts)
 
 ## Nothing here yet {#empty}
 

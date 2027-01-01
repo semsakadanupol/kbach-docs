@@ -193,8 +193,17 @@ async function under(b, design, mode) {
         .filter(([r]) => r.width > 1 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight && (r.top < safe.top || r.left < safe.left - 1))
         .map(([, e]) => (e.textContent || e.ariaLabel || '').trim().slice(0, 20));
     });
-  // (on the page at any scroll: what's behind the clock is one plain color)
-  const strip = () => inCanvas(() => [0.06, 0.3, 0.5, 0.7, 0.94].map((x) => { const e = document.elementFromPoint(innerWidth * x, window.__kbSafeArea.top / 2); return e && !e.textContent.trim() ? 'plain' : e?.tagName === 'DIV' || e?.tagName === 'BODY' || e?.tagName === 'HTML' ? 'plain' : e?.tagName; }));
+  // (on the page at any scroll: what's behind the clock is one plain color, a sticky header's too, when it isn't see-through)
+  const strip = () =>
+    inCanvas(() =>
+      [0.06, 0.3, 0.5, 0.7, 0.94].map((x) => {
+        const e = document.elementFromPoint(innerWidth * x, window.__kbSafeArea.top / 2);
+        if (!e || !e.textContent.trim() || ['DIV', 'BODY', 'HTML'].includes(e.tagName)) return 'plain';
+        const { position, backgroundColor } = getComputedStyle(e);
+        const solid = /^rgb\(/.test(backgroundColor);
+        return e.tagName === 'HEADER' && position === 'sticky' && solid ? 'plain' : e.tagName + ' ' + backgroundColor;
+      }),
+    );
   check((await fills()) && (await hidden()).length === 0, `${name}: the page fills the screen, under the bars, and its words are clear of them ` + JSON.stringify(await hidden()));
   await inCanvas(() => scrollTo({ top: 430, behavior: 'instant' }));
   await p.waitForTimeout(300);
@@ -203,7 +212,7 @@ async function under(b, design, mode) {
     await inCanvas(() => document.getElementById('approach').scrollIntoView({ behavior: 'instant' }));
     await p.waitForTimeout(500);
     const ink = await p.evaluate(() => getComputedStyle(document.querySelector('[data-status-bar]')).color);
-    check(ink === 'rgb(255, 255, 255)', `${name}: over its dark part the clock turns white (${ink})`);
+    check(ink === 'rgb(0, 0, 0)', `${name}: over its dark part the light header stays behind the clock, which stays dark (${ink})`);
   }
   await inCanvas(() => scrollTo({ top: 0, behavior: 'instant' }));
   await p.click(TURN);

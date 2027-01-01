@@ -49,15 +49,22 @@ Copy one into your page, and change the words. It's the same five things each ti
 > [!TIP] For a finger
 > A finger needs about 44 pixels. Add `pointer-coarse:min-h-11`, and the button grows on a touch screen only.
 
-## As wide as its box {#wide}
+## Wide on a phone {#wide}
 
-```preview mark="w-full text-center"
-<div class="max-w-sm">
-  <button class="w-full rounded-lg bg-indigo-7 px-4 py-3 text-center font-semibold text-white hover:bg-indigo-8 active:bg-indigo-9" type="button">Create account</button>
+```preview mark="flex-col-reverse sm:(flex-row justify-end) text-center"
+<div class="mx-auto max-w-md rounded-2xl bg-white p-6 text-gray-12 ring-1 ring-gray-3 dark:(bg-gray-10 text-white ring-gray-8)">
+  <p class="font-semibold">Save your changes?</p>
+  <p class="mt-1 text-gray-8 dark:text-gray-3">Two photos and the opening hours are new.</p>
+  <div class="mt-5 flex flex-col-reverse gap-3 text-center font-semibold sm:(flex-row justify-end)">
+    <button class="h-11 rounded-lg px-5 text-center ring-1 ring-gray-4 hover:bg-gray-2 active:bg-gray-3 dark:(ring-gray-7 hover:bg-gray-9 active:bg-gray-8)" type="button">Not now</button>
+    <button class="h-11 rounded-lg bg-indigo-7 px-5 text-center text-white hover:bg-indigo-8 active:bg-indigo-9" type="button">Save changes</button>
+  </div>
 </div>
 ```
 
-`text-center` is needed here: [the reset](/reset) starts a button's text at the left. `w-full sm:w-auto` is wide on a phone only.
+On a phone the buttons are as wide as the box, and the main one is on top: `flex-col-reverse` starts with the last. From 640px they're side by side, at the right.
+
+`text-center` is needed on a wide button: [the reset](/reset) starts its text at the left.
 
 ## With an icon {#icon}
 
@@ -75,19 +82,93 @@ Copy one into your page, and change the words. It's the same five things each ti
 
 `<kb-icon>` comes from [Kbach icons](/icons#set-it-up). A button with only an icon needs `aria-label`, or a screen reader has nothing to say.
 
-## Turned off, and busy {#disabled}
+## Turned off {#disabled}
 
-```preview mark="disabled:(cursor-not-allowed opacity-50) animate-spin"
+```preview mark="disabled:(cursor-not-allowed opacity-50)"
 <div class="flex flex-wrap items-center gap-3 font-semibold text-white">
   <button disabled class="rounded-lg bg-indigo-7 px-4 py-2 disabled:(cursor-not-allowed opacity-50)" type="button">Save</button>
-  <button disabled class="inline-flex items-center gap-2 rounded-lg bg-indigo-7 px-4 py-2 disabled:cursor-wait" type="button">
-    <kb-icon name="loader" class="size-5 animate-spin"></kb-icon>
-    Saving…
-  </button>
+  <button disabled class="rounded-lg px-4 py-2 text-gray-12 ring-1 ring-gray-4 disabled:(cursor-not-allowed opacity-50) dark:(text-white ring-gray-7)" type="button">Cancel</button>
 </div>
 ```
 
-`disabled` is an attribute of the button, and `disabled:` is how it looks then. Use it while something is being saved, so nobody presses twice.
+`disabled` is an attribute of the button, and `disabled:` is how it looks then.
+
+## Busy while it saves {#busy}
+
+Press it. It turns itself off until the work is done, so nobody presses twice:
+
+```preview mark="group group-disabled:block animate-spin disabled:cursor-wait"
+<button id="save" class="group inline-flex items-center gap-2 rounded-lg bg-indigo-7 px-4 py-2 font-semibold text-white hover:bg-indigo-8 active:bg-indigo-9 disabled:cursor-wait" type="button">
+  <kb-icon name="loader" class="hidden size-5 animate-spin group-disabled:block"></kb-icon>
+  <span role="status">Save</span>
+</button>
+```
+
+```js tab="JavaScript" title="save.js"
+const button = document.querySelector('#save');
+const label = button.querySelector('span');
+
+button.addEventListener('click', async () => {
+  button.disabled = true;
+  label.textContent = 'Saving…';
+  await save();
+  button.disabled = false;
+  label.textContent = 'Saved';
+});
+
+// Put your own work here. This only waits a second and a half.
+function save() {
+  return new Promise((done) => setTimeout(done, 1500));
+}
+```
+
+```ts tab="TypeScript" title="save.ts"
+const button = document.querySelector<HTMLButtonElement>('#save')!;
+const label = button.querySelector('span')!;
+
+button.addEventListener('click', async () => {
+  button.disabled = true;
+  label.textContent = 'Saving…';
+  await save();
+  button.disabled = false;
+  label.textContent = 'Saved';
+});
+
+// Put your own work here. This only waits a second and a half.
+function save(): Promise<void> {
+  return new Promise((done) => setTimeout(done, 1500));
+}
+```
+
+```tsx tab="React" title="SaveButton.tsx"
+import { useState } from 'react';
+import { Icon } from 'kbach-icons/react';
+
+export function SaveButton({ save }: { save: () => Promise<void> }) {
+  const [label, setLabel] = useState('Save');
+  const busy = label === 'Saving…';
+
+  async function press() {
+    setLabel('Saving…');
+    await save();
+    setLabel('Saved');
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={press}
+      className="inline-flex items-center gap-2 rounded-lg bg-indigo-7 px-4 py-2 font-semibold text-white hover:bg-indigo-8 active:bg-indigo-9 disabled:cursor-wait"
+    >
+      {busy && <Icon name="loader" className="size-5 animate-spin" />}
+      <span role="status">{label}</span>
+    </button>
+  );
+}
+```
+
+`group` on the button and `group-disabled:` on the icon show it only while the button is off. In the script, put your own work in `save`. [Where does a script go?](/plain-html#scripts)
 
 ## A link that looks like a button {#link}
 
@@ -119,7 +200,11 @@ export function Button({ kind = 'main', className, ...props }: Props) {
   return (
     <button
       type="button"
-      className={clsx('rounded-lg px-4 py-2 font-semibold transition disabled:opacity-50', KINDS[kind], className)}
+      className={clsx(
+        'rounded-lg px-4 py-2 font-semibold transition disabled:opacity-50',
+        KINDS[kind],
+        className,
+      )}
       {...props}
     />
   );
@@ -142,7 +227,11 @@ import { Pressable, Text } from 'react-native';
 
 export function Button({ title, onPress }: { title: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" className="items-center rounded-xl bg-indigo-7 px-5 py-3 active:bg-indigo-9">
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      className="items-center rounded-xl bg-indigo-7 px-5 py-3 active:bg-indigo-9"
+    >
       <Text className="text-base font-semibold text-white">{title}</Text>
     </Pressable>
   );

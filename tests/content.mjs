@@ -1,7 +1,7 @@
 // The docs' pages against the engine: every class in a live example, a ::classes table or an ::animations gallery makes CSS
 // (or is only a name the example uses, listed here), every marked class is in its example, and every
 // link goes to a page and a section that exist.
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { generate_css } from 'kbach-core-engine/node';
 import { classesWithOffsets, withColorVariables } from 'kbach-react/tools';
@@ -16,7 +16,7 @@ const pages = Object.fromEntries(readdirSync(root).filter((f) => f.endsWith('.md
 const bad = [];
 
 /** Names with no CSS of their own: for a parent or a sibling to look at. */
-const NAMES = /^(group|peer)(\/[\w-]+)?$/;
+const NAMES = /^(group|peer|not-prose)(\/[\w-]+)?$/;
 const known = new Map();
 const makesCss = (cls) => {
   if (!known.has(cls)) known.set(cls, NAMES.test(cls) || JSON.parse(generate_css(cls, theme)).rules.length > 0);
@@ -38,6 +38,7 @@ for (const [name, text] of Object.entries(pages)) {
     const used = new Set();
     for (const [, cls] of html.matchAll(/\sclass="([^"]*)"/g)) for (const c of classesWithOffsets(cls)) used.add(c.cls);
     for (const c of used) if (!makesCss(c)) bad.push(name + ': no CSS for "' + c + '" in an example');
+    for (const [, src] of html.matchAll(/ src="(\/[^"]+)"/g)) if (!existsSync('public' + src)) bad.push(name + ': no picture ' + src);
     for (const c of info.match(/mark="([^"]*)"/)?.[1].split(/[\s()]+/).filter(Boolean) ?? []) if (!html.split(/[\s"()]+/).includes(c)) bad.push(name + ': "' + c + '" is marked but not in the example');
   }
   for (const [, args] of text.matchAll(/^::classes (.*)$/gm)) for (const c of expandClasses(args)) if (!makesCss(c)) bad.push(name + ': no CSS for "' + c + '" in a class table');

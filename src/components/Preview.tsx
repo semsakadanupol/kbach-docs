@@ -1,18 +1,57 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { clsx } from 'kbach-react';
 import { CodeLines, CopyButton } from './CodeBlock';
 import { classesWithOffsets } from 'kbach-react/tools';
 import { enableDragScroll } from '../lib/dragScroll';
-import { ChevronDownIcon, ReloadIcon } from './icons';
+import { dontSend, stayInExample } from '../lib/exampleLinks';
+import { useScrollLock } from '../lib/scrollLock';
+import { BASE } from '../lib/versions';
+import { onPickedScreen, screenMarks, screensOf, type Screen } from '../reference/screens';
+import { ChevronDownIcon, MonitorIcon, PhoneIcon, ReloadIcon, TabletIcon } from './icons';
+
+/** The flat classes in `html`, in the order they're written. */
+const classesIn = (html: string) => [...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => classesWithOffsets(m[1]).map((c) => c.cls));
 
 /**
  * The HTML with variant groups (`hover:(a b)`) written as flat classes, as a build hands them to
  * the browser. So the first paint matches the safelisted kbach.css; the code shown keeps the grouped
- * form.
+ * form. With `picked`, its screen variants look at the box around it (reference/screens.ts).
  */
-function withFlatClasses(html: string): string {
-  if (!html.includes(':(')) return html;
-  return html.replace(/(\sclass=")([^"]*)"/g, (_, attr: string, cls: string) => attr + classesWithOffsets(cls).map((c) => c.cls).join(' ') + '"');
+function asBuilt(html: string, picked: boolean): string {
+  if (BASE) html = html.replaceAll('src="/examples/', `src="${BASE}/examples/`);
+  if (!picked && !html.includes(':(')) return html;
+  return html.replace(/(\sclass=")([^"]*)"/g, (_, attr: string, cls: string) => attr + classesWithOffsets(cls).map((c) => (picked ? onPickedScreen(c.cls) : c.cls)).join(' ') + '"');
+}
+
+const SCREENS = {
+  phone: { name: 'Phone', Icon: PhoneIcon },
+  tablet: { name: 'Tablet', Icon: TabletIcon },
+  desktop: { name: 'Desktop', Icon: MonitorIcon },
+};
+
+/**
+ * How much smaller an example is drawn, so a wide screen fits in the column: 768px at 0.8, 1024px at
+ * 0.62. On a phone that's far too small to start with, so there an example starts as a phone shows it.
+ */
+const SMALLER = {
+  tablet: `[zoom:0.4] md:[zoom:0.8]`,
+  desktop: `[zoom:0.3] md:[zoom:0.62]`,
+  // an example with nothing but sm: fits as it is, except on a phone
+  sm: `[zoom:0.45] md:[zoom:1]`,
+  // as it opens: by the window, like the example's own variants
+  start: { md: `md:[zoom:0.8]`, lg: `md:[zoom:0.8] lg:[zoom:0.62]` },
+};
+
+/** Which screen an example that nobody picked one for looks like: the window's. Nothing while building. */
+function useWindowScreen(screens: Screen[]): Screen | null {
+  return useSyncExternalStore(
+    (changed) => {
+      addEventListener('resize', changed);
+      return () => removeEventListener('resize', changed);
+    },
+    () => (innerWidth < 640 ? 'phone' : innerWidth < 1024 && screens.includes('tablet') ? 'tablet' : 'desktop'),
+    () => null,
+  );
 }
 
 /** <kb-icon> under a name nothing answers to. Else the first example's script would draw the icons of the whole page at once. */
@@ -54,9 +93,9 @@ const linesAt = (html: string, letters: number) => html.split('\n').reduce((n, l
 /**
  * A live example from a "preview" fence: the result, and under it the code that makes it. `mark`
  * (mark="flex-1 gap-4") marks the classes the example is about. The code wraps, and long code is
- * cut short until it's opened. With `replay` it plays when it's first seen, and a button plays it again.
+ * cut short until it's opened. `script` runs in it, each time its HTML is written. With `replay` it plays when it's first seen, and a button plays it again.
  */
-export function Preview({ html, title, mark, replay }: { html: string; title?: string; mark?: string[]; replay?: boolean }) {
+export function Preview({ html, title, mark, replay, script }: { html: string; title?: string; mark?: string[]; replay?: boolean; script?: string }) {
   const long = linesAt(html, 90) > FOLD_OVER;
   const longOnPhone = linesAt(html, 30) > FOLD_OVER;
   const [open, setOpen] = useState(!longOnPhone);
@@ -66,12 +105,17 @@ export function Preview({ html, title, mark, replay }: { html: string; title?: s
   const [near, setNear] = useState(false);
   const figure = useRef<HTMLElement>(null);
   const code = useId();
+  const classes = classesIn(html);
+  const screens = screensOf(classes);
+  const windowScreen = useWindowScreen(screens);
+  const [picked, setPicked] = useState<Screen | null>(null);
+  const wide = classes.some((c) => /(^|:)lg:/.test(c)) ? 'lg' : classes.some((c) => /(^|:)md:/.test(c)) ? 'md' : null;
   /** Each play is a new number, and so new elements, which start their animations again. */
   const [round, setRound] = useState(0);
 
   useEffect(() => {
     if (box.current) styleNewClasses(box.current);
-  }, [html, round]);
+  }, [html, round, picked]);
 
   useEffect(() => {
     if (!replay || !box.current) return;
@@ -115,6 +159,24 @@ export function Preview({ html, title, mark, replay }: { html: string; title?: s
     return () => io.disconnect();
   }, [html, icons, near]);
 
+  const shown = asBuilt(icons && !near ? withIconsWaiting(html) : html, picked !== null);
+
+  // (a Function, not a <script>: its names stay its own)
+  useEffect(() => {
+    if (script) new Function(script)();
+  }, [script, shown, round]);
+
+  // an example's <dialog> is over the page: the page behind it stays still
+  const [dialogOpen, setDialogOpen] = useState(false);
+  useScrollLock(dialogOpen);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !html.includes('<dialog')) return;
+    const look = new MutationObserver(() => setDialogOpen(!!el.querySelector('dialog:modal')));
+    look.observe(el, { subtree: true, childList: true, attributeFilter: ['open'] });
+    return () => look.disconnect();
+  }, [html]);
+
   const toggle = () => {
     setOpen(!open);
     // folding long code from its end: bring the example back into view
@@ -124,12 +186,33 @@ export function Preview({ html, title, mark, replay }: { html: string; title?: s
   return (
     <figure ref={figure} data-preview="" className="m-0 my-6 scroll-mt-[calc(var(--bar)+1rem)] overflow-hidden rounded-xl border border-line bg-snippet">
       {title && <figcaption className="border-b border-line bg-panel px-4 py-2 text-[13px] font-medium text-muted">{title}</figcaption>}
+      {screens.length > 0 && (
+        <div role="group" aria-label="Screen" className="flex justify-end gap-1 border-b border-line bg-panel px-2 py-1.5">
+          {screens.map((screen) => {
+            const { name, Icon } = SCREENS[screen];
+            return (
+              <button
+                key={screen}
+                type="button"
+                aria-pressed={(picked ?? windowScreen) === screen}
+                onClick={() => setPicked(screen)}
+                className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-gold active:text-ink aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-sm pointer-coarse:h-11"
+              >
+                <Icon className="size-4" />
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div
         data-preview-canvas=""
-        className="relative overflow-x-auto bg-card p-5 sm:p-8 [background-image:radial-gradient(circle,rgb(127_127_127/0.16)_1px,transparent_1px)] [background-size:16px_16px]"
+        onClick={stayInExample}
+        onSubmit={dontSend}
+        className={clsx(screens.length ? 'p-4' : 'p-5 sm:p-8', `relative overflow-x-auto bg-card [background-image:radial-gradient(circle,rgb(127_127_127/0.16)_1px,transparent_1px)] [background-size:16px_16px]`)}
       >
         {/* (one that plays when it's seen isn't shown before: it would play twice) */}
-        <div key={round} ref={box} className={clsx(replay && round === 0 && 'opacity-0')} dangerouslySetInnerHTML={{ __html: withFlatClasses(icons && !near ? withIconsWaiting(html) : html) }} />
+        <div key={round} ref={box} className={clsx(replay && round === 0 && 'opacity-0', picked ? [screenMarks(picked), picked === 'phone' ? 'mx-auto max-w-[375px]' : SMALLER[!wide ? 'sm' : picked === 'desktop' && wide === 'md' ? 'tablet' : picked]] : wide && SMALLER.start[wide])} dangerouslySetInnerHTML={{ __html: shown }} />
         {replay && (
           <button
             type="button"

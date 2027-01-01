@@ -55,3 +55,12 @@ export const withAllFiles = (ctx) =>
       // the result's own page has no storage
     }
   });
+
+/** Waits until the result stands still: opening Inspect takes room from it, and it's drawn smaller. */
+export async function resultStill(p) {
+  const box = () => p.locator('iframe[title="Playground canvas"]').boundingBox().then(JSON.stringify);
+  for (let last = '', now = await box(); last !== now; now = await box()) {
+    last = now;
+    await p.waitForTimeout(150);
+  }
+}

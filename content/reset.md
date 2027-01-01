@@ -27,6 +27,7 @@ It surprises nearly everyone once: the heading isn't big, and the button doesn't
 
 | You want… | Write |
 | :-- | :-- |
+| A whole article that looks good | [`prose`](/prose) on the box around it |
 | A big heading | `text-3xl font-bold` |
 | Space between paragraphs | `space-y-4` on the box around them |
 | A link that looks like one | `text-sky-8 underline` |
@@ -75,16 +76,12 @@ On the web, Kbach reads your code, and puts only the parts for the elements you 
 
 ## Text that comes from somewhere else {#content}
 
-An article from a CMS, or from Markdown, has headings and lists with no classes, so it looks flat. Style the children from the outside, with [a variant](/attribute-variants#arbitrary):
+An article from a CMS, or from Markdown, has headings and lists with no classes, so it looks flat. Put [`prose`](/prose) on the box around it, and the headings, paragraphs, links, lists, pictures and tables in it look right again:
 
-```preview mark="[&_h2]:text-xl [&_h2]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&_a]:underline"
-<article class="space-y-3 text-gray-12 dark:text-white [&_a]:underline [&_h2]:text-xl [&_h2]:font-bold [&_ul]:list-disc [&_ul]:pl-5">
+```html
+<article class="prose">
   <h2>How to cook rice</h2>
-  <p>Wash it first. Then read <a href="#content">the second part</a>.</p>
-  <ul>
-    <li>One cup of rice</li>
-    <li>Two cups of water</li>
-  </ul>
+  <p>Wash it first.</p>
 </article>
 ```
 

@@ -11,7 +11,7 @@ description: One page that looks right on a phone, a tablet and a big screen. St
 </div>
 ```
 
-One column on a phone, three from 640px. Make your window narrow, and watch it change.
+One column on a phone, three from 640px. Choose **Phone** and **Desktop** above it, and watch it change. Every example in these docs that changes with the screen has these buttons.
 
 ## Start with the phone {#phone-first}
 
@@ -78,9 +78,9 @@ On a phone there's a menu button. From 640px, there's room for the links:
 <nav class="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm font-medium text-gray-12 ring-1 ring-gray-3 dark:(bg-gray-10 text-white ring-gray-8)">
   <span class="text-base font-bold">Kampot</span>
   <div class="hidden gap-6 sm:flex">
-    <a href="#show-and-hide">Menu</a>
-    <a href="#show-and-hide">Prices</a>
-    <a href="#show-and-hide">Contact</a>
+    <a href="#">Menu</a>
+    <a href="#">Prices</a>
+    <a href="#">Contact</a>
   </div>
   <button class="rounded-lg bg-gray-2 px-3 py-2 sm:hidden dark:bg-gray-9" type="button">Menu</button>
 </nav>

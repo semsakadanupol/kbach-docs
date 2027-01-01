@@ -231,7 +231,8 @@ import { BrandIcon } from 'kbach-icons/brands/react'; // or 'kbach-icons/brands/
 ```
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/kbach-icons/dist/kb-brands.js"></script>
+<!-- the same script as the icons: you need only this one -->
+<script src="https://cdn.jsdelivr.net/npm/kbach-icons"></script>
 
 <kb-brand name="youtube" variant="brand" label="YouTube"></kb-brand>
 ```
@@ -253,6 +254,8 @@ The banks and payment services of Cambodia are there too, 33 of them:
 To find the rest, search for `cambodia` on [the icons page](/kbach-icons?set=brands). Their owners gave no license for these logos, so ask the owner before you use one for more than pointing to its service.
 
 **A logo belongs to its brand.** Use it to point to that brand, and follow its rules. `BRANDS.md` in the package links to them. Some brands, like LinkedIn and Microsoft, asked not to be in sets like this one, so they aren't.
+
+The logos are big, so the script gets them only when your page has a `<kb-brand>`. If you keep `kb-icons.js` on your own server, put `kb-brands.js` from the same folder beside it.
 
 ## Say what it means {#say-what-it-means}
 

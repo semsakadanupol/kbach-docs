@@ -17,7 +17,7 @@ for (const { w, split = 45 } of CASES) {
   await p.waitForTimeout(300); // the toolbar lays out again once its width is known
   const r = await p.evaluate(() => {
     const out = document.querySelector('section:has(iframe)');
-    const bar = out.firstElementChild;
+    const bar = out.querySelector('[role=group][aria-label=Size]').parentElement;
     const br = bar.getBoundingClientRect();
     const btns = [...bar.querySelectorAll('button')].filter((x) => x.offsetParent).map((x) => x.getBoundingClientRect());
     return {

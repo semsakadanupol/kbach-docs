@@ -29,7 +29,7 @@ async function unstyled() {
       } catch {}
     }
     const text = sel.join('\n');
-    const IGNORE = new Set(['group', 'peer', 'light', 'dark', 'contents-root']);
+    const IGNORE = new Set(['group', 'peer', 'not-prose', 'light', 'dark', 'contents-root']);
     const tokens = new Set();
     document.querySelectorAll('[class]').forEach((el) => {
       const c = el.getAttribute('class');

@@ -28,8 +28,8 @@ export type Block =
   | { t: 'p'; c: Inline[] }
   | CodeBlock
   | { t: 'tabs'; items: CodeBlock[] }
-  /** `replay`: it plays an animation once, so it has a Play again button. `mark`: the classes the example is about, marked in its code; a group, hover:(a b), marks its parts */
-  | { t: 'preview'; html: string; title?: string; mark: string[]; replay: boolean }
+  /** `replay`: it plays an animation once, so it has a Play again button. `mark`: the classes the example is about, marked in its code; a group, hover:(a b), marks its parts. `script`: the JavaScript tab under it, which runs in it */
+  | { t: 'preview'; html: string; title?: string; mark: string[]; replay: boolean; script?: string }
   | { t: 'callout'; kind: 'note' | 'tip' | 'warning' | 'important'; title?: string; c: Block[] }
   | { t: 'list'; ordered: boolean; items: Inline[][] }
   | { t: 'table'; head: Inline[][]; align: ('left' | 'center' | 'right')[]; rows: Inline[][][] }
@@ -221,6 +221,11 @@ function parseBlocks(lines: string[], headings: Heading[], usedIds: Map<string, 
       }
       const block: CodeBlock = { t: 'code', lang: info.lang, code: body.join('\n'), title: info.title, tab: info.tab, highlight: info.highlight };
       const prev = blocks[blocks.length - 1];
+      if (block.tab === 'JavaScript') {
+        // the last example in this section: what the reader copies is what runs in it
+        const example = blocks.slice(blocks.findLastIndex((b) => b.t === 'heading') + 1).findLast((b) => b.t === 'preview');
+        if (example) example.script = block.code;
+      }
       if (block.tab && prev && prev.t === 'tabs') prev.items.push(block);
       else if (block.tab && prev && prev.t === 'code' && prev.tab) blocks[blocks.length - 1] = { t: 'tabs', items: [prev, block] };
       else blocks.push(block);

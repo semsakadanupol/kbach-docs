@@ -728,12 +728,26 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** The device's size moves again, after a fit without it (fitDevice). */
+  const animateDevice = () => [deviceBox.current, deviceScaler.current].forEach((el) => el && (el.style.transition = ''));
+
   // the space the canvas has, to fit a device into it (the observer gives the first size too;
   // reading it here as well would draw the playground twice as it opens)
   useLayoutEffect(() => {
     const el = panelRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => (dragged.current === null ? setPanel({ w: el.clientWidth, h: el.clientHeight }) : fitDevice.current(el.clientWidth, el.clientHeight)));
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      const [w, h] = [el.clientWidth, el.clientHeight];
+      if (first || dragged.current !== null) fitDevice.current(w, h);
+      if (dragged.current !== null) return;
+      setPanel({ w, h });
+      // (the first fit isn't a change of size: the device is there at once, it doesn't shrink into place)
+      if (first && w > 0) {
+        first = false;
+        requestAnimationFrame(() => requestAnimationFrame(animateDevice));
+      }
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -949,7 +963,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     setSplit(next);
     write(SPLIT_KEY, String(Math.round(next)));
     if (panelRef.current) setPanel({ w: panelRef.current.clientWidth, h: panelRef.current.clientHeight });
-    requestAnimationFrame(() => [deviceBox.current, deviceScaler.current].forEach((el) => el && (el.style.transition = '')));
+    requestAnimationFrame(animateDevice);
   };
   /** The split's limits, in %, for a playground this wide (or tall): each pane keeps a usable size. */
   const splitRange = (size: number): [number, number] => {
@@ -2269,7 +2283,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
                   className={clsx('relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-panel', model ? 'pb-14 @min-[40rem]:pb-7' : 'pb-7')}
                 >
                   {/* the device around the canvas (DeviceFrame.tsx): the same elements in every mode, so switching never remounts the iframe */}
-                  <DeviceFrame device={device} screen={deviceScreen} system={system} nav={nav} turned={turned} under={underBars} dims={dims} scale={scale} look={pageLook} url={mode === 'native' ? '' : DEV_URLS[mode]} dark={dark} boxRef={deviceBox} scalerRef={deviceScaler}>
+                  <DeviceFrame device={device} screen={deviceScreen} system={system} nav={nav} turned={turned} under={underBars} dims={dims} scale={scale} fitted={panel.w > 0} look={pageLook} url={mode === 'native' ? '' : DEV_URLS[mode]} dark={dark} boxRef={deviceBox} scalerRef={deviceScaler}>
                     <iframe
                       ref={frame}
                       title="Playground canvas"

@@ -3,53 +3,60 @@ title: Cards
 description: A box for things that belong together, with a picture, a price or a button. Copy one, and change what's in it.
 ---
 
-```preview mark="rounded-2xl bg-white p-6 shadow-md ring-1 ring-gray-3"
-<div class="max-w-sm rounded-2xl bg-white p-6 shadow-md ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
-  <h3 class="text-lg font-semibold text-gray-12 dark:text-white">Morning market</h3>
-  <p class="mt-2 text-gray-8 dark:text-gray-3">Fruit, fish and flowers by the river, every day from five.</p>
-  <a href="#" class="mt-4 inline-block font-semibold text-indigo-7 hover:underline active:text-indigo-9 dark:text-indigo-4">How to get there</a>
-</div>
-```
-
-A card is a box with a background, `bg-white`, round corners, `rounded-2xl`, and room inside, `p-6`. The thin `ring-1` keeps its edge clear on a white page, where a shadow alone is hard to see.
-
-## With a picture {#picture}
-
-```preview mark="overflow-hidden h-40 p-5"
-<article class="max-w-xs overflow-hidden rounded-2xl bg-white shadow-md ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
-  <div class="h-40 bg-linear-to-br from-amber-4 to-rose-6"></div>
+```preview mark="rounded-2xl bg-white shadow-md ring-1 ring-gray-3 overflow-hidden p-5"
+<article class="max-w-sm overflow-hidden rounded-2xl bg-white shadow-md ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
+  <img src="/examples/river.svg" alt="Two boats on the river at sunset" class="aspect-16/9 w-full object-cover" />
   <div class="p-5">
-    <h3 class="font-semibold text-gray-12 dark:text-white">A weekend in Kampot</h3>
-    <p class="mt-1 text-sm text-gray-7 dark:text-gray-4">Two days, four places</p>
+    <h3 class="text-lg font-semibold text-gray-12 dark:text-white">A weekend in Kampot</h3>
+    <p class="mt-1 text-gray-8 dark:text-gray-3">Boats at sunset, a pepper farm, and the night market.</p>
+    <p class="mt-4 flex items-center gap-4 text-sm text-gray-7 dark:text-gray-4">
+      <span class="flex items-center gap-1.5"><kb-icon name="clock" class="size-4"></kb-icon> Two days</span>
+      <span class="flex items-center gap-1.5"><kb-icon name="map-pin" class="size-4"></kb-icon> Four places</span>
+    </p>
   </div>
 </article>
 ```
 
-The colored box stands for your picture. Put this in its place, with a few words in `alt` that say what's on it:
+A card is a box with a background, `bg-white`, and round corners, `rounded-2xl`. The thin `ring-1` keeps its edge clear on a white page, where a shadow alone is hard to see.
 
-```html
-<img src="/kampot.jpg" alt="Boats on the river" class="h-40 w-full object-cover" />
+The padding, `p-5`, isn't on the card but on the text. So the picture reaches the edges, and `overflow-hidden` cuts its corners to the card's shape.
+
+## The picture goes to the side {#picture}
+
+```preview mark="flex flex-col sm:flex-row sm:(aspect-square w-48)"
+<article class="flex max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-md ring-1 ring-gray-3 sm:flex-row dark:(bg-gray-10 ring-gray-8)">
+  <img src="/examples/noodles.svg" alt="A bowl of noodles with an egg" class="aspect-16/9 w-full object-cover sm:(aspect-square w-48)" />
+  <div class="flex flex-1 flex-col p-5">
+    <h3 class="text-lg font-semibold text-gray-12 dark:text-white">Beef noodle soup</h3>
+    <p class="mt-1 text-gray-8 dark:text-gray-3">Slow broth, a soft egg, and green pepper from the farm.</p>
+    <p class="mt-4 flex items-center justify-between font-semibold text-gray-12 sm:mt-auto dark:text-white">$3.50 <span class="text-sm font-normal text-gray-7 dark:text-gray-4">15 minutes</span></p>
+  </div>
+</article>
 ```
 
-The padding isn't on the card, but on the text. So the picture reaches the edges, and `overflow-hidden` cuts its corners to the card's shape. `object-cover` fills the box without squashing the picture.
+On top on a phone, and at the left from 640px. `object-cover` fills each shape without squashing the picture. In `alt`, say in a few words what's on it.
 
 ## The whole card is a link {#link}
 
-```preview mark="block transition hover:(-translate-y-1 shadow-lg) active:scale-[0.99]"
-<a href="#link" class="block max-w-sm rounded-2xl bg-white p-6 shadow-md ring-1 ring-gray-3 transition hover:(-translate-y-1 shadow-lg) focus-visible:(outline-2 outline-offset-2 outline-indigo-6) active:scale-[0.99] dark:(bg-gray-10 ring-gray-8)">
-  <h3 class="font-semibold text-gray-12 dark:text-white">Cooking class</h3>
-  <p class="mt-1 text-sm text-gray-8 dark:text-gray-3">Saturday at nine. Four places left.</p>
+```preview mark="group transition hover:(-translate-y-1 shadow-lg) active:scale-[0.99]"
+<a href="#" class="group flex max-w-sm items-center gap-4 rounded-2xl bg-white p-5 shadow-md ring-1 ring-gray-3 transition hover:(-translate-y-1 shadow-lg) focus-visible:(outline-2 outline-offset-2 outline-indigo-6) active:scale-[0.99] dark:(bg-gray-10 ring-gray-8)">
+  <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-amber-2 text-amber-9 dark:(bg-amber-11 text-amber-3)"><kb-icon name="chef-hat" class="size-6"></kb-icon></span>
+  <span class="flex-1">
+    <span class="block font-semibold text-gray-12 dark:text-white">Cooking class</span>
+    <span class="mt-0.5 block text-sm text-gray-8 dark:text-gray-3">Saturday at nine. Four places left.</span>
+  </span>
+  <kb-icon name="chevron-right" class="size-5 text-gray-7 transition group-hover:translate-x-1 group-active:translate-x-1 dark:text-gray-4"></kb-icon>
 </a>
 ```
 
-It rises a little under the pointer, so people see that they can click it. `block` is needed: a link is part of a line of text, until you say otherwise.
+It rises a little under the pointer, and the arrow moves, so people see that they can click it. On a phone, `active:scale-[0.99]` answers the finger.
 
 ## Something to buy {#product}
 
 ```preview
 <div class="max-w-xs rounded-2xl bg-white p-4 shadow-md ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
   <div class="relative">
-    <div class="aspect-square rounded-xl bg-linear-to-br from-sky-4 to-indigo-6"></div>
+    <img src="/examples/teapot.svg" alt="A round clay teapot" class="aspect-square w-full rounded-xl object-cover" />
     <span class="absolute top-3 left-3 rounded-full bg-rose-7 px-2.5 py-1 text-xs font-semibold text-white">-20%</span>
   </div>
   <h3 class="mt-4 font-semibold text-gray-12 dark:text-white">Clay teapot</h3>
@@ -62,42 +69,55 @@ It rises a little under the pointer, so people see that they can click it. `bloc
 
 The badge sits on the picture with [`absolute`](/positioning). Its parent has `relative`, so the corner is the picture's and not the page's.
 
-## A number {#stat}
+## Numbers {#stat}
 
-```preview mark="grid gap-4 sm:grid-cols-3 text-3xl font-bold tabular-nums"
-<div class="grid gap-4 sm:grid-cols-3">
-  <div class="rounded-2xl bg-white p-5 ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
+```preview mark="grid grid-cols-2 md:(grid-cols-4 gap-4) tabular-nums"
+<div class="grid grid-cols-2 gap-3 text-gray-12 md:(grid-cols-4 gap-4) dark:text-white">
+  <div class="rounded-2xl bg-white p-4 ring-1 ring-gray-3 md:p-5 dark:(bg-gray-10 ring-gray-8)">
+    <p class="text-sm text-gray-7 dark:text-gray-4">Sales today</p>
+    <p class="mt-2 text-2xl font-bold tracking-tight tabular-nums">$1,284</p>
+    <p class="mt-1 flex items-center gap-1 text-sm font-medium text-emerald-8 dark:text-emerald-4"><kb-icon name="arrow-up" class="size-4"></kb-icon> 12% more</p>
+  </div>
+  <div class="rounded-2xl bg-white p-4 ring-1 ring-gray-3 md:p-5 dark:(bg-gray-10 ring-gray-8)">
     <p class="text-sm text-gray-7 dark:text-gray-4">Orders</p>
-    <p class="mt-1 text-3xl font-bold text-gray-12 tabular-nums dark:text-white">128</p>
-    <p class="mt-1 text-sm font-medium text-emerald-8 dark:text-emerald-4">12 more than yesterday</p>
+    <p class="mt-2 text-2xl font-bold tracking-tight tabular-nums">128</p>
+    <p class="mt-1 flex items-center gap-1 text-sm font-medium text-emerald-8 dark:text-emerald-4"><kb-icon name="arrow-up" class="size-4"></kb-icon> 9 more</p>
   </div>
-  <div class="rounded-2xl bg-white p-5 ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
+  <div class="rounded-2xl bg-white p-4 ring-1 ring-gray-3 md:p-5 dark:(bg-gray-10 ring-gray-8)">
     <p class="text-sm text-gray-7 dark:text-gray-4">Visitors</p>
-    <p class="mt-1 text-3xl font-bold text-gray-12 tabular-nums dark:text-white">2,410</p>
-    <p class="mt-1 text-sm font-medium text-emerald-8 dark:text-emerald-4">8% more</p>
+    <p class="mt-2 text-2xl font-bold tracking-tight tabular-nums">2,410</p>
+    <p class="mt-1 flex items-center gap-1 text-sm font-medium text-rose-8 dark:text-rose-4"><kb-icon name="arrow-down" class="size-4"></kb-icon> 4% fewer</p>
   </div>
-  <div class="rounded-2xl bg-white p-5 ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
+  <div class="rounded-2xl bg-white p-4 ring-1 ring-gray-3 md:p-5 dark:(bg-gray-10 ring-gray-8)">
     <p class="text-sm text-gray-7 dark:text-gray-4">Returns</p>
-    <p class="mt-1 text-3xl font-bold text-gray-12 tabular-nums dark:text-white">3</p>
-    <p class="mt-1 text-sm font-medium text-rose-8 dark:text-rose-4">2 more</p>
+    <p class="mt-2 text-2xl font-bold tracking-tight tabular-nums">3</p>
+    <p class="mt-1 text-sm font-medium text-gray-7 dark:text-gray-4">As yesterday</p>
   </div>
 </div>
 ```
 
-Say it in words, "more" or "less", and not only with green and red. Some people can't tell these two apart.
+Two and two on a phone, four in a row from 768px. Say it in words too, "more" or "fewer": some people can't tell green and red apart.
 
 ## Many cards {#grid}
 
-```preview mark="grid gap-4 grid-cols-fit-40"
-<div class="grid grid-cols-fit-40 gap-4 text-sm font-medium text-gray-12 dark:text-white">
-  <div class="rounded-xl bg-white p-5 ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">Rice</div>
-  <div class="rounded-xl bg-white p-5 ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">Soup</div>
-  <div class="rounded-xl bg-white p-5 ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">Noodles</div>
-  <div class="rounded-xl bg-white p-5 ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">Dessert</div>
+```preview mark="grid sm:grid-cols-2 lg:grid-cols-3"
+<div class="grid gap-5 text-gray-12 sm:grid-cols-2 lg:grid-cols-3 dark:text-white">
+  <article class="overflow-hidden rounded-2xl bg-white ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
+    <img src="/examples/river.svg" alt="Two boats on the river at sunset" class="aspect-16/9 w-full object-cover" />
+    <div class="p-4"><h3 class="font-semibold">Sunset by boat</h3><p class="mt-1 text-sm text-gray-7 dark:text-gray-4">Every evening at five</p></div>
+  </article>
+  <article class="overflow-hidden rounded-2xl bg-white ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
+    <img src="/examples/farm.svg" alt="Rows of pepper vines below green hills" class="aspect-16/9 w-full object-cover" />
+    <div class="p-4"><h3 class="font-semibold">A walk in the pepper</h3><p class="mt-1 text-sm text-gray-7 dark:text-gray-4">Tuesday and Friday</p></div>
+  </article>
+  <article class="overflow-hidden rounded-2xl bg-white ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
+    <img src="/examples/noodles.svg" alt="A bowl of noodles with an egg" class="aspect-16/9 w-full object-cover" />
+    <div class="p-4"><h3 class="font-semibold">Eat like a local</h3><p class="mt-1 text-sm text-gray-7 dark:text-gray-4">Three stops, all good</p></div>
+  </article>
 </div>
 ```
 
-[`grid-cols-fit-40`](/grid#fit) makes as many columns as fit, each at least 160px wide. You don't need a variant for the phone.
+One, two, then three in a row. If you only want "as many as fit", [`grid-cols-fit-64`](/grid#fit) does it without a variant.
 
 ## In a phone app {#react-native}
 

@@ -21,7 +21,7 @@ export const LOCAL_CDN_PATH = '/kbach/kbach.js';
 /** kbach-icons' CDN script, which registers <kb-icon>, and where this site serves the one it installs. */
 export const ICONS_CDN_SRC = 'https://cdn.jsdelivr.net/npm/kbach-icons';
 export const LOCAL_ICONS_PATH = '/kbach/kb-icons.js';
-/** The package's other CDN script, the brand logos' <kb-brand>, and this site's copy. */
+/** The brand logos: the icons' script loads them from beside itself. A page may name this file too. */
 export const BRANDS_CDN_SRC = 'https://cdn.jsdelivr.net/npm/kbach-icons/dist/kb-brands.js';
 export const LOCAL_BRANDS_PATH = '/kbach/kb-brands.js';
 /** The config file an HTML page loads. */

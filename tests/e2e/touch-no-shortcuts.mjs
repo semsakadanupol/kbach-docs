@@ -50,11 +50,13 @@ for (const [w, h, name] of [[390, 844, 'phone'], [820, 1180, 'tablet'], [1366, 1
   await seen('the result');
   await menu(p, 'autorun');
   await p.getByText('The result waits for Run').waitFor({ state: 'attached' });
-  if (w < 640) await bar.locator('button:has-text("Code")').click();
+  // (one view at a time, with a bar to switch, on a phone and an upright tablet)
+  const oneView = await bar.isVisible();
+  if (oneView) await bar.locator('button:has-text("Code")').click();
   await p.waitForSelector('.cm-content:visible');
   check(!(await p.getByText(/Ctrl/).isVisible().catch(() => false)), name + ': the message about it names no key');
   await seen('the code, waiting for Run');
-  if (w < 640) await bar.locator('button:has-text("Result")').click();
+  if (oneView) await bar.locator('button:has-text("Result")').click();
   await menu(p, 'edit');
   await p.getByText('Pick something in the result').waitFor();
   await seen('editing');
@@ -69,7 +71,7 @@ for (const [w, h, name] of [[390, 844, 'phone'], [820, 1180, 'tablet'], [1366, 1
   await seen('the console');
 
   // a whole page pasted: an Undo button, as there is no Ctrl+Z to name
-  if (w < 640) await bar.locator('button:has-text("Code")').click();
+  if (oneView) await bar.locator('button:has-text("Code")').click();
   // (the lines drawn: the editor draws those near the view, so one more or less at the end)
   const code = () => p.$eval('.cm-content', (c) => [...c.querySelectorAll('.cm-line')].map((l) => l.textContent));
   await p.click('.cm-foldPlaceholder'); // (the head is folded, and comes back open)

@@ -29,10 +29,10 @@ const canvasEval = async (fn, arg) => {
 await page.waitForFunction(() => document.querySelector('iframe[title="Playground canvas"]')?.srcdoc.includes('Quiet rooms'), null, { timeout: 15000 });
 await page.waitForTimeout(1500);
 const first = await canvasEval(() => ({
-  bar: getComputedStyle(document.querySelector('body > header')).display,
+  bar: getComputedStyle(document.querySelector('body > header')).position,
   projects: document.querySelectorAll('project-card h3').length,
 }));
-check(first.bar === 'flex' && first.projects === 6, 'playground renders the first example and runs its script, which loads its components (' + JSON.stringify(first) + ')');
+check(first.bar === 'sticky' && first.projects === 6, 'playground renders the first example and runs its script, which loads its components (' + JSON.stringify(first) + ')');
 // its own page: full screen, the code beside the preview, nothing of the docs around it
 const boxes = await page.evaluate(() => {
   const ed = document.querySelector('.cm-editor').closest('section').getBoundingClientRect();

@@ -119,7 +119,7 @@ function RenderBlock({ block: b }: { block: Block }) {
     case 'tabs':
       return <CodeTabs items={b.items} />;
     case 'preview':
-      return <Preview html={b.html} title={b.title} mark={b.mark} replay={b.replay} />;
+      return <Preview html={b.html} title={b.title} mark={b.mark} replay={b.replay} script={b.script} />;
     case 'hr':
       return <hr className="my-10 border-line" />;
     case 'list':

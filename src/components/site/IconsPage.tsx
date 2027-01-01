@@ -39,7 +39,7 @@ const IMPORTS: Record<Shelf, Record<Exclude<Kind, 'svg'>, string>> = {
   brands: {
     react: "import { BrandIcon } from 'kbach-icons/brands/react';",
     native: "import { BrandIcon } from 'kbach-icons/brands/react-native';",
-    html: withBeta('<script src="https://cdn.jsdelivr.net/npm/kbach-icons/dist/kb-brands.js"></script>'),
+    html: withBeta('<script src="https://cdn.jsdelivr.net/npm/kbach-icons"></script>'),
   },
 };
 

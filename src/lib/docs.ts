@@ -31,7 +31,7 @@ export const NAV: { title: string; pages: string[] }[] = [
   { title: 'Ready-made parts', pages: ['buttons', 'cards', 'badges-and-alerts', 'nav-bars', 'menus-and-dialogs', 'form-layouts', 'page-sections', 'loading-and-empty'] },
   { title: 'Web, phone, HTML', pages: ['web', 'react-native', 'plain-html'] },
   { title: 'Layout', pages: ['layout', 'flexbox', 'grid', 'spacing', 'sizing', 'display', 'positioning', 'overflow', 'images', 'columns', 'anchored-popups'] },
-  { title: 'Style', pages: ['typography', 'text-wrapping', 'lists', 'fluid-sizes', 'backgrounds', 'borders', 'effects', 'filters', 'tables', 'svg'] },
+  { title: 'Style', pages: ['typography', 'text-wrapping', 'lists', 'prose', 'fluid-sizes', 'backgrounds', 'borders', 'effects', 'filters', 'tables', 'svg'] },
   { title: 'Motion and input', pages: ['transitions-animation', 'ready-made-animations', 'transforms', 'interactivity', 'scrolling', 'forms', 'accessibility'] },
   // Variants is the overview, then a page per kind
   { title: 'Variants', pages: ['variants', 'states', 'media-queries', 'group-peer-has', 'position', 'attribute-variants', 'pseudo-elements'] },

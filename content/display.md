@@ -10,7 +10,7 @@ description: Show a box, hide it, let it sit in a line of text, or keep a page f
 </div>
 ```
 
-`hidden` takes a box away. `sm:block` brings it back from 640px up. Make the window narrower to see the other one.
+`hidden` takes a box away. `sm:block` brings it back from 640px up. Choose **Phone** above it to see the other one.
 
 ## Find the class you need {#i-want-to}
 

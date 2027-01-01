@@ -60,6 +60,8 @@ export function BackToTop() {
       tabIndex={shown ? 0 : -1}
       className={clsx(
         'fixed right-4 bottom-4 z-30 grid size-11 place-items-center rounded-full border border-line bg-card/90 text-lg text-accent shadow-lg shadow-gold/10 backdrop-blur-md transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-gold/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-95 motion-reduce:transition-none sm:right-6 sm:bottom-6',
+        // (out of the way of an example's toast, which comes in the same corner)
+        '[body:has([data-preview-canvas]_[role=status][data-open])_&]:invisible',
         shown ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0',
       )}
     >

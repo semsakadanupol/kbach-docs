@@ -161,6 +161,8 @@ The star stands for a value. `p-*` is `p-4`, `p-0.5` and `p-[5px]`. The page nam
 | `font-stretch-*` | A narrower or wider cut of the font |
 | `antialiased` `subpixel-antialiased` | Thinner letters on a Mac |
 | `list-*` | [Dots and numbers](/lists) in a list |
+| `prose` `prose-*` | [A good look for an article](/prose) whose text has no classes |
+| `not-prose` | Keeps a part of the article out of it |
 
 ## Backgrounds {#backgrounds}
 

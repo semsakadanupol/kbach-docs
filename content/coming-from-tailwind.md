@@ -37,6 +37,7 @@ You can keep writing `flex`, `p-4`, `md:hover:underline`, `w-[37px]` and `bg-bla
 - [Menus beside their button](/anchored-popups): `anchored/menu`
 - [Columns that fit](/grid#fit): `grid-cols-fit-64`
 - [A look while it's stuck](/media-queries#scroll-state): `stuck:shadow-lg`
+- [`prose`](/prose), built in, with no plugin. Colors follow the text, so there's no `prose-invert`
 - [Cut shapes](/effects#clip), [other corners](/borders#corner-shape), [gradient text](/typography#gradient-text)
 - [Phone apps](/react-native), with the same names
 
