@@ -5,6 +5,7 @@ import { clsx } from 'kbach-react';
 import { Icon, ICON_ANIMATIONS, ICON_MOTION_CSS, iconGroups, iconNames, iconSvg, type IconAnimation, type IconName, type IconVariant } from 'kbach-icons/react';
 import { BrandIcon, BRAND_ICONS, brandGroups, brandNames, brandSvg, brandTitle, hasBrandArt, isMonochrome, luminance, type BrandName, type BrandVariant } from 'kbach-icons/brands/react';
 import { ICON_WORDS } from '../../lib/iconWords';
+import { withBeta } from '../../lib/docs';
 import { leave } from '../../lib/leave';
 import { useScrollLock } from '../../lib/scrollLock';
 import { SideGroup, sideRow } from '../SideNav';
@@ -33,12 +34,12 @@ const IMPORTS: Record<Shelf, Record<Exclude<Kind, 'svg'>, string>> = {
   icons: {
     react: "import { Icon } from 'kbach-icons/react';",
     native: "import { Icon } from 'kbach-icons/react-native';",
-    html: '<script src="https://cdn.jsdelivr.net/npm/kbach-icons"></script>',
+    html: withBeta('<script src="https://cdn.jsdelivr.net/npm/kbach-icons"></script>'),
   },
   brands: {
     react: "import { BrandIcon } from 'kbach-icons/brands/react';",
     native: "import { BrandIcon } from 'kbach-icons/brands/react-native';",
-    html: '<script src="https://cdn.jsdelivr.net/npm/kbach-icons/dist/kb-brands.js"></script>',
+    html: withBeta('<script src="https://cdn.jsdelivr.net/npm/kbach-icons/dist/kb-brands.js"></script>'),
   },
 };
 

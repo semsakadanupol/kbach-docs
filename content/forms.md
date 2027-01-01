@@ -10,11 +10,13 @@ description: Style fields, checkboxes and selects, and keep what the browser doe
     <input type="email" placeholder="you@example.com" class="mt-1 block h-11 w-full rounded-lg border border-gray-4 bg-white px-3 font-normal focus:(border-indigo-6 outline-2 outline-indigo-6/30) dark:(border-gray-7 bg-gray-10)" />
   </label>
   <label class="flex items-center gap-2"><input type="checkbox" checked class="size-4 accent-indigo-6" /> Keep me signed in</label>
-  <button class="h-11 w-full rounded-lg bg-indigo-6 text-center font-semibold text-white" type="button">Sign in</button>
+  <button class="h-11 w-full rounded-lg bg-indigo-7 text-center font-semibold text-white" type="button">Sign in</button>
 </form>
 ```
 
 A field is a box like any other: a border, some padding, and a look for [`focus:`](/states). Put the text and the field in one `<label>`, so a click on the text reaches the field.
+
+Whole forms to copy are on [Form layouts](/form-layouts).
 
 ## Find the class you need {#i-want-to}
 

@@ -156,7 +156,7 @@ const inZip = (name) => zip['kbach-playground/' + name] ?? '';
 check(file.suggestedFilename() === 'kbach-playground.zip', 'Download names the file (' + file.suggestedFilename() + ')');
 check(['index.html', 'kbach.config.js', 'kbach.css', 'script.ts', 'script.js', 'style.css', 'README.md'].every((n) => ('kbach-playground/' + n) in zip), 'the .zip has the page’s files apart, in one folder: ' + Object.keys(zip).join(', '));
 check(
-  inZip('index.html').includes('<script src="kbach.config.js"></script>') && inZip('index.html').includes('<script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>') && inZip('index.html').includes('<script type="module" src="script.js"></script>') && inZip('index.html').includes('<link rel="stylesheet" href="style.css" />') && inZip('index.html').includes('<ul id="list"'),
+  inZip('index.html').includes('<script src="kbach.config.js"></script>') && /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/kbach-browser(@beta)?"><\/script>/.test(inZip('index.html')) && inZip('index.html').includes('<script type="module" src="script.js"></script>') && inZip('index.html').includes('<link rel="stylesheet" href="style.css" />') && inZip('index.html').includes('<ul id="list"'),
   'index.html loads kbach.config.js, Kbach’s CDN script, style.css and script.js (what script.ts compiles to)',
 );
 check(inZip('kbach.config.js').includes('window.kbachConfig = {') && inZip('index.html').includes('<link rel="stylesheet" href="kbach.css" />'), 'kbach.config.js sets window.kbachConfig, and index.html loads kbach.css');

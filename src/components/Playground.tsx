@@ -30,7 +30,7 @@ import { iconImports } from '../playground/iconsModule';
 import { cdnProblems, configAsScript, hasCdnScript, hasConfigScript, hasScriptTag, packageImports, renameScriptTag, scriptAsConfig, scriptProblems, withCdnSetup, withConfigInline, withLocalCdn, withoutCdnSetup, withoutScriptTag, withScriptMark, withScriptTag } from '../playground/cdn';
 import { BROWSER_TYPES, BROWSER_TYPES_PATH } from '../playground/ts/browserTypes';
 import { ASSET_TYPES, ASSET_TYPES_PATH } from '../playground/ts/assetTypes';
-import { KBACH_VERSION } from '../lib/docs';
+import { KBACH_VERSION, withBeta } from '../lib/docs';
 import { PATHS } from '../playground/ts/options';
 import { dropFile, syncFile, warmUp } from '../playground/ts/client';
 import { CANVAS_SANDBOX, canvasBase, canvasDocument, type CanvasDevice, exportDocument, inlineParts, sandboxedTab, withFullUrls } from '../playground/canvas';
@@ -1154,7 +1154,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
     const zip = projectZip({
       mode,
       name,
-      html: withFullUrls(html),
+      html: withBeta(withFullUrls(html)),
       script: withFullUrls(script),
       lang,
       config,
@@ -1164,7 +1164,7 @@ function PlaygroundPage({ onShown }: { onShown?: () => void }) {
       style: styleText,
       kbachVersion: KBACH_VERSION,
       // the reader's own files, at their paths
-      extra: Object.fromEntries(Object.entries(extra).map(([p, t]) => [p, withFullUrls(t)])),
+      extra: Object.fromEntries(Object.entries(extra).map(([p, t]) => [p, p.endsWith('.html') ? withBeta(withFullUrls(t)) : withFullUrls(t)])),
     });
     const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: 'application/zip' }));
     const a = document.createElement('a');

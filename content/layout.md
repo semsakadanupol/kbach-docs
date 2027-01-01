@@ -150,7 +150,7 @@ Write the phone's layout first, then what changes on a wider screen. This is a c
 </div>
 ```
 
-`sm:` and the others are on [Screen and device](/media-queries).
+`sm:` and the others are on [Responsive design](/responsive-design).
 
 ## Which one do I need? {#which}
 

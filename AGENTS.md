@@ -116,6 +116,8 @@ after changing one. A clone without the Kbach repository around it can't install
 | Titles, descriptions, share tags | `src/lib/metadata.ts` |
 | How Markdown looks | `src/markdown/render.tsx` (reading it: `parse.ts`) |
 | A `::name` component in a page | `src/components/registry.tsx` |
+| The search box over a page's tables (`::filter Find a class: padding, round…`) | `src/components/TableFilter.tsx`. It filters every table row on the page; `p-4` finds `p-*` |
+| The `@beta` in install commands and CDN addresses | `withBeta` in `src/lib/docs.ts` adds it while the installed Kbach is a beta. In `content/` and in code, write them without it: `npm install kbach-react` |
 | The playground's screen | `src/components/Playground.tsx` and its parts ([The screen](#the-screen)); what it runs is in `src/playground/` |
 | A row of tabs or chips that can be wider than its room | `scrollStrip` (`src/lib/scrollStrip.ts`) as its `ref`: a mouse wheel scrolls it and the cut edge fades. Never hide a row's scrollbar without it |
 | Closing a menu, popup or sheet with a movement | `leave` (`src/lib/leave.ts`) as the `ref` of its outer element, and `data-leave` on the part that moves. Every new overlay needs it: React takes a closed one out at once, so its CSS can only animate it opening. An overlay that stays in the page (`MobileNav`, the icon browser's `Drawer`) uses a transition, and a `<dialog>` closes after it: Chromium alone animates a closed one (`allow-discrete`) |
@@ -147,7 +149,7 @@ Made by scripts; run again after changing their source:
 - **On a docs page, what sticks uses `top-(--bar)`,** and what's scrolled to adds it to its
   `scroll-mt`: `--bar` is the header's height, with the "On this page" bar's below xl.
 - **Only the group being read is open in the sidebar,** and the ones the reader opened
-  (`kbach-docs-open` in localStorage), so all nine names fit on a screen. A link in a closed
+  (`kbach-docs-open` in localStorage), so all eleven names fit on a screen. A link in a closed
   group is in the page but hidden: a test opens the group first.
 - **Text stops at 38rem, about 70 letters a line;** code, examples and tables take the whole
   column.
@@ -196,6 +198,14 @@ A utility page has this order:
 
 `sizing.md` and `flexbox.md` are the pattern.
 
+A page under **Ready-made parts** (`buttons.md` is the pattern) is for copying: an example first,
+then one section per kind of the part, named by what the reader wants, with a sentence on when to
+use it and the one or two classes that do the work. It ends with "In a phone app". Every example works
+in dark mode, with a keyboard and on a phone.
+
+`all-classes.md` and `all-variants.md` list **everything** the engine knows, a row each. A new class or
+variant needs a row there, or `npm test` fails. A word that needs explaining goes in `words.md`.
+
 An example is a `preview` fence. `mark` marks the classes it's about, in its code:
 
 ````md
@@ -207,7 +217,7 @@ An example is a `preview` fence. `mark` marks the classes it's about, in its cod
 - Its code is always shown, and starts cut short when it takes over 14 lines on the screen.
 - Put each element on its own line, and keep the classes that aren't the point few.
 - **Text on white, and white text on a color, is shade 8:** the only one that's dark enough (4.5 to 1)
-  in all 26 colors. `indigo-6` is too, so it's the buttons' color.
+  in all 26 colors. `indigo-7` is too, and the buttons use it: `bg-indigo-7`, `hover:` 8, `active:` 9.
 - **`flex-1` in a `flex-col` takes a child's height away,** when nothing gives the column one.
 - **A button's text isn't centered by itself:** Kbach's reset gives it its parent's
   alignment. Write `text-center` on a wide one.
@@ -704,6 +714,8 @@ since a busy computer can make a wait too short. The fast checks with no browser
 | Test | Guards |
 | :-- | :-- |
 | `tests/content.mjs` (part of `npm test`) | Every class in an example or a `::classes` table makes CSS, every marked class is in its example, and every link inside the docs leads to a page and section that exist |
+| `tests/all-classes.mjs` (part of `npm test`) | Every class and variant the engine knows has a row on "Every class" or "Every variant" |
+| `ready-made-parts.mjs` | The beginner and ready-made pages, light and dark, on a desktop and a phone: every example's text can be read (4.5 to 1), nothing goes past the side; the menu, dialog, drawer and questions open; the class finder finds |
 | `api-reference.mjs` | Every export of the packages is on its API page (no browser needed) |
 | `ai-rules.mjs` | The AI rules match the installed package (no browser needed) |
 | `page-meta.mjs` | Titles, share tags, sitemap, icon, old addresses |

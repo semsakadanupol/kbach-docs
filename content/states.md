@@ -4,8 +4,8 @@ nav: Hover, focus, states
 description: Change how something looks while it's pointed at, pressed, reached with the keyboard, checked, turned off or filled in wrong.
 ---
 
-```preview mark="hover:bg-indigo-7 active:(scale-95 bg-indigo-8) focus-visible:(outline-2 outline-offset-2 outline-indigo-6)"
-<button class="rounded-lg bg-indigo-6 px-5 py-3 font-semibold text-white transition hover:bg-indigo-7 active:(scale-95 bg-indigo-8) focus-visible:(outline-2 outline-offset-2 outline-indigo-6)" type="button">Point, press, or Tab to me</button>
+```preview mark="hover:bg-indigo-8 active:(scale-95 bg-indigo-9) focus-visible:(outline-2 outline-offset-2 outline-indigo-6)"
+<button class="rounded-lg bg-indigo-7 px-5 py-3 font-semibold text-white transition hover:bg-indigo-8 active:(scale-95 bg-indigo-9) focus-visible:(outline-2 outline-offset-2 outline-indigo-6)" type="button">Point, press, or Tab to me</button>
 ```
 
 Three moments, three looks: a darker color under the pointer, a small push when it's pressed, and a line around it for people who use the keyboard. [`transition`](/transitions-animation) makes each change smooth.

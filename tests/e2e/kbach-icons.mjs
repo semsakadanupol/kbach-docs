@@ -228,7 +228,7 @@ check((await p.getByRole('dialog').count()) === 0 && !params().icon, 'Esc closes
 // --- brand logos
 await search.fill('');
 await p.getByRole('navigation', { name: 'Groups' }).getByRole('button', { name: 'Brand logos' }).click();
-check((await tiles.count()) >= 170 && (await p.locator('main section h2').count()) === 16 && params().set === 'brands', 'Brand logos shows every logo in sixteen groups');
+check((await tiles.count()) >= 170 && (await p.locator('main section h2').count()) === 17 && params().set === 'brands', 'Brand logos shows every logo in seventeen groups');
 await p.getByRole('searchbox', { name: 'Search the brand logos' }).fill('chat');
 check((await names()).includes('wechat') && (await names()).includes('snapchat'), 'a search finds logos ("chat": ' + (await names()).join(', ') + ')');
 await p.getByRole('searchbox', { name: 'Search the brand logos' }).fill('');
@@ -325,7 +325,7 @@ check(!(await drawer.isVisible()) && picked.group === 'media' && picked.under >=
 check((await open.innerText()).includes('Media'), 'and the button names it');
 await open.tap();
 await drawer.getByRole('button', { name: 'Brand logos' }).tap();
-check((await drawer.isVisible()) && (await drawer.locator('li button').count()) === 17, 'the logos’ groups open in the same drawer');
+check((await drawer.isVisible()) && (await drawer.locator('li button').count()) === 18, 'the logos’ groups open in the same drawer');
 await q.waitForTimeout(300);
 await q.touchscreen.tap(380, 400);
 await q.waitForTimeout(400);

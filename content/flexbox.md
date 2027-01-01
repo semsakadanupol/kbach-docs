@@ -162,7 +162,9 @@ When a row is too full, its children shrink. Put `shrink-0` on an icon or an ava
 
 With no class, children stretch to the height of the row. `items-baseline` lines up the bottoms of the letters, which suits a big number beside a small unit.
 
-::classes items-start items-center items-end items-baseline items-stretch self-auto self-start self-center self-end self-stretch self-baseline
+::classes items-start items-center items-end items-baseline items-stretch self-auto self-start self-center self-end self-stretch self-baseline items-baseline-last items-center-safe self-center-safe
+
+With `-safe`, like `items-center-safe`, a child that's too big starts at the edge. Without it, its beginning can end up outside the box, where nobody can scroll to it.
 
 > [!NOTE] In a column, the two swap
 > `justify-*` always follows the direction the children run. With `flex-col`, that's top to bottom, and `items-*` then moves them left and right.
@@ -203,12 +205,12 @@ A picture that keeps its shape, text that takes the space, and a button at the e
 
 ```preview mark="flex items-center gap-4 shrink-0 flex-1 min-w-0"
 <div class="flex max-w-md items-center gap-4 rounded-2xl bg-white p-4 shadow-md ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
-  <div class="size-12 shrink-0 rounded-full bg-indigo-6"></div>
+  <div class="size-12 shrink-0 rounded-full bg-indigo-7"></div>
   <div class="min-w-0 flex-1">
     <p class="truncate font-semibold text-gray-12 dark:text-white">Sokha Chan</p>
     <p class="truncate text-sm text-gray-7 dark:text-gray-4">Shared a folder with you this morning</p>
   </div>
-  <button class="shrink-0 rounded-lg bg-indigo-6 px-4 py-2 text-sm font-semibold text-white" type="button">Open</button>
+  <button class="shrink-0 rounded-lg bg-indigo-7 px-4 py-2 text-sm font-semibold text-white" type="button">Open</button>
 </div>
 ```
 

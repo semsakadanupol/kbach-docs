@@ -41,7 +41,7 @@ description: Round the corners, draw a line around a box, and put lines between 
 
 A letter rounds one side (`rounded-t-lg`), and two letters one corner (`rounded-tl-lg`).
 
-::classes rounded-none rounded-xs rounded-sm rounded rounded-md rounded-lg rounded-xl rounded-2xl rounded-3xl rounded-4xl rounded-full rounded-t-lg rounded-r-lg rounded-b-lg rounded-l-lg rounded-tl-lg rounded-br-lg rounded-s-lg rounded-e-lg rounded-[12px]
+::classes rounded-none rounded-xs rounded-sm rounded rounded-md rounded-lg rounded-xl rounded-2xl rounded-3xl rounded-4xl rounded-full rounded-t-lg rounded-r-lg rounded-b-lg rounded-l-lg rounded-tl-lg rounded-br-lg rounded-tr-lg rounded-bl-lg rounded-s-lg rounded-e-lg rounded-ss-lg rounded-se-lg rounded-es-lg rounded-ee-lg rounded-[12px]
 
 ### Other corners {#corner-shape}
 
@@ -58,13 +58,13 @@ A letter rounds one side (`rounded-t-lg`), and two letters one corner (`rounded-
 
 A browser that can't draw these shows round corners. For a shape every browser cuts, see [Clip to a shape](/effects#clip).
 
-::classes corner-round corner-squircle corner-bevel corner-scoop corner-notch corner-square corner-t-squircle corner-b-bevel corner-tl-scoop corner-br-notch corner-[superellipse(1.5)]
+::classes corner-round corner-squircle corner-bevel corner-scoop corner-notch corner-square corner-t-squircle corner-b-bevel corner-tl-scoop corner-br-notch corner-l-round corner-r-round corner-tr-scoop corner-bl-scoop corner-[superellipse(1.5)]
 
 ## Width {#border-width}
 
 `border` is 1px. Here the number is in pixels: `border-2` is 2px.
 
-::classes border-0 border border-2 border-4 border-8 border-x border-y border-t border-r border-b border-l border-s border-e border-t-4 border-[3px]
+::classes border-0 border border-2 border-4 border-8 border-x border-y border-t border-r border-b border-l border-s border-e border-t-4 border-r-2 border-b-2 border-l-2 border-x-2 border-y-2 border-s-2 border-e-2 border-bs border-be border-[3px]
 
 ## Color {#border-color}
 
@@ -87,7 +87,7 @@ Without a color, the line takes the color of the text. On a white page, `border-
 
 Lines are solid already, so you don't need `border-solid`.
 
-::classes border-solid border-dashed border-dotted border-double border-hidden border-none
+::classes border-solid border-dashed border-dotted border-double border-hidden border-none border-t-dashed border-r-dashed border-b-dashed border-l-dashed border-x-dashed border-y-dashed
 
 ## Lines between children {#divide}
 

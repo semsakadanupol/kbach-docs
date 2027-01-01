@@ -7,10 +7,10 @@ description: Pick what you make, and follow three short steps. Or run one comman
 npx kbach-cli init
 ```
 
-Run this in your project's folder. It finds out what kind of project it is, shows you its plan, and sets Kbach up. Vite, Next.js and Expo work. To do it by hand, pick a tab below.
+Run this in your project's folder, in a [terminal](/words#tools). It finds out what kind of project it is, shows you its plan, and sets Kbach up. Vite, Next.js and Expo work. To do it by hand, pick a tab below.
 
 > [!TIP] Only want to try it?
-> The [Playground](/playground) needs no setup, and [one line in an HTML page](/plain-html) needs no install.
+> The [Playground](/playground) needs no setup. And if you've never made a web page, [Your first page](/first-page) needs one file, and no install.
 
 ## Before you start {#before-you-start}
 
@@ -228,11 +228,12 @@ Next: [what's different on a phone](/react-native).
 
 ## Add the script {#html-script}
 
-```html title="index.html" {5}
+```html title="index.html" {6}
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>
   </head>
   <body class="bg-gray-1 p-8">
@@ -267,4 +268,6 @@ It checks your setup and says what's missing. It changes nothing.
 ## Next {#next-steps}
 
 - [Quick start](/quick-start): build a card in ten minutes.
+- [The reset](/reset): why your headings and buttons look plain now.
+- [Ready-made parts](/buttons): buttons, menus and forms to copy.
 - [Editor setup](/editor-setup): VS Code finishes the class names for you.

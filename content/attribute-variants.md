@@ -7,7 +7,7 @@ description: Style an element by an attribute that your code sets, or by any CSS
 Press the button. It changes one attribute, and the classes do the rest:
 
 ```preview mark="aria-expanded:bg-indigo-8 group-aria-expanded:rotate-180"
-<button type="button" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')" class="group flex items-center gap-2 rounded-lg bg-indigo-6 px-5 py-3 font-semibold text-white aria-expanded:bg-indigo-8">
+<button type="button" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')" class="group flex items-center gap-2 rounded-lg bg-indigo-7 px-5 py-3 font-semibold text-white aria-expanded:bg-indigo-8">
   Menu
   <kb-icon name="chevron-down" class="size-5 transition group-aria-expanded:rotate-180"></kb-icon>
 </button>

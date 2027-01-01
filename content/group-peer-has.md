@@ -85,7 +85,7 @@ Here the order matters. `*:hover:underline` is for the child you point at. `hove
 
 ## Anything around it {#in}
 
-`in-focus:` applies when **any** element around it has focus. You don't have to mark one with `group`.
+`in-focus:` applies when **any** element around it has focus. You don't have to mark one with `group`. Any state can follow `in-`, as it can after `group-`. `group-*:` and `peer-*:` are on [Every variant](/all-variants#around) with the rest.
 
 ## On React Native {#on-react-native}
 

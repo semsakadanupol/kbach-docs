@@ -42,7 +42,7 @@ Give the box a background, or the shadow shows through it.
 ### In a color {#shadow-color}
 
 ```preview mark="shadow-lg shadow-indigo-6/40"
-<button class="rounded-xl bg-indigo-6 px-5 py-3 font-semibold text-white shadow-lg shadow-indigo-6/40" type="button">Glow</button>
+<button class="rounded-xl bg-indigo-7 px-5 py-3 font-semibold text-white shadow-lg shadow-indigo-6/40" type="button">Glow</button>
 ```
 
 The size and the color are two classes. Keep the color light, from `/20` to `/50`.
@@ -108,6 +108,24 @@ A small one keeps white text readable over a photo:
 
 ::classes mask-t-from-50% mask-b-from-50% mask-b-to-80% mask-l-from-0% mask-x-from-70% mask-y-from-70% mask-radial-from-40% mask-radial-to-80% mask-conic-from-60%
 
+::classes mask-t-to-80% mask-r-from-50% mask-r-to-80% mask-l-to-80% mask-x-to-80% mask-y-to-80% mask-linear-45 mask-linear-from-20% mask-linear-to-80% mask-conic-90 mask-conic-to-80% mask-circle mask-ellipse mask-radial-closest-side mask-radial-at-top-left mask-none
+
+### Cut it to a picture {#mask-image}
+
+Your own picture can be the mask. Where the picture is see-through, the box is gone:
+
+```html
+<div class="size-24 bg-sky-8 mask-[url(/star.svg)] mask-contain mask-center mask-no-repeat"></div>
+```
+
+The box is blue, in the shape of the star. It's a way to give a one-color drawing any color you like. The words after `mask-` are the same as for a [background picture](/backgrounds#background-image).
+
+::classes mask-auto mask-cover mask-contain mask-center mask-top mask-right mask-bottom mask-left mask-top-left mask-repeat mask-no-repeat mask-repeat-x mask-repeat-y mask-repeat-space mask-repeat-round
+
+These are for when you need to be exact:
+
+::classes mask-clip-border mask-clip-padding mask-clip-content mask-clip-view mask-no-clip mask-origin-border mask-origin-padding mask-origin-content mask-origin-fill mask-add mask-subtract mask-intersect mask-exclude mask-alpha mask-luminance mask-match mask-type-alpha mask-type-luminance
+
 ## Clip to a shape {#clip}
 
 A mask fades, a clip cuts:
@@ -139,7 +157,7 @@ A mask fades, a clip cuts:
 
 `multiply` darkens where colors meet, like ink, and `screen` lightens, like light. `isolate` on the parent keeps them from mixing with the page. `bg-blend-*` mixes a box's own picture and color.
 
-::classes mix-blend-normal mix-blend-multiply mix-blend-screen mix-blend-overlay mix-blend-darken mix-blend-lighten mix-blend-difference mix-blend-plus-lighter bg-blend-normal bg-blend-multiply bg-blend-screen bg-blend-overlay
+::classes mix-blend-normal mix-blend-multiply mix-blend-screen mix-blend-overlay mix-blend-darken mix-blend-lighten mix-blend-difference mix-blend-plus-lighter bg-blend-normal bg-blend-multiply bg-blend-screen bg-blend-overlay mix-blend-color-dodge mix-blend-color-burn mix-blend-hard-light mix-blend-soft-light mix-blend-exclusion mix-blend-hue mix-blend-saturation mix-blend-color mix-blend-luminosity
 
 ## On React Native {#react-native}
 

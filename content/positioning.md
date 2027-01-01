@@ -73,7 +73,7 @@ A parent with `overflow-hidden` or `overflow-auto` takes over: the box sticks in
 
 `start-*` and `end-*` are left and right, swapped in right-to-left languages.
 
-::classes inset-0 inset-x-0 inset-y-0 inset-4 inset-1/2 inset-full inset-auto top-0 top-4 top-1/2 right-0 bottom-0 left-0 left-full start-0 end-4 -top-2 top-[3px]
+::classes inset-0 inset-x-0 inset-y-0 inset-4 inset-1/2 inset-full inset-auto top-0 top-4 top-1/2 right-0 bottom-0 left-0 left-full start-0 end-4 inset-s-0 inset-e-4 inset-bs-2 inset-be-px -top-2 top-[3px]
 
 ## Which one is on top {#z-index}
 
@@ -82,7 +82,7 @@ The box that comes later in the HTML. `z-*` changes that, and a higher number wi
 ```preview mark="z-30 z-20 z-10"
 <div class="flex -space-x-4 font-semibold text-white">
   <div class="z-30 grid size-16 place-items-center rounded-full bg-sky-8 ring-4 ring-white dark:ring-gray-10">30</div>
-  <div class="z-20 grid size-16 place-items-center rounded-full bg-indigo-6 ring-4 ring-white dark:ring-gray-10">20</div>
+  <div class="z-20 grid size-16 place-items-center rounded-full bg-indigo-7 ring-4 ring-white dark:ring-gray-10">20</div>
   <div class="z-10 grid size-16 place-items-center rounded-full bg-gray-8 ring-4 ring-white dark:ring-gray-10">10</div>
 </div>
 ```

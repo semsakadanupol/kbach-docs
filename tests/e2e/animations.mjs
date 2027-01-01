@@ -16,7 +16,9 @@ const pointAt = async (p, name) => {
   // its gallery rises in first (scrollReveal.ts): measured before that, the tile would move off the pointer
   await p.waitForFunction((n) => {
     const block = document.querySelector(`[data-animation="${n}"]`).closest('[data-prose] > *');
-    return block.hasAttribute('data-revealed') && block.getAnimations().length === 0;
+    // a page whose scripts took over 3s to start drops its mark and just shows everything (RootDocument.tsx)
+    const shown = block.hasAttribute('data-revealed') || !document.documentElement.hasAttribute('data-kb-reveal');
+    return shown && block.getAnimations().length === 0;
   }, name);
   await tile.evaluate((t) => {
     window.__seen = { starts: 0, ends: 0, looks: new Set() };

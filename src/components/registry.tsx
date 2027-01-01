@@ -8,6 +8,7 @@ import { Animations } from './Animations';
 import { SupportList, VariantSupport, type ListedSupport, type TableSupport } from './Support';
 import { ClassTable, type ClassData } from './ClassTable';
 import { Logo } from './Logo';
+import { TableFilter } from './TableFilter';
 import { preloadEditor } from './CodeEditor';
 import { PHONE_MAX } from '../playground/panes';
 import { PlaygroundLoading, PlaygroundLoadingText } from './PlaygroundLoading';
@@ -128,4 +129,5 @@ export const COMPONENTS: Record<string, ComponentType<ComponentProps>> = {
   classes: Classes,
   animations: Animations,
   support: Support,
+  filter: ({ args }) => <TableFilter hint={args} />,
 };

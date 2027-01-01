@@ -3,11 +3,11 @@ title: Variants
 description: A word in front of a class that says when it applies, on hover, on a wide screen, in dark mode.
 ---
 
-```preview mark="hover:bg-indigo-8 sm:px-10 dark:bg-indigo-7"
-<button class="rounded-lg bg-indigo-6 px-5 py-3 font-semibold text-white hover:bg-indigo-8 sm:px-10 dark:bg-indigo-7" type="button">Save</button>
+```preview mark="hover:bg-indigo-8 sm:px-10 dark:bg-indigo-8"
+<button class="rounded-lg bg-indigo-7 px-5 py-3 font-semibold text-white hover:bg-indigo-8 sm:px-10 dark:bg-indigo-8" type="button">Save</button>
 ```
 
-`bg-indigo-6` is the button's color, always. `hover:bg-indigo-8` is its color **while the pointer is on it**, `sm:px-10` makes it wider **on screens from 640px**, and `dark:bg-indigo-7` changes it **in dark mode**.
+`bg-indigo-7` is the button's color, always. `hover:bg-indigo-8` is its color **while the pointer is on it**, `sm:px-10` makes it wider **on screens from 640px**, and `dark:bg-indigo-8` changes it **in dark mode**.
 
 The word before the colon is a **variant**. Any class can come after it.
 
@@ -16,7 +16,8 @@ The word before the colon is a **variant**. Any class can come after it.
 | It depends on… | Like | Page |
 | :-- | :-- | :-- |
 | What someone does to it | `hover:` `focus-visible:` `active:` `disabled:` | [Hover, focus, states](/states) |
-| The screen, or the device | `md:` `dark:` `print:` `@md:` | [Screen and device](/media-queries) |
+| How wide the screen is | `sm:` `md:` `max-md:` `@md:` | [Responsive design](/responsive-design) |
+| The device, or its settings | `dark:` `print:` `pointer-coarse:` | [Device and settings](/media-queries) |
 | Something around it or in it | `group-hover:` `peer-checked:` `has-checked:` | [Group, peer, has](/group-peer-has) |
 | Its place in a list | `first:` `last:` `odd:` | [First, last, odd, even](/position) |
 | An attribute | `aria-expanded:` `data-open:` | [Data, ARIA, selectors](/attribute-variants) |
@@ -34,7 +35,7 @@ Put one variant after another, and both must be true. `dark:hover:bg-sky-4` is f
 Write the variant once, and put the classes in brackets:
 
 ```preview mark="hover:(bg-indigo-8 shadow-lg -translate-y-1)"
-<button class="rounded-lg bg-indigo-6 px-5 py-3 font-semibold text-white transition hover:(bg-indigo-8 shadow-lg -translate-y-1)" type="button">Point at me</button>
+<button class="rounded-lg bg-indigo-7 px-5 py-3 font-semibold text-white transition hover:(bg-indigo-8 shadow-lg -translate-y-1)" type="button">Point at me</button>
 ```
 
 It means the same as `hover:bg-indigo-8 hover:shadow-lg hover:-translate-y-1`. You can also:

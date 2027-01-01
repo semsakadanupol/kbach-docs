@@ -151,7 +151,7 @@ As many columns as fit, with one big picture:
 
 ```preview mark="grid-cols-fit-24 col-span-2 row-span-2"
 <div class="grid grid-cols-fit-24 gap-2">
-  <div class="col-span-2 row-span-2 rounded-xl bg-indigo-6"></div>
+  <div class="col-span-2 row-span-2 rounded-xl bg-indigo-7"></div>
   <div class="aspect-square rounded-xl bg-sky-6"></div>
   <div class="aspect-square rounded-xl bg-teal-6"></div>
   <div class="aspect-square rounded-xl bg-amber-6"></div>

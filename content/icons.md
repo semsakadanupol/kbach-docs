@@ -1,6 +1,6 @@
 ---
 title: Icons
-description: More than 550 icons and 350 brand logos. One tag draws them, and classes give them their size and color.
+description: More than 550 icons and 380 brand logos. One tag draws them, and classes give them their size and color.
 ---
 
 ```preview
@@ -235,6 +235,22 @@ import { BrandIcon } from 'kbach-icons/brands/react'; // or 'kbach-icons/brands/
 
 <kb-brand name="youtube" variant="brand" label="YouTube"></kb-brand>
 ```
+
+The banks and payment services of Cambodia are there too, 33 of them:
+
+```preview
+<div class="flex flex-wrap items-center gap-4 text-gray-8 dark:text-gray-3">
+  <kb-brand name="aba-bank" variant="badge" label="ABA Bank" class="size-10"></kb-brand>
+  <kb-brand name="acleda-bank" variant="badge" label="ACLEDA Bank" class="size-10"></kb-brand>
+  <kb-brand name="wing-bank" variant="badge" label="Wing Bank" class="size-10"></kb-brand>
+  <kb-brand name="canadia-bank" variant="badge" label="Canadia Bank" class="size-10"></kb-brand>
+  <kb-brand name="bakong" variant="badge" label="Bakong" class="size-10"></kb-brand>
+  <kb-brand name="khqr" variant="badge" label="KHQR" class="size-10"></kb-brand>
+  <kb-brand name="truemoney" variant="badge" label="TrueMoney" class="size-10"></kb-brand>
+</div>
+```
+
+To find the rest, search for `cambodia` on [the icons page](/kbach-icons?set=brands). Their owners gave no license for these logos, so ask the owner before you use one for more than pointing to its service.
 
 **A logo belongs to its brand.** Use it to point to that brand, and follow its rules. `BRANDS.md` in the package links to them. Some brands, like LinkedIn and Microsoft, asked not to be in sets like this one, so they aren't.
 

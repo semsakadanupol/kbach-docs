@@ -4,7 +4,7 @@ description: Move, turn, grow or flip a box without moving anything around it.
 ---
 
 ```preview mark="hover:-translate-y-1 active:scale-95 group-hover:translate-x-1"
-<button class="group inline-flex items-center gap-2 rounded-lg bg-indigo-6 px-5 py-3 font-semibold text-white shadow-md transition hover:-translate-y-1 active:scale-95" type="button">
+<button class="group inline-flex items-center gap-2 rounded-lg bg-indigo-7 px-5 py-3 font-semibold text-white shadow-md transition hover:-translate-y-1 active:scale-95" type="button">
   Point at me
   <kb-icon name="arrow-right" class="size-5 transition group-hover:translate-x-1"></kb-icon>
 </button>
@@ -86,7 +86,20 @@ It's the middle, until you move it. A door turns on its side, and a menu grows f
 
 For a card with a front and a back, put `transform-3d` on the card and `backface-hidden` on each side.
 
-::classes rotate-x-50 rotate-y-25 rotate-z-45 perspective-dramatic perspective-near perspective-normal perspective-midrange perspective-distant perspective-none perspective-origin-center perspective-origin-top-left transform-flat transform-3d backface-visible backface-hidden
+::classes rotate-x-50 rotate-y-25 rotate-z-45 scale-z-50 perspective-dramatic perspective-near perspective-normal perspective-midrange perspective-distant perspective-none perspective-origin-center perspective-origin-top-left transform-flat transform-3d backface-visible backface-hidden
+
+## Part of a drawing {#transform-box}
+
+Inside an `<svg>`, a shape turns around the corner of the whole drawing, and flies away. `transform-fill` makes it turn around itself:
+
+```preview mark="transform-fill origin-center"
+<svg viewBox="0 0 120 60" class="w-60 text-sky-8" role="img" aria-label="Two squares, one turning in its place">
+  <rect x="15" y="15" width="30" height="30" rx="4" class="fill-current opacity-40"></rect>
+  <rect x="75" y="15" width="30" height="30" rx="4" class="origin-center fill-current transform-fill motion-safe:animate-spin"></rect>
+</svg>
+```
+
+::classes transform-fill transform-view transform-stroke transform-content transform-border
 
 ## Take it off {#none}
 

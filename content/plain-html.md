@@ -3,11 +3,12 @@ title: Plain HTML
 description: One script tag, and every class on the page works. Nothing to install and nothing to build.
 ---
 
-```html title="index.html" {5}
+```html title="index.html" {6}
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>
   </head>
   <body class="bg-gray-1 p-8 font-sans">

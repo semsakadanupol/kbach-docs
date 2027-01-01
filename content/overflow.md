@@ -59,7 +59,15 @@ At the end of a menu or a chat, one more scroll moves the page behind it. `overs
 
 ::classes overscroll-auto overscroll-contain overscroll-none overscroll-y-contain overscroll-x-none
 
-Scrolling that stops on each card, a smooth scroll and the scrollbar's look are on [Interactivity](/interactivity).
+Scrolling that stops on each card, a smooth scroll and the scroll bar's look are on [Scrolling](/scrolling).
+
+## A box on its own {#contain}
+
+On a very long page, the browser works out everything again after each small change. `contain-content` promises that nothing in this box changes what's outside it, so the browser can skip the rest.
+
+Use it on things like the messages of a chat. It also cuts off what reaches past the box, as `overflow-clip` does. If your page isn't slow, you don't need it.
+
+::classes contain-none contain-content contain-strict contain-size contain-inline-size contain-layout contain-paint contain-style
 
 ## On React Native {#react-native}
 

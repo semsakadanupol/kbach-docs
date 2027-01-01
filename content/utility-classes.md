@@ -24,7 +24,7 @@ Most names are two parts: **what** it changes, and **how much**.
 | `bg-sky-8` | Background | Sky, shade 8 |
 | `rounded-xl` | Corners | Extra large |
 
-Some are one word: `flex`, `hidden`, `italic`.
+Some are one word: `flex`, `hidden`, `italic`. [Every class](/all-classes) is on one page, and you can search it.
 
 ## The letters {#how-a-class-name-is-built}
 

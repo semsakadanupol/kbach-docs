@@ -5,7 +5,7 @@ description: Make a change take a moment, choose how it speeds up and slows down
 ---
 
 ```preview mark="transition hover:bg-indigo-8 hover:-translate-y-1"
-<button class="rounded-lg bg-indigo-6 px-5 py-3 font-semibold text-white transition hover:-translate-y-1 hover:bg-indigo-8" type="button">Point at me</button>
+<button class="rounded-lg bg-indigo-7 px-5 py-3 font-semibold text-white transition hover:-translate-y-1 hover:bg-indigo-8" type="button">Point at me</button>
 ```
 
 Without `transition`, the button would jump to its new color and place. With it, the change takes 150 milliseconds. Put it on the element itself, not behind `hover:`.

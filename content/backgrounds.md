@@ -17,7 +17,7 @@ A color, a gradient, and a color you can see through.
 
 | I want… | Use |
 | :-- | :-- |
-| A plain color | `bg-gray-2`, `bg-indigo-6` |
+| A plain color | `bg-gray-2`, `bg-indigo-7` |
 | A soft tint | `bg-indigo-6/10` |
 | A dark layer over a photo | `absolute inset-0 bg-black/50` |
 | A gradient | `bg-linear-to-r from-sky-5 to-indigo-7` |
@@ -59,7 +59,7 @@ After `to-` comes the direction: `t`, `r`, `b`, `l`, or a corner like `br`. A nu
 
 `to-transparent` fades a color away to nothing.
 
-::classes from-sky-4 via-violet-5 to-pink-6 from-transparent to-white/0 from-10% via-30% to-90%
+::classes from-sky-4 via-violet-5 to-pink-6 via-none from-transparent to-white/0 from-10% via-30% to-90%
 
 ## Pictures {#background-image}
 

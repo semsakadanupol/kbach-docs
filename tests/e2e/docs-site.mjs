@@ -213,12 +213,12 @@ check((await page.evaluate(() => window.__spa)) === 1 && page.url().endsWith('/v
 check((await page.textContent('main h1')) === 'Variants', 'variants page rendered');
 
 // live previews are styled: their classes are safelisted into kbach.css (kb() covers anything newer)
-await page.waitForFunction(() => { const b = document.querySelector('main button.bg-indigo-6'); return b && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)'; }, null, { timeout: 10000 });
+await page.waitForFunction(() => { const b = document.querySelector('main button.bg-indigo-7'); return b && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)'; }, null, { timeout: 10000 });
 const btnBg = await page.evaluate(() => {
-  const b = document.querySelector('main button.bg-indigo-6');
+  const b = document.querySelector('main button.bg-indigo-7');
   return b && getComputedStyle(b).backgroundColor;
 });
-check(btnBg === 'rgb(79, 70, 229)', 'preview button has its dark color (' + btnBg + ')');
+check(btnBg === 'rgb(67, 56, 202)', 'preview button has its dark color (' + btnBg + ')');
 // runtime rules from previews (".grid") must not beat kbach.css's lg:hidden
 const chrome = await page.evaluate(() => ({
   menu: getComputedStyle(document.querySelector('button[aria-label="Open navigation"]')).display,

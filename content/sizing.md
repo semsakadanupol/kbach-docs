@@ -145,7 +145,13 @@ On a phone, the window changes height as the address bar slides away. `h-screen`
 
 `inline-*` and `block-*` are width and height that turn with the writing direction. If your text runs left to right or right to left, use `w-*` and `h-*`.
 
-::classes inline-4 inline-full block-4 block-full
+::classes inline-4 inline-full min-inline-0 max-inline-xs block-4 block-full min-block-0 max-block-96
+
+## Bigger or smaller, with everything in it {#zoom}
+
+`zoom-125` makes a box and all its text and pictures a quarter bigger, and moves its neighbors to make room. [`scale-125`](/transforms#scale) looks the same, but the neighbors stay, and it covers them.
+
+::classes zoom-50 zoom-75 zoom-90 zoom-100 zoom-110 zoom-125 zoom-150
 
 ## On React Native {#react-native}
 
@@ -164,10 +170,10 @@ Full width on a phone, 384px at most on anything bigger, and always in the middl
 ```preview mark="min-h-80 w-full max-w-sm size-12"
 <div class="grid min-h-80 place-items-center rounded-xl bg-gray-2 p-4 dark:bg-gray-11">
   <form class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-lg dark:bg-gray-10">
-    <div class="mx-auto size-12 rounded-full bg-indigo-6"></div>
+    <div class="mx-auto size-12 rounded-full bg-indigo-7"></div>
     <p class="mt-4 text-center font-semibold text-gray-12 dark:text-white">Welcome back</p>
     <input class="mt-4 h-11 w-full rounded-lg bg-gray-2 px-3 text-gray-12 placeholder:text-gray-7 dark:(bg-gray-9 text-white placeholder:text-gray-4)" type="email" placeholder="Email" aria-label="Email" />
-    <button class="mt-3 h-11 w-full rounded-lg bg-indigo-6 text-center font-semibold text-white" type="button">Sign in</button>
+    <button class="mt-3 h-11 w-full rounded-lg bg-indigo-7 text-center font-semibold text-white" type="button">Sign in</button>
   </form>
 </div>
 ```

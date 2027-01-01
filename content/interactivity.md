@@ -30,7 +30,7 @@ Point at each one: the pointer says what will happen. `select-none` stops a doub
 
 A `<button>` has the hand already, from Kbach's reset. Add `cursor-pointer` to other things you make clickable.
 
-::classes cursor-pointer cursor-auto cursor-default cursor-text cursor-not-allowed cursor-wait cursor-progress cursor-help cursor-move cursor-grab cursor-grabbing cursor-zoom-in cursor-none
+::classes cursor-pointer cursor-auto cursor-default cursor-text cursor-not-allowed cursor-wait cursor-progress cursor-help cursor-move cursor-grab cursor-grabbing cursor-zoom-in cursor-zoom-out cursor-none cursor-copy cursor-alias cursor-no-drop cursor-crosshair cursor-cell cursor-context-menu cursor-vertical-text cursor-all-scroll cursor-col-resize cursor-row-resize cursor-ew-resize cursor-ns-resize cursor-nesw-resize cursor-nwse-resize
 
 ## Let clicks through {#pointer-events}
 

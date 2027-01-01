@@ -26,15 +26,17 @@ export interface PageInfo {
 }
 
 export const NAV: { title: string; pages: string[] }[] = [
-  { title: 'Start here', pages: ['introduction', 'installation', 'quick-start', 'editor-setup', 'web', 'react-native', 'plain-html'] },
-  { title: 'Basics', pages: ['how-it-works', 'utility-classes', 'colors', 'dark-mode', 'dynamic-classes', 'icons'] },
+  { title: 'Start here', pages: ['introduction', 'first-page', 'installation', 'quick-start', 'editor-setup', 'words'] },
+  { title: 'Basics', pages: ['utility-classes', 'responsive-design', 'colors', 'dark-mode', 'reset', 'dynamic-classes', 'icons', 'how-it-works'] },
+  { title: 'Ready-made parts', pages: ['buttons', 'cards', 'badges-and-alerts', 'nav-bars', 'menus-and-dialogs', 'form-layouts', 'page-sections', 'loading-and-empty'] },
+  { title: 'Web, phone, HTML', pages: ['web', 'react-native', 'plain-html'] },
   { title: 'Layout', pages: ['layout', 'flexbox', 'grid', 'spacing', 'sizing', 'display', 'positioning', 'overflow', 'images', 'columns', 'anchored-popups'] },
   { title: 'Style', pages: ['typography', 'text-wrapping', 'lists', 'fluid-sizes', 'backgrounds', 'borders', 'effects', 'filters', 'tables', 'svg'] },
   { title: 'Motion and input', pages: ['transitions-animation', 'ready-made-animations', 'transforms', 'interactivity', 'scrolling', 'forms', 'accessibility'] },
   // Variants is the overview, then a page per kind
   { title: 'Variants', pages: ['variants', 'states', 'media-queries', 'group-peer-has', 'position', 'attribute-variants', 'pseudo-elements'] },
   { title: 'Make it yours', pages: ['configuration', 'theme-colors', 'spacing-scale', 'screens', 'fonts', 'container', 'animations', 'compose'] },
-  { title: 'Reference', pages: ['browser-support', 'react-api', 'plugin-options', 'react-native-api', 'browser-api', 'cli'] },
+  { title: 'Reference', pages: ['all-classes', 'all-variants', 'browser-support', 'react-api', 'plugin-options', 'react-native-api', 'browser-api', 'cli'] },
   { title: 'Help', pages: ['common-mistakes', 'troubleshooting', 'faq', 'coming-from-tailwind', 'ai-assistants'] },
 ];
 // content/playground.md is its own page (/playground), outside the docs: no sidebar, not in this list.
@@ -50,6 +52,7 @@ export const REDIRECTS: Record<string, string> = {
 
 /** An old #section that's on another page now: "page" or "page#section", by the page it was on, moved or not (DocPageView sends the reader there). */
 export const SECTION_REDIRECTS: Record<string, Record<string, string>> = {
+  'media-queries': { 'screen-size': 'responsive-design#screen-size', 'container-queries': 'responsive-design#container-queries' },
   'spacing-screens-fonts': { spacing: 'spacing-scale', screens: 'screens', fonts: 'fonts', container: 'container' },
   'flexbox-grid': {
     'grid-template-columns': 'grid#columns',
@@ -118,8 +121,8 @@ export const SECTION_REDIRECTS: Record<string, Record<string, string>> = {
   },
   variants: {
     states: 'states',
-    responsive: 'media-queries#screen-size',
-    'container-queries': 'media-queries#container-queries',
+    responsive: 'responsive-design#screen-size',
+    'container-queries': 'responsive-design#container-queries',
     'scroll-state': 'media-queries#scroll-state',
     'pseudo-elements': 'pseudo-elements',
   },
@@ -136,3 +139,14 @@ export function hrefFor(slug: string): string {
 // The installed kbach-react's version, shown in the header. next.config.ts writes it into the
 // build env; importing package.json here would put the whole file in every page's JavaScript.
 export const KBACH_VERSION: string = process.env.KBACH_VERSION!;
+
+/**
+ * Install commands and CDN addresses as they work today. While the version is a beta, npm's `latest`
+ * isn't a Kbach that works, so each gets `@beta`. Write them without it: a stable version needs none.
+ */
+export function withBeta(text: string): string {
+  if (!KBACH_VERSION.includes('-')) return text;
+  return text
+    .replace(/(cdn\.jsdelivr\.net\/npm\/kbach-[a-z]+)(?![\w@-])/g, '$1@beta')
+    .replace(/\b(?:npm install(?: -g)?|pnpm add|yarn add|bun add|npx)(?: kbach-[a-z-]+)+(?![\w@])/g, (command) => command.replace(/kbach-[a-z-]+/g, '$&@beta'));
+}

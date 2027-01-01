@@ -14,7 +14,11 @@ No. Kbach has its own engine and its own colors, and it works in phone apps too.
 
 ## Do I have to know Tailwind first? {#do-i-need-to-know-tailwind-css}
 
-No. Start with the [Quick start](/quick-start).
+No. Start with [Your first page](/first-page), or with the [Quick start](/quick-start) if you've made one before.
+
+## Does it have ready-made buttons and menus? {#components}
+
+Not as a package: you copy the code from [Ready-made parts](/buttons), and it's yours to change.
 
 ## Does it make my site slow? {#how-much-does-it-add-to-my-app}
 

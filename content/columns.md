@@ -25,7 +25,7 @@ A box at the end of a column can be split in two. `break-inside-avoid` keeps it 
 ```preview mark="break-inside-avoid"
 <div class="columns-2 gap-4 text-sm font-medium text-white">
   <div class="mb-4 h-16 break-inside-avoid rounded-lg bg-sky-8 p-3">One</div>
-  <div class="mb-4 h-24 break-inside-avoid rounded-lg bg-indigo-6 p-3">Two</div>
+  <div class="mb-4 h-24 break-inside-avoid rounded-lg bg-indigo-7 p-3">Two</div>
   <div class="mb-4 h-20 break-inside-avoid rounded-lg bg-gray-8 p-3">Three</div>
   <div class="h-16 break-inside-avoid rounded-lg bg-sky-8 p-3">Four</div>
 </div>

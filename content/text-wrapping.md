@@ -71,6 +71,12 @@ HTML shows any number of spaces and line breaks as one space. `whitespace-pre-li
 
 ::classes whitespace-normal whitespace-nowrap whitespace-pre whitespace-pre-line whitespace-pre-wrap whitespace-break-spaces
 
+### Tabs in code {#tab-size}
+
+A tab is as wide as 8 letters in a browser. That's a lot for code, so `tab-2` or `tab-4` on the `<pre>` makes it narrower.
+
+::classes tab-2 tab-4 tab-8 tab-[3]
+
 ## Push the first line in {#text-indent}
 
 As in a printed book.

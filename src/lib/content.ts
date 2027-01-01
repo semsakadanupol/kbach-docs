@@ -5,7 +5,7 @@ import type { ClassData } from '../components/ClassTable';
 import type { ListedSupport, TableSupport } from '../components/Support';
 import { expandClasses } from '../reference/expand';
 import { parsePage, type Block } from '../markdown/parse';
-import { KBACH_VERSION, NAV, REDIRECTS, hrefFor, type DocPage, type PageInfo } from './docs';
+import { KBACH_VERSION, NAV, REDIRECTS, hrefFor, withBeta, type DocPage, type PageInfo } from './docs';
 import { BASE, type Version } from './versions';
 
 // Reads content/ at build time (Node only: server components, route
@@ -92,7 +92,7 @@ export function getPage(slug: string): DocPage | undefined {
   if (hit && hit.mtime === mtime) return hit.page ?? undefined;
   let page: DocPage | null = null;
   if (valid) {
-    const parsed = parsePage(read(file));
+    const parsed = parsePage(withBeta(read(file)));
     addSupport(parsed.blocks);
     page = {
       ...parsed,
@@ -237,10 +237,10 @@ export function llmsFullTxt(): string {
     for (const slug of section.pages) {
       const p = getPage(slug);
       if (!p) continue;
-      const body = read(join(CONTENT, slug + '.md'))
+      const body = withBeta(read(join(CONTENT, slug + '.md')))
         .replace(/^---\n[\s\S]*?\n---\n/, '')
         .replace(/^::(cards|palette|extension|playground)\s*$/gm, '')
-        .replace(/^::support .*$/gm, '')
+        .replace(/^::(support|filter) .*$/gm, '')
         // the Installation page's tabs: each tab becomes a plain section title
         .replace(/^:::tab (.+?) \{#[\w-]+\}.*$/gm, '## For $1')
         .replace(/^:::(tabs)?\s*$/gm, '')

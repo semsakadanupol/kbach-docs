@@ -52,7 +52,7 @@ For your own sizes, write the smallest and the largest in brackets: `text-fluid-
 
 ## By the box, not the screen {#container}
 
-A card in a narrow sidebar needs small padding, even on a wide screen. `cq-` follows the nearest [`@container`](/media-queries#container-queries), from 256px wide to 768px:
+A card in a narrow sidebar needs small padding, even on a wide screen. `cq-` follows the nearest [`@container`](/responsive-design#container-queries), from 256px wide to 768px:
 
 ```html
 <div class="@container">
@@ -67,7 +67,7 @@ A card in a narrow sidebar needs small padding, even on a wide screen. `cq-` fol
 ## Fluid, or a breakpoint? {#fluid-or-breakpoint}
 
 - **Fluid** when only the size changes: a headline, the sides of a page.
-- **A [breakpoint](/media-queries#screen-size)** when the layout changes: one column becomes three.
+- **A [breakpoint](/responsive-design#screen-size)** when the layout changes: one column becomes three.
 - **Neither** for body text and buttons. They're fine at one size.
 
 ## Clear of the notch {#safe-areas}
@@ -95,4 +95,4 @@ It works on padding, margin and position: `pt-safe`, `px-safe-or-4`, `bottom-saf
 >
 > Then look at it on a phone with a notch, or a simulator. A computer has nothing to stay clear of.
 
-::classes p-safe px-safe pt-safe pb-safe pb-safe-or-4 pb-safe-offset-4 mt-safe bottom-safe-or-4 inset-x-safe scroll-pt-safe h-screen-safe min-h-screen-safe h-dvh-safe h-safe-top h-safe-bottom
+::classes p-safe px-safe pt-safe pb-safe pb-safe-or-4 pb-safe-offset-4 m-safe mt-safe bottom-safe-or-4 inset-safe inset-x-safe scroll-pt-safe h-screen-safe min-h-screen-safe h-dvh-safe h-safe-top h-safe-bottom

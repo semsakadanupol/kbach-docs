@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { clsx, defaultTheme } from "kbach-react";
-import { KBACH_VERSION } from "../lib/docs";
+import { KBACH_VERSION, withBeta } from "../lib/docs";
 import { SiteLink } from "./SiteLink";
 import { CopyButton } from "./CopyButton";
 import { BrandIcon, type Brand } from "./BrandIcon";
@@ -43,7 +43,7 @@ const PLATFORMS: { brand: Brand; name: string; text: string; command: string; pr
     name: "React (web)",
     text: "With Vite or Next.js. You get one small CSS file when you build, and nothing else runs.",
     prompt: "$",
-    command: "npm install kbach-react",
+    command: withBeta("npm install kbach-react"),
     href: "/web",
     link: "Set up React",
   },
@@ -52,7 +52,7 @@ const PLATFORMS: { brand: Brand; name: string; text: string; command: string; pr
     name: "React Native",
     text: "With Expo, on Android and iOS. The same class names, on real native views.",
     prompt: "$",
-    command: "npm install kbach-react-native",
+    command: withBeta("npm install kbach-react-native"),
     href: "/react-native",
     link: "Set up React Native",
   },
@@ -61,7 +61,7 @@ const PLATFORMS: { brand: Brand; name: string; text: string; command: string; pr
     name: "Plain HTML",
     text: "One script tag. Nothing to install and nothing to build.",
     prompt: "<>",
-    command: '<script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>',
+    command: withBeta('<script src="https://cdn.jsdelivr.net/npm/kbach-browser"></script>'),
     href: "/plain-html",
     link: "Use the script",
   },
@@ -91,7 +91,7 @@ const CATCHERS = [
   "By your AI assistant, once npx kbach-cli ai has taught it.",
 ];
 
-export const INIT_COMMAND = "npx kbach-cli init";
+export const INIT_COMMAND = withBeta("npx kbach-cli init");
 
 // ---------------------------------------------------------------------------
 

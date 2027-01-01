@@ -3,7 +3,9 @@ title: CLI
 description: npx kbach-cli init sets Kbach up in an existing project, doctor checks a project that's already set up, and ai teaches your AI assistant Kbach's rules.
 ---
 
-Run it in your project's folder. `npx` gets it for you, so there's nothing to install.
+A CLI is a program you use by typing in a terminal. In VS Code, open one with **Terminal → New Terminal**: it starts in your project's folder, and that's where these commands go.
+
+`npx` comes with Node.js. It gets the program for you, so there's nothing to install.
 
 | Command | What it does |
 | :-- | :-- |
@@ -29,7 +31,7 @@ In a React Native app without Expo, `init` changes nothing and says how to add E
 
 The questions are how [dark mode](/dark-mode) should switch (Vite and Next.js only; on a phone it follows the device), and whether to add Kbach's rules for AI assistants (see [ai](#ai)). It writes `kbach.config.js` only if you pick something other than following the system, and the file doesn't exist yet. Press Ctrl+C at a question and nothing has changed.
 
-In a monorepo, name the app: `npx kbach-cli init apps/web`. Run at the root, it lists the apps it found and asks which one.
+If one repository holds several apps, name the one you mean: `npx kbach-cli init apps/web`. Run at the root, it lists the apps it found and asks which one.
 
 Edits keep your existing formatting and comments. If a config file has a shape the CLI doesn't recognize, it changes nothing and prints the snippet to add by hand. Running `init` again on a project that's set up changes nothing.
 
@@ -47,7 +49,7 @@ npx kbach-cli doctor
 - `kbach.config.js` parses,
 - there's only one copy of `react` and `react-native` (Expo).
 
-It exits with code `0` when everything passes and `1` when something fails, so it works as a CI step. Add `--json` to get the results as JSON instead.
+To run it automatically on every push, add it to your CI: it exits with code `0` when everything passes and `1` when something fails. `--json` gives the results as JSON.
 
 ## ai {#ai}
 
@@ -80,7 +82,7 @@ kbach <init|doctor|ai> [folder] [--dry-run] [-y|--yes] [--pm <npm|pnpm|yarn|bun>
 | `-h`, `--help` | Show the help. `npx kbach-cli help init` explains one command |
 | `-v`, `--version` | Show the version |
 
-Without a terminal, in CI for example, `init` takes the default answers on its own and says so. If it can't tell which framework a project uses, it stops rather than guess. A mistyped command or option exits with code `2` and suggests the one you probably meant.
+Where nobody can answer, in CI for example, `init` takes the default answers on its own and says so. If it can't tell which framework a project uses, it stops rather than guess. A mistyped command or option exits with code `2` and suggests the one you probably meant.
 
 ## Install it globally
 

@@ -22,7 +22,7 @@ export default {
 
 `tablet:` now means "from 900px", and `max-tablet:` "below 900px". `3xl:` is new too, and `md:` starts at 800px, not 768px.
 
-How they work, and the five that are built in, is on [Screen and device](/media-queries#screen-size).
+How they work, and the five that are built in, is on [Responsive design](/responsive-design#screen-size).
 
 ## Do you need one? {#one-off-widths}
 

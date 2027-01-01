@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { check, finish } from './check.js';
 
 const BASE = 'http://localhost:5176';
+const KBACH_VERSION = createRequire(import.meta.url)('kbach-react/package.json').version;
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
 const p = await ctx.newPage();
@@ -42,7 +43,7 @@ check(missing.length === 0, 'every class on it has CSS' + (missing.length ? ': m
 // the setup command: Copy copies it
 {
   const init = await p.$eval('[data-init]', (c) => c.textContent);
-  check(init === 'npx kbach-cli init', 'the hero gives the setup command (' + init + ')');
+  check(init === 'npx kbach-cli' + (KBACH_VERSION.includes('-') ? '@beta' : '') + ' init', 'the hero gives the setup command (' + init + ')');
   await p.click('[data-init] + button[aria-label="Copy code"]');
   await p.waitForTimeout(200);
   check((await p.evaluate(() => navigator.clipboard.readText())) === init, 'Copy copies it');

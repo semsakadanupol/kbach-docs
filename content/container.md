@@ -22,7 +22,7 @@ export default {
 
 ## How wide it gets {#what-container-does}
 
-It grows in steps, one for each [screen size](/media-queries#screen-size):
+It grows in steps, one for each [screen size](/responsive-design#screen-size):
 
 | On a screen from | It's at most |
 | :-- | :-- |

@@ -14,7 +14,7 @@ description: The font, size, weight, color and spacing of text.
 Most text needs three choices: a **size**, a **weight** and a **color**.
 
 > [!NOTE] A heading looks like plain text
-> Kbach's reset gives `<h1>` to `<h6>` the size and weight of a paragraph. The tag says what the text is, for search engines and screen readers. The classes say how it looks.
+> Kbach's [reset](/reset) gives `<h1>` to `<h6>` the size and weight of a paragraph. The tag says what the text is, for search engines and screen readers. The classes say how it looks.
 
 ## Find the class you need {#i-want-to}
 

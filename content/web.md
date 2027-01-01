@@ -34,15 +34,9 @@ A class from your own CSS file isn't reported.
 
 ## What's in kbach.css {#whats-in-kbach-css}
 
-Only the classes you use, your colors, and a **reset**. The reset takes the browser's own style off, so every browser starts the same:
+Only the classes you use, your colors, and [the reset](/reset), which takes the browser's own look away. That's why a heading looks like normal text until you give it a size.
 
-- A heading looks like normal text until you give it a size.
-- Links have no color and no line under them.
-- Lists have no dots.
-- Buttons have no background, and their text starts at the left. Add `text-center` to a wide one.
-- Pictures never get wider than the box they're in.
-
-It doesn't choose a font. Put `font-sans` on `<body>`.
+Kbach doesn't choose a font. Put `font-sans` on `<body>`.
 
 Don't edit this file: the next change writes over it. In a file that you made yourself, Kbach writes only between `/* kbach:start */` and `/* kbach:end */`.
 

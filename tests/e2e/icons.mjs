@@ -49,7 +49,7 @@ check((await theme.locator('[data-kb-morph]').count()) === 0 && (await theme.loc
 const brandPreview = await p.evaluate(() =>
   [...document.querySelectorAll('kb-brand')].map((el) => ({ name: el.getAttribute('name'), variant: el.getAttribute('variant'), drawn: !!el.querySelector('svg path'), w: el.offsetWidth, fills: [...el.querySelectorAll('svg path')].map((x) => getComputedStyle(x).fill), color: getComputedStyle(el).color })),
 );
-check(brandPreview.length >= 9 && brandPreview.every((i) => i.drawn && i.w === 28), "the examples draw their <kb-brand>, sized by size-7 (" + brandPreview.length + ')');
+check(brandPreview.length >= 9 && brandPreview.every((i) => i.drawn && i.w === (/-bank$|^(bakong|khqr|truemoney)$/.test(i.name) ? 40 : 28)), "the examples draw their <kb-brand>, sized by size-7 and size-10 (" + brandPreview.length + ')');
 const look = (name, variant) => brandPreview.find((i) => i.name === name && i.variant === variant);
 const insta = look('instagram', 'brand');
 check(!!insta && /^url\("#kb-brand\d+-0"\)$/.test(insta.fills[0]), 'Instagram draws in its gradient, with ids of its own (' + insta?.fills[0] + ')');
@@ -148,7 +148,10 @@ await p.goto(BASE + '/playground?moving#code=' + code('<!doctype html>\n<html la
 const transforms = () => inCanvas(() => [...document.querySelectorAll('svg [transform]')].map((n) => n.getAttribute('transform')));
 await p.waitForFunction(() => document.querySelector('iframe[title="Playground canvas"]')).catch(() => {});
 let first = [];
-for (let i = 0; i < 40 && !first?.length; i++) (first = await transforms()), await p.waitForTimeout(150);
+for (let i = 0; i < 40 && !first?.length; i++) {
+  first = await transforms();
+  await p.waitForTimeout(150);
+}
 await p.waitForTimeout(400);
 const later = await transforms();
 check(first.length >= 3 && [...first, ...later].every((t) => /^matrix\((-?[\d.e-]+ ){5}-?[\d.e-]+\)$/.test(t)), 'React Native: moving parts get a transform the browser reads (' + first.length + ', ' + first[0] + ')');

@@ -7,7 +7,7 @@ description: Space inside a box, outside it, and between its children, all in st
 <div class="max-w-xs rounded-2xl bg-white p-6 shadow-md ring-1 ring-gray-3 dark:(bg-gray-10 ring-gray-8)">
   <p class="text-lg font-bold text-gray-12 dark:text-white">Pro plan</p>
   <p class="mt-1 text-sm text-gray-7 dark:text-gray-4">Unlimited projects</p>
-  <button class="mt-6 rounded-lg bg-indigo-6 px-4 py-2 text-sm font-semibold text-white" type="button">Upgrade</button>
+  <button class="mt-6 rounded-lg bg-indigo-7 px-4 py-2 text-sm font-semibold text-white" type="button">Upgrade</button>
 </div>
 ```
 
@@ -54,6 +54,7 @@ A letter after `p` or `m` says where the space goes:
 | `y` | Top and bottom |
 | `t` `r` `b` `l` | Top, right, bottom or left |
 | `s` `e` | The start and the end of a line. They swap in right-to-left languages |
+| `bs` `be` | The start and the end of a block: the top and the bottom, until the text itself [runs top to bottom](/sizing#inline-and-block-size) |
 
 ## Padding {#padding}
 
@@ -70,7 +71,7 @@ The light part is the padding:
 
 A button looks right with about twice as much at the sides as above and below: `px-4 py-2`, `px-6 py-3`.
 
-::classes p-0 p-px p-0.5 p-1 p-1.5 p-2 p-3 p-4 p-6 p-8 p-12 p-16 p-24 px-4 py-2 pt-4 pr-4 pb-4 pl-4 ps-4 pe-4 p-[5px]
+::classes p-0 p-px p-0.5 p-1 p-1.5 p-2 p-3 p-4 p-6 p-8 p-12 p-16 p-24 px-4 py-2 pt-4 pr-4 pb-4 pl-4 ps-4 pe-4 pbs-4 pbe-4 p-[5px]
 
 ## Margin {#margin}
 
@@ -85,7 +86,7 @@ A button looks right with about twice as much at the sides as above and below: `
 - `mx-auto` shares the free space between both sides, so a box with a width sits in the middle.
 - A minus in front pulls the box the other way, over its neighbor.
 
-::classes m-0 m-px m-1 m-2 m-4 m-8 m-auto mx-auto my-4 mt-8 mr-2 mb-4 ml-2 ms-2 me-2 -mt-4 -mx-2 m-[3px]
+::classes m-0 m-px m-1 m-2 m-4 m-8 m-auto mx-auto my-4 mt-8 mr-2 mb-4 ml-2 ms-2 me-2 mbs-2 mbe-2 -mt-4 -mx-2 m-[3px]
 
 ### Padding or margin? {#padding-or-margin}
 
@@ -108,7 +109,7 @@ In a flex or grid parent, use [`gap-*`](/flexbox#gap). In a plain parent, `space
 ```preview mark="-space-x-3"
 <div class="flex -space-x-3 text-sm font-semibold text-white">
   <div class="grid size-12 place-items-center rounded-full bg-sky-8 ring-4 ring-white dark:ring-gray-10">A</div>
-  <div class="grid size-12 place-items-center rounded-full bg-indigo-6 ring-4 ring-white dark:ring-gray-10">B</div>
+  <div class="grid size-12 place-items-center rounded-full bg-indigo-7 ring-4 ring-white dark:ring-gray-10">B</div>
   <div class="grid size-12 place-items-center rounded-full bg-gray-8 ring-4 ring-white dark:ring-gray-10">+9</div>
 </div>
 ```

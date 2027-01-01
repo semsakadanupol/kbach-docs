@@ -41,7 +41,7 @@ check(words.includes('bg-blue-1') && words.includes('npm run dev') && (await spl
 
 // --- the playground: the result's bar is one row, with Run in it too
 await p.goto(U + '/playground', { waitUntil: 'networkidle' });
-const rows = () => p.evaluate(() => new Set([...document.querySelector('section[aria-label="Result"]').firstElementChild.querySelectorAll('button')].filter((x) => x.offsetParent).map((x) => { const r = x.getBoundingClientRect(); return Math.round(r.top + r.height / 2); })).size);
+const rows = () => p.evaluate(() => new Set([...document.querySelector('section[aria-label="Result"]').firstElementChild.querySelectorAll('button')].filter((x) => x.offsetParent && x.getBoundingClientRect().top < 150).map((x) => { const r = x.getBoundingClientRect(); return Math.round(r.top + r.height / 2); })).size);
 for (const width of [900, 1600]) {
   await p.setViewportSize({ width, height: 1000 });
   await p.waitForTimeout(700);

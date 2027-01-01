@@ -5,7 +5,7 @@ description: Keep a menu or a tooltip beside its button, with classes alone. It 
 
 ```preview mark="anchor/docs-menu anchored/docs-menu anchor-bottom-start mt-2"
 <div class="flex justify-center py-4">
-  <button popovertarget="docs-menu" class="anchor/docs-menu rounded-lg bg-indigo-6 px-4 py-2 font-semibold text-white hover:bg-indigo-7 active:bg-indigo-8">Options</button>
+  <button popovertarget="docs-menu" class="anchor/docs-menu rounded-lg bg-indigo-7 px-4 py-2 font-semibold text-white hover:bg-indigo-8 active:bg-indigo-9">Options</button>
   <div id="docs-menu" popover class="anchored/docs-menu anchor-bottom-start mt-2 w-44 rounded-xl border border-gray-3 bg-white p-1 text-sm text-gray-12 shadow-lg dark:(border-gray-8 bg-gray-10 text-white)">
     <button class="block w-full rounded-lg px-3 py-2 text-left hover:bg-gray-1 active:bg-gray-2 dark:(hover:bg-gray-9 active:bg-gray-8)">Rename</button>
     <button class="block w-full rounded-lg px-3 py-2 text-left hover:bg-gray-1 active:bg-gray-2 dark:(hover:bg-gray-9 active:bg-gray-8)">Duplicate</button>
@@ -18,6 +18,8 @@ description: Keep a menu or a tooltip beside its button, with classes alone. It 
 3. `anchor-bottom-start` puts it below, with the left edges in line. `mt-2` is the gap.
 
 There's no JavaScript: the browser's own `popover` opens the menu, and closes it on Esc or a click outside.
+
+Whole menus and dialogs to copy are on [Menus and dialogs](/menus-and-dialogs).
 
 > [!NOTE]
 > These are web only, and [new in browsers](/browser-support). An older browser shows the popup where it is in your HTML, so put it right after its button.

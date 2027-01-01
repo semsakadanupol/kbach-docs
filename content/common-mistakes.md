@@ -1,10 +1,12 @@
 ---
 title: Common mistakes
-description: Six things that go wrong for nearly everyone at first. The page opens, there's no error, and something has no style.
+description: What goes wrong for nearly everyone at first. The page opens, there's no error, and something has no style.
 ---
 
 | What you see | It's probably |
 | :-- | :-- |
+| Headings, buttons and lists look plain | Nothing. That's [the reset](/reset) |
+| The phone's layout is on the big screen too | [`sm:` is used for "small"](/responsive-design#phone-first) |
 | One color is missing | [A shade like `500`](#shades-from-50-to-950) |
 | A color that changes is missing | [A name made from pieces](#a-class-glued-together) |
 | The dark mode button does nothing | [`darkMode` isn't set](#a-theme-button-with-no-strategy) |

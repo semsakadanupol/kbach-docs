@@ -21,7 +21,7 @@ Go down this list, and stop when it works:
 
 ## Headings, links and lists look plain {#headings-links-and-lists-look-plain}
 
-That's on purpose. Kbach [takes the browser's style off](/web#whats-in-kbach-css), so you decide: `text-3xl font-bold`, `underline`, `list-disc pl-5`.
+That's on purpose. Kbach [takes the browser's style off](/reset), so you decide: `text-3xl font-bold`, `underline`, `list-disc pl-5`.
 
 ## hover:(…) does nothing {#variant-groups-like-hover-do-nothing}
 

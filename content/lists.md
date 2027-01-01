@@ -22,7 +22,7 @@ Kbach's reset takes the bullets off, because menus and most lists in an app have
 
 `marker:` styles the bullet or the number itself.
 
-::classes list-disc list-decimal list-none list-inside list-outside list-image-none
+::classes list-disc list-decimal list-square list-none list-inside list-outside list-image-none
 
 `list-inside` puts the bullet in the line of text, so it needs no padding. A long item then wraps under its bullet.
 
